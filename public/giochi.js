@@ -75,7 +75,10 @@ class Tronco extends Base {
 }
 
 // Un solo scoiattolo in scena. Lo stesso percorso per tutti in ciascuna manche.
+const SPINTE = [1, .75, .5, .25];
 class Lancio extends Base {
+  get rimaste(){return SPINTE.length-this.v.spinte}
+  get potenza(){return SPINTE[this.v.spinte]||0}
   constructor(g) {
     super(g);
     g.forEach((p,i)=>this.om.set(p.id,{p,i,punti:[],tot:0}));
@@ -104,16 +107,17 @@ class Lancio extends Base {
   }
   giu(id){
     if(this.finito||id!==this.chi||this.premuto)return;
+    if(this.fase==='vola'&&!this.rimaste)return;
     this.premuto=true;
     if(this.fase==='pronti'){this.fase='carica';this.f=0}
     else if(this.fase==='vola'){
-      const v=this.v;
-      // Ogni tocco interrompe la caduta. Il limite di quota lascia visibile la pista.
-      v.vx+=Math.max(.05,(30-v.vx)*.145);
-      v.vy=clamp(v.vy+2.35,4.35,11.5);
-      v.spinte++;v.boost=.27;
+      const v=this.v,forza=this.potenza;
+      // In discesa recupera quota, in salita aggiunge impulso. I funghi non ricaricano.
+      v.vx+=4*forza;
+      v.vy=Math.max(0,v.vy)+7.6*forza;
+      v.spinte++;v.forza=forza;v.boost=.27;
       this.ev('puzza',this.ora.p);
-      this.nubi.push({x:v.x-.72,y:v.y+.42,r:.75,v:0});
+      this.nubi.push({x:v.x-.72,y:v.y+.42,r:.36+.65*forza,v:0});
     }
   }
   su(id){
@@ -147,7 +151,6 @@ class Lancio extends Base {
     v.boost=Math.max(0,(v.boost||0)-dt);
     v.vy=Math.min(v.vy,Math.sqrt(Math.max(0,21*(8.4-v.y))))-10.5*dt;
     v.y+=v.vy*dt;
-    if(v.x>=300){v.x=300;v.arrivato=true;this.atterra();return}
     for(const q of this.pista){
       if(q.preso||Math.abs(q.x-v.x)>4)continue;
       if(q.t==='ghianda'){
@@ -164,7 +167,7 @@ class Lancio extends Base {
   }
   atterra(){
     const o=this.ora,v=this.v;
-    if(!v.arrivato)v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+10*v.gh;
+    v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+10*v.gh;
     o.punti.push(v.tot);o.tot+=v.tot;this.fase='fermo';this.f=0;this.ev('fischio');
   }
   classifica(){return pos([...this.om.values()],o=>o.tot)}
@@ -313,7 +316,7 @@ class Orso extends Base {
 }
 
 const GIOCHI = {
-  lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Vola fino a 300 m e raccogli le ghiande (+10).',comandi:['Tieni premuto e lascia nel verde','Ogni puzzetta ti rialza e accelera. Traguardo a 300 m!'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
+  lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Hai 4 puzzette per volo, sempre più deboli. Rimbalza sui funghi e raccogli le ghiande (+10).',comandi:['Tieni premuto e lascia nel verde','Tocca in discesa per risalire. I funghi non ricaricano le spinte.'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
   calcio: { nome: 'Calcio', squadre: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge la ghianda e gli avversari'] },
   tronco: { nome: 'Giù dal tronco', C: Tronco, regola: 'Spingi giù gli altri. Il tronco si restringe!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge via tutti'] },
   volley:{nome:'Volley',C:Volley,squadre:true,regola:'Difendi la tua zona. Massimo 3 contro 3.',comandi:['Il cerchio indica chi riceve','Tocca per saltare poco prima che arrivi la ghianda'],tasto:['Salta','Tocca quando la ghianda scende nella tua zona']},
@@ -339,7 +342,10 @@ function comando(id,G,pid){
  if(!o||G.finito)return hint('Fine','Guarda lo schermo','attesa');
  if(id==='lancio'){
    if(G.chi!==pid)return hint(G.ora?'Vola '+G.ora.p.nome:'Classifica','Guarda lo schermo','attesa');
-   if(G.fase==='vola')return hint('Puzzetta!','Tocca più volte per risalire e accelerare','via');
+   if(G.fase==='vola'){
+     if(!G.rimaste)return hint('Finite!', '0 su 4 · Ora puoi rimbalzare sui funghi','attesa');
+     return hint('Puzzetta!',G.rimaste+' su 4 · Spinta al '+Math.round(G.potenza*100)+'%','via');
+   }
    if(G.fase==='carica')return G.v.p>.85?hint('Lascia!','Ora sei nel verde','via'):hint('Carica…','Lascia nel verde');
    return hint('Carica','Tieni premuto e lascia nel verde');
  }
