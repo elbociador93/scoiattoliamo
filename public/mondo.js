@@ -62,5 +62,5 @@ const M = W.MONDO = Object.assign({ scoiattolo, fungone, palo, ape, cerchio, nub
   inizio(k) { c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, L, H); for (const t in vasche) { for (const o of vasche[t].l) (o.g || o).visible = false; vasche[t].n = 0; } for (const q of sco.values()) { q.g.visible = false; q.usato = 0; } if (orso) orso.g.visible = false; },
   fine() { r.render(sc, cam); },
   // Se lo schermo fatica, si alleggerisce da solo: prima meno punti, poi niente ombre.
-  ritmo(ms) { if (location.hash === '#alta') return; lento = ms > 30 && ms < 400 ? lento + 1 : Math.max(0, lento - .5); if (lento > 50 && qual > 0) { lento = 0; qual--; if (!qual) { r.shadowMap.enabled = false; sole.castShadow = false; } M.risoluzione(); } }, get qualita() { return qual; } });
+  ritmo(ms) { if (location.hash === '#alta') return; lento = ms > 42 && ms < 400 ? lento + 1 : Math.max(0, lento - .5); if (lento > 50 && qual > 0) { lento = 0; qual--; if (!qual) { r.shadowMap.enabled = false; sole.castShadow = false; } M.risoluzione(); } }, get qualita() { return qual; } });
 })(window);
