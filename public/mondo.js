@@ -19,11 +19,42 @@ let FG; function fungone(x, y, z, s, k) { const q = prendi('fungone', () => { if
 let gPalo, mPalo; function palo(x, h, r0) { const q = prendi('palo', () => { if (!gPalo) { const b = new T.MeshStandardMaterial({ map: corteccia(), roughness: 1 }), t = new T.MeshStandardMaterial({ map: cerchi('#e8c08a', 6), roughness: .9 }); gPalo = new T.CylinderGeometry(1, 1.12, 1, 24); mPalo = [b, t, b]; } const g = new T.Group(), o = new T.Mesh(gPalo, mPalo); o.castShadow = o.receiveShadow = true; const s = mesh(new T.CylinderGeometry(.13, .2, 1.1, 8), mat('#7a4c2c'), .95, .2, 0); s.rotation.z = -1; g.userData.o = o; g.userData.s = s; g.add(o, s, palla(mat('#d7602a'), 1.5, .55, 0, .42, .32, .42)); g.userData.f = g.children[2]; return g; }); q.position.set(x, 0, 0); const u = q.userData; u.o.scale.set(r0, h, r0); u.o.position.y = h / 2; u.s.position.y = h * .62; u.f.position.y = h * .62 + .35; }
 function ape(x, y, z, t) { const q = prendi('ape', () => { const g = new T.Group(), G1 = mat('#ffc62e', { roughness: .5 }), n = mat('#2a1712', { roughness: .4 }), w = new T.MeshStandardMaterial({ color: '#eaf7ff', transparent: true, opacity: .75 }); g.add(palla(G1, 0, 0, 0, .85, .62, .62)); for (const a of [-.15, .32]) { const o = mesh(new T.TorusGeometry(.55, .11, 10, 28), n, a, 0, 0, .98, .98, 1); o.rotation.y = Math.PI / 2; g.add(o); } g.add(palla(n, .92, 0, 0, .2, .07, .07), palla(mat('#fff'), -.68, .18, .3, .2, .24, .14), palla(n, -.8, .17, .36, .09, .13, .1), palla(mat('#fff'), -.68, .18, -.3, .2, .24, .14)); const b = palla(n, -.72, .46, .32, .22, .05, .06); b.rotation.z = .5; g.add(b); g.userData.a = [-1, 1].map(s => { const o = palla(w, .15, .68, s * .28, .3, .5, .07); g.add(o); return o; }); return g; }); q.position.set(x, y, z); q.rotation.y = .35; q.userData.a.forEach((o, i) => { o.rotation.x = (i ? 1 : -1) * (.5 + Math.sin(t * 60) * .45); }); }
 let gFo; function cerchio(x, y, z, t) { const q = prendi('cerchio', () => { const g = new T.Group(); g.add(mesh(new T.TorusGeometry(1.45, .13, 10, 40), mat('#2ea55a'))); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, o = palla(mat(['#ffc62e', '#ff8a1f', '#7fc250', '#e8433a'][i % 4]), Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0, .34, .16, .2); o.rotation.z = a + 1; g.add(o); } return g; }); q.position.set(x, y, z); q.rotation.set(0, 1.05, Math.sin(t * 2 + x) * .2); }
-let NC; function noce(x, y, z, r0, vx, vz, dt) { const q = prendi('noce', () => { NC = tela(512, 256, (x, w, h) => { x.fillStyle = '#d9a05c'; x.fillRect(0, 0, w, h); const R = seme(5); x.lineCap = 'round'; for (let i = 0; i < 90; i++) { x.strokeStyle = i % 3 ? '#a86c33' : '#efc083'; x.lineWidth = 3 + R() * 5; const a = R() * w, b = R() * h; x.beginPath(); x.moveTo(a, b); x.bezierCurveTo(a + 20, b + 18, a - 18, b + 30, a + 8, b + 48); x.stroke(); } x.fillStyle = '#8a5426'; x.fillRect(0, 0, 14, h); x.fillRect(w / 2 - 7, 0, 14, h); }); const m = new T.Mesh(new T.SphereGeometry(1, 28, 20), new T.MeshStandardMaterial({ map: NC, roughness: .6 })); m.castShadow = true; return m; }); q.position.set(x, y, z); q.scale.setScalar(r0); const v = Math.hypot(vx, vz); if (v > .05) q.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(vz / v, 0, -vx / v), v * dt / r0)); }
+// Sagoma della ghianda sempre leggibile, anche durante i rimbalzi.
+function pallone(x,y,z,r0,vx,vz,dt) {
+  const q=prendi('pallone',()=>{
+    const g=faiGhianda(false);
+    const polpa=g.children[0]; polpa.material=mat('#ffad24',{roughness:.24,emissive:'#ab4200',emissiveIntensity:.28});
+    g.children[2].rotation.z=-.42;
+    g.add(mesh(new T.TorusGeometry(.426,.035,8,32),mat('#ffe37b'),0,.126,0));
+    g.children.at(-1).rotation.x=Math.PI/2;
+    return g;
+  });
+  const v=Math.hypot(vx,vz);
+  q.position.set(x,y+.13,z); q.scale.setScalar(r0*2.08);
+  q.rotation.y+=dt*v*1.6; q.rotation.z=.42+.17*Math.sin(q.rotation.y); q.rotation.x=-.36;
+}
+
 // ---- Alberi, prati, colline
 const CH = ['#e58a2b', '#d7602a', '#efb53a', '#7fae45', '#b7b53d', '#c9482c'];
-function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = new T.InstancedMesh(new T.CylinderGeometry(.24, .42, 3, 9), mat('#7a4c2c'), n), k = 6, ch = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff', roughness: 1 }), n * k), o = new T.Object3D(), q = new T.Color(); let j = 0;
-  posti.forEach(([x, z, s = 1, y = 0], i) => { o.rotation.set(0, 0, 0); o.position.set(x, y + 1.4 * s, z); o.scale.set(s, s, s); o.updateMatrix(); tr.setMatrixAt(i, o.matrix); const h = CH[Math.floor(R() * CH.length)]; for (let a = 0; a < k; a++) { const w = a / (k - 1) * 6.283, u = a === k - 1; o.position.set(x + (u ? 0 : Math.cos(w) * .95 * s), y + (u ? 4.7 : 3.4 + R() * .7) * s, z + (u ? 0 : Math.sin(w) * .95 * s)); const e = (u ? 1.35 : 1.05 + R() * .3) * s; o.scale.set(e, e * .86, e); o.updateMatrix(); ch.setMatrixAt(j, o.matrix); q.set(h).offsetHSL((R() - .5) * .02, 0, (R() - .5) * .07); ch.setColorAt(j++, q); } }); tr.castShadow = ch.castShadow = true; ch.receiveShadow = true; tr.frustumCulled = ch.frustumCulled = false; g.add(tr, ch); }
+function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = new T.InstancedMesh(new T.CylinderGeometry(.24, .42, 3, 9), mat('#7a4c2c'), n), k = 10, ch = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff', roughness: 1 }), n * k), o = new T.Object3D(), q = new T.Color(); let j = 0;
+  posti.forEach(([x, z, s = 1, y = 0], i) => { o.rotation.set(0, i, .19*Math.sin(i*12)); o.position.set(x, y + 1.4 * s, z); o.scale.set(s, s, s); o.updateMatrix(); tr.setMatrixAt(i, o.matrix); const h = CH[Math.floor(R() * CH.length)]; for (let a = 0; a < k; a++) { const w = a * 2.39996, u = a === k - 1; o.position.set(x + (u ? 0 : Math.cos(w) * .95 * s), y + (u ? 4.9 : 3.05 + R() * 1.58) * s, z + (u ? 0 : Math.sin(w) * .95 * s)); const e = (u ? 1.35 : .69 + R() * .62) * s; o.scale.set(e, e * (.7+R()*.48), e); o.updateMatrix(); ch.setMatrixAt(j, o.matrix); q.set(h).offsetHSL((R() - .5) * .02, 0, (R() - .5) * .07); ch.setColorAt(j++, q); } }); tr.castShadow = ch.castShadow = true; ch.receiveShadow = true; tr.frustumCulled = ch.frustumCulled = false; g.add(tr, ch);
+  // Rami e felci raggruppati in due sole chiamate.
+  const foglie=new T.InstancedMesh(new T.SphereGeometry(1,6,4),mat('#ffffff'),n*28);
+  const rami=new T.InstancedMesh(new T.CylinderGeometry(.065,.19,1.94,7),mat('#784a2a'),n*2);
+  posti.forEach(([x,z,s=1,y=0],i)=>{
+    for(let k=0;k<2;k++){
+      const d=k?1:-1; o.position.set(x+d*.53*s,y+2.42*s,z);
+      o.scale.setScalar(s);o.rotation.set(0,0,-d*.84);o.updateMatrix();rami.setMatrixAt(i*2+k,o.matrix);
+    }
+    for(let k=0;k<28;k++){
+      const a=k*2.4, h=.21+R()*.61, d=.42+R()*1.34;
+      o.position.set(x+Math.cos(a)*d*s,y+h*.38*s,z+Math.sin(a)*d*s);
+      o.rotation.set(.7*Math.sin(a),a,.87*Math.cos(a)); o.scale.set(.16*s,h*s,.088*s);
+      o.updateMatrix();foglie.setMatrixAt(i*28+k,o.matrix);
+      foglie.setColorAt(i*28+k,q.set(['#48843b','#80b641','#b5ca45','#387452'][k%4]));
+    }
+  });
+  foglie.receiveShadow=true;g.add(rami,foglie); }
 const siepe = (z, x0, x1, passo, s, sd = 1) => { const R = seme(sd), a = []; for (let x = x0; x <= x1; x += passo) a.push([x + (R() - .5) * passo * .6, z - R() * 4, s * (.85 + R() * .45)]); return a; };
 function prato(g, col = '#86bd4d', y = 0) { const t = tela(512, 512, (x, w, h) => { x.fillStyle = col; x.fillRect(0, 0, w, h); const R = seme(8); for (let i = 0; i < 900; i++) { x.fillStyle = ['rgba(255,240,150,.16)', 'rgba(50,95,30,.14)', 'rgba(230,140,40,.22)'][i % 3]; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 9, 2 + R() * 3, R() * 3, 0, 7); x.fill(); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); const m = new T.Mesh(new T.CircleGeometry(110, 48), new T.MeshStandardMaterial({ map: t, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; g.add(m); }
 function colline(g, z = -34) { const m1 = mat('#a9c65c'), m2 = mat('#8fb84f'); [[-30, 24, 9], [-8, 30, 11], [18, 26, 8], [38, 28, 12]].forEach(([x, w, h], i) => { const o = palla(i % 2 ? m1 : m2, x, -2, z - (i % 2) * 6, w * .7, h, 10); o.castShadow = false; g.add(o); }); }
@@ -51,9 +82,11 @@ const piatto = {
 };
 // ---- Motore
 const mira = { p: new T.Vector3(0, 8, 14), l: new T.Vector3(), f: 40 }, adesso = { p: mira.p.clone(), l: mira.l.clone(), f: 40 };
-const M = W.MONDO = Object.assign({ scoiattolo, fungone, palo, ape, cerchio, nube, freccia, anello, ghianda, noce, orso: disOrso, prato, foresta, siepe, colline, nuvole, fungo, sasso, ceppo, cerchi, corteccia, foglie, tela, faiGhianda, seme, piatto, T, INK, CH,
-  avvia(cv3, cv2) { r = new T.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NoToneMapping; c = cv2.getContext('2d'); M.c = c; sc = new T.Scene(); cam = new T.PerspectiveCamera(40, 16 / 9, .5, 160);
-    sc.background = tela(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4fa9cf'); g.addColorStop(.55, '#a9dbe0'); g.addColorStop(1, '#ffe9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); sc.fog = new T.Fog('#cfe3cf', 32, 95); sc.add(new T.HemisphereLight('#e4f4ff', '#9a7d45', 1.9)); sole = new T.DirectionalLight('#ffe2b0', 2.5); sole.position.set(9, 19, 11); sole.castShadow = true; Object.assign(sole.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 }); sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -.0006; sole.shadow.normalBias = .03; sc.add(sole, sole.target); },
+const M = W.MONDO = Object.assign({ scoiattolo, fungone, palo, ape, cerchio, nube, freccia, anello, ghianda, pallone, orso: disOrso, prato, foresta, siepe, colline, nuvole, fungo, sasso, ceppo, cerchi, corteccia, foglie, tela, faiGhianda, seme, piatto, T, INK, CH,
+  avvia(cv3, cv2) { r = new T.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; c = cv2.getContext('2d'); M.c = c; sc = new T.Scene(); cam = new T.PerspectiveCamera(40, 16 / 9, .5, 160);
+    sc.background = tela(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#419ecc'); g.addColorStop(.55, '#ffe2ad'); g.addColorStop(1, '#ffe9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); sc.fog = new T.Fog('#ffe8ce', 20, 67); sc.add(new T.HemisphereLight('#e4f4ff', '#9a7d45', 1.9)); sole = new T.DirectionalLight('#ffe2b0', 2.5); sole.position.set(-11, 19, 8); sole.castShadow = true; Object.assign(sole.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 }); sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -.0006; sole.shadow.normalBias = .03; sole.shadow.radius=3;
+    const bordo=new T.DirectionalLight('#ffda94',1.64);
+    bordo.position.set(6,7,-9); sc.add(sole,sole.target,bordo); },
   misura(k) { scala = k; M.risoluzione(); }, risoluzione() { r.setPixelRatio(1); const q = scala * [.6, .8, 1][qual]; r.setSize(Math.round(L * q), Math.round(H * q), false); },
   scenario(id, crea) { const v = id; if (ora === v) return; ora = v; for (const k in scenari) scenari[k].visible = false; if (!scenari[v]) { const g = scenari[v] = new T.Group(); crea(g); g.traverse(o => { if (o.isMesh && !o.userData.vivo) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); sc.add(g); } scenari[v].visible = true; M.taglio = true; return scenari[v]; }, get gruppo() { return scenari[ora]; }, butta(id) { if (scenari[id]) { sc.remove(scenari[id]); delete scenari[id]; if (ora === id) ora = null; } },
   camera(p, l, f = 40, morbida = 0) { mira.p.set(...p); mira.l.set(...l); mira.f = f; const k = !morbida || M.taglio ? 1 : morbida; M.taglio = false; adesso.p.lerp(mira.p, k); adesso.l.lerp(mira.l, k); adesso.f += (mira.f - adesso.f) * k; cam.position.copy(adesso.p); cam.lookAt(adesso.l); if (cam.fov !== adesso.f) { cam.fov = adesso.f; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); },
