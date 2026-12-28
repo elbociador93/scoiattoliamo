@@ -25,7 +25,7 @@ function collega() {
     if (o.t === 'stanza') { collegata = true; $('vela') && $('vela').remove(); const stessa = m && m.code === o.code; stanza = o; P = P.filter(p => o.g.some(g => g.id === p.id)); o.g.forEach(giocatore); ultimoUI.clear();
       if (!scena) { if (stessa && m.cfg) Object.assign(cfg, m.cfg, { giochi: m.cfg.giochi.filter(x => G.GIOCHI[x]) }); SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
       else if (!stessa) { partita = null; vai(lobby); } else if (scena === lobby) lobby.entra(); salva(); aggiorna(); }
-    if (o.t === 'g') { giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
+    if (o.t === 'g') { if(!o.g.on&&scena?.inGioco)scena.su(o.g.id); giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'uscito') { if (scena.su) scena.su(o.id); P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id) : scena.su && scena.su(o.id); }
     if (o.t === 'cmd') comando(o);
@@ -85,19 +85,28 @@ const SUONA = { puzza: p => SUONI.puzzetta(p.colore) };
 function campo(id, gioco, g, sq) {
   const D = G.GIOCHI[id]; let conto = 3.6, ult = 4, acc = 0, dopo = 0, chi=gioco.chi;
   return { piano: true, inGioco: true,
-    ui: p => D.turni && g.includes(p) && gioco.chi!==p.id ? {f:'attesa',titolo:gioco.ora?'Tocca a '+gioco.ora.p.nome:'Classifica',testo:'Turno '+gioco.turno+' di 2 · Guarda lo schermo'} : g.includes(p) ? { f: 'btn', testo: D.tasto ? D.tasto[0] : 'Tieni premuto', sub: D.tasto ? D.tasto[1] : D.comandi[1], sq: sq ? (sq[0].includes(p) ? 'Rossi' : 'Blu') : null } : { f: 'attesa', titolo: 'Si gioca!', testo: 'Entri dal prossimo minigioco.' },
-    giu(i) { if (conto <= .6) gioco.giu(i); }, su(i) { gioco.su(i); },
+    ui(p){
+      if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
+      if(D.turni&&gioco.chi!==p.id)return {f:'attesa',titolo:gioco.ora?'Tocca a '+gioco.ora.p.nome:'Classifica',testo:'Turno '+gioco.turno+' di 2 · Guarda lo schermo'};
+      const sqName=sq?(sq[0].includes(p)?'Rossi':'Blu'):null;
+      const info=conto>.6?{testo:String(Math.ceil(conto-.6)),sub:'Preparati · Guarda la TV',stato:'attesa'}:G.comando(id,gioco,p.id);
+      return {f:'btn',gioco:id,sq:sqName,...info};
+    },
+    giu(i){if(conto<=.6){gioco.giu(i);if(per(i))mandaUI(per(i))}},
+    su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
-      if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); } if (conto > .6) return; }
+      if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }
       acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; gioco.passo(1 / 60); }
       if(D.turni){
         if(gioco.fase==='pronti'&&!per(gioco.chi)?.on)gioco.f=8;
         if(chi!==gioco.chi){chi=gioco.chi;aggiorna()}
       }
+      // Invia solo le variazioni di fase. Pressioni e rilasci passano subito.
+      if(this.t>=(this.prossimoSegnale||0)){aggiorna();this.prossimoSegnale=this.t+.033}
       for (const [n, x] of gioco.eventi.splice(0)) SUONA[n] ? SUONA[n](x) : SUONI.fx(n);
       if (gioco.finito) { if (!dopo) SUONI.fx('fischio'); dopo += dt; if (dopo > 1.8) { const cl = gioco.classifica(), s = G.ghiande(cl, D.squadre); for (const k in s) if (!per(k)) delete s[k]; vai(esito(id, gioco, cl, s)); } }
     },
-    disegna(dt) { V.gioco(id, gioco, conto > .6 || gioco.finito ? 0 : dt); if (conto > .6) S.grido(String(Math.ceil(conto - .6)), '#ffc62e', 1 - (conto - .6) % 1); else if (conto > 0) S.grido('VIA!', '#fff4d9', .6 - conto + .15); else if (dopo) S.grido('FINE!', '#ffc62e', dopo); } };
+    disegna(dt) { V.gioco(id, gioco, conto > .6 || gioco.finito ? 0 : dt); if (conto > .6) S.grido(String(Math.ceil(conto - .6)), '#ffc62e', 1 - (conto - .6) % 1); else if (conto > 0) S.etichetta(112,60,'VIA!', '#2ea55a',28); else if (dopo) S.grido('FINE!', '#ffc62e', dopo); } };
 }
 function esito(id, gioco, cl, s) {
   const r = cl.flat().map(per).filter(Boolean), rad = partita.st.doppia ? 2 : 1; let fatto = false; const primi = cl.length === 1 ? [] : cl[0];
