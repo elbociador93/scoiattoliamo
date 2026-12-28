@@ -1,0 +1,67 @@
+// Stanze: chi è collegato, nomi, cappelli, foto. Il gioco vero gira sulla TV; qui si passano i messaggi.
+const crypto = require('crypto');
+const MAX_G = 10, MAX_STANZE = 300, CAPPELLI = ['ghianda', 'foglia', 'fungo', 'paglia', 'festa', 'lana', 'corona', 'niente'];
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ', R = new Map();
+const id = n => crypto.randomBytes(n).toString('hex');
+const nome = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
+const fotoOk = s => typeof s === 'string' && s.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const pub = p => ({ id: p.id, nome: p.nome, cappello: p.cappello, colore: p.colore, foto: p.foto, on: !!p.ws });
+const allaTv = (r, m) => r.tv && r.tv.send(m);
+function codice() { for (;;) { let c = ''; for (let i = 0; i < 4; i++) c += ABC[crypto.randomInt(ABC.length)]; if (!R.has(c)) return c; } }
+function apri(ws) {
+  let r = null, p = null, conta = 0, da = Date.now();
+  const err = (m, via) => ws.send({ t: 'err', m, via });
+  ws.onmessage = m => {
+    const ora = Date.now(); if (ora - da > 1000) { da = ora; conta = 0; } if (++conta > (r && r.tv === ws ? 600 : 60)) return;
+    if (m.t === 'ping') return ws.send({ t: 'pong' });
+    if (!r) {
+      if (m.t === 'tv') {
+        const v = R.get(String(m.code || ''));
+        if (v && v.key === m.key) { r = v; if (r.tv && r.tv !== ws) { const old = r.tv; r.tv = null; old.send({ t: 'err', m: 'La partita è aperta su un altro schermo.', via: 1 }); old.close(); } }
+        else { if (R.size >= MAX_STANZE) return err('Troppe partite aperte. Riprova tra poco.', 1); r = { code: codice(), key: id(12), g: [], tv: null, via: 0 }; R.set(r.code, r); }
+        r.tv = ws; r.via = 0;
+        return ws.send({ t: 'stanza', code: r.code, key: r.key, g: r.g.map(pub) });
+      }
+      if (m.t === 'entra') {
+        const v = R.get(String(m.code || '').toUpperCase()); if (!v) return err('Questa partita non esiste più. Controlla il codice sulla TV.', 1);
+        let q = v.g.find(x => x.token === m.token && m.token);
+        if (!q) {
+          const n = nome(m.nome); if (!n) return err('Scrivi il tuo nome.');
+          if (v.g.length >= MAX_G) { const i = v.g.findIndex(x => !x.ws); if (i < 0) return err('La partita è piena: si gioca al massimo in 10.'); allaTv(v, { t: 'uscito', id: v.g[i].id }); v.g.splice(i, 1); }
+          let k = 0; while (v.g.some(x => x.colore === k)) k++;
+          const usi = CAPPELLI.map(a => v.g.filter(x => x.cappello === a).length);
+          q = { id: id(4), token: id(12), nome: n, colore: k, cappello: CAPPELLI[usi.indexOf(Math.min(...usi))], foto: null, ws: null }; v.g.push(q);
+        }
+        if (q.ws && q.ws !== ws) { const o = q.ws; q.ws = null; o.send({ t: 'err', m: 'Hai aperto il gioco in un altro posto.', via: 1 }); o.close(); }
+        r = v; p = q; p.ws = ws;
+        ws.send({ t: 'dentro', id: p.id, token: p.token, code: r.code, io: pub(p) });
+        return allaTv(r, { t: 'g', g: pub(p) });
+      }
+      return;
+    }
+    if (!p) { // messaggi della TV
+      if (r.tv !== ws) return;
+      if (m.t === 'ui') { const q = r.g.find(x => x.id === m.id); if (q && q.ws) q.ws.send({ t: 'ui', s: m.s }); }
+      if (m.t === 'fuori') { const q = r.g.find(x => x.id === m.id); if (q) { r.g = r.g.filter(x => x !== q); if (q.ws) { q.ws.send({ t: 'err', m: 'Sei uscito dalla partita.', via: 1 }); q.ws.close(); } allaTv(r, { t: 'uscito', id: m.id }); } }
+      return;
+    }
+    if (!r.g.includes(p)) return;
+    if (m.t === 'b') return allaTv(r, { t: 'b', id: p.id, d: m.d ? 1 : 0 });
+    if (m.t === 'aspetto') {
+      if (CAPPELLI.includes(m.cappello)) p.cappello = m.cappello;
+      if (m.foto === null) p.foto = null; else if (fotoOk(m.foto)) p.foto = m.foto;
+      if (m.nome !== undefined && nome(m.nome)) p.nome = nome(m.nome);
+      ws.send({ t: 'io', io: pub(p) }); return allaTv(r, { t: 'g', g: pub(p) });
+    }
+    if (m.t === 'cmd') return allaTv(r, { t: 'cmd', id: p.id, c: String(m.c || '').slice(0, 20), k: m.k, v: m.v });
+    if (m.t === 'esci') { r.g = r.g.filter(x => x !== p); allaTv(r, { t: 'uscito', id: p.id }); p.ws = null; ws.close(); }
+  };
+  ws.onclose = () => {
+    if (!r) return;
+    if (!p) { if (r.tv === ws) { r.tv = null; r.via = Date.now(); for (const q of r.g) q.ws && q.ws.send({ t: 'ui', s: { f: 'attesa', titolo: 'La TV si è scollegata', testo: 'Riapri il gioco sulla TV: si riparte da dove eravate.' } }); } }
+    else if (p.ws === ws) { p.ws = null; allaTv(r, { t: 'b', id: p.id, d: 0 }); allaTv(r, { t: 'g', g: pub(p) }); }
+  };
+}
+// Dieci minuti senza TV e la stanza sparisce, foto comprese.
+function pulisci(ora = Date.now()) { for (const [c, r] of R) if (!r.tv && ora - r.via > 600000) { for (const q of r.g) if (q.ws) { q.ws.send({ t: 'err', m: 'La partita è finita.', via: 1 }); q.ws.close(); } R.delete(c); } }
+module.exports = { apri, pulisci, R };

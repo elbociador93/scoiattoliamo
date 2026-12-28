@@ -1,0 +1,32 @@
+// Prove automatiche: npm test
+const assert = require('assert'), T = require('./public/giochi.js'), B = require('./public/tabellone.js');
+const DT = 1 / 60, gente = n => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, nome: 'G' + i, cappello: 'niente', colore: i }));
+for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k = 0; k < 12; k++) {
+  const g = gente(n), S = T.GIOCHI[id].squadre, sq = S && T.squadre(g);
+  if (S) { assert(Math.abs(sq[0].length - sq[1].length) <= 1); assert.equal(sq[0].length + sq[1].length, n); }
+  const G = T.crea(id, g, sq); if (S) assert.equal([...G.om.values()].filter(o => o.gigante).length, n % 2, 'un gigante solo se dispari');
+  let t = 0; const giu = {}; while (!G.finito && t < 900) { for (const p of g) if (Math.random() < .06) { giu[p.id] = !giu[p.id]; giu[p.id] ? G.giu(p.id) : G.su(p.id); } G.passo(DT); G.eventi.length = 0; t += DT; for (const o of G.om.values()) assert(!Number.isNaN(o.x === undefined ? o.alt : o.x)); }
+  assert(G.finito, `${id} con ${n} deve finire`); const c = G.classifica(); assert.deepEqual(c.flat().sort(), g.map(p => p.id).sort(), id); const s = T.ghiande(c, S); for (const p of g) assert(s[p.id] >= 1 && s[p.id] <= 3); if (c.length > 1) assert(c[0].every(x => s[x] === 3));
+}
+// Nessuno tocca niente: i giochi finiscono lo stesso.
+for (const id of Object.keys(T.GIOCHI)) { const g = gente(5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
+{ // Orso: chi si muove da sveglio scappa, chi sta fermo no.
+  const g = gente(2), G = T.crea('orso', g); G.stato = 'sveglio'; G.su0 = 0; G.f = 5; for (const o of G.om.values()) o.x = 400; G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); assert(G.om.get('g0').x < 400); assert.equal(G.om.get('g1').x, 400); }
+{ // Lancio: uno alla volta, tre turni, e dopo ogni turno riparte chi ha più punti in totale.
+  const g = gente(5), G = T.crea('lancio', g), ordini = []; let k = 0, turno = 0; while (!G.finito) { if (G.turno !== turno) { turno = G.turno; ordini.push(G.ordine.map(o => o.tot)); } const id = G.chi; if (id && G.fase === 'pronti' && G.f > .3) { G.giu('g' + ((+id[1] + 1) % 5)); assert.equal(G.fase, 'pronti', 'gli altri non possono lanciare'); G.giu(id); } if (G.fase === 'carica' && G.f > .5 + Math.random()) G.su(id); if (G.fase === 'vola' && Math.random() < .03) { G.giu(id); G.su(id); } G.passo(DT); G.eventi.length = 0; k++; }
+  assert.equal(ordini.length, 3); for (const o of ordini.slice(1)) assert.deepEqual(o, o.slice().sort((a, b) => b - a)); for (const o of G.om.values()) { assert.equal(o.punti.length, 3); assert.equal(o.tot, o.punti.reduce((a, b) => a + b)); assert(o.punti.every(p => p > 0)); } const c = G.classifica(); assert.equal(c[0][0], G.ordine[0].p.id); }
+{ for (const n of [2, 4, 6, 10]) { let s = 0, p = 0; for (let q = 0; q < 20; q++) { const g = gente(n), G = T.crea('lancio', g); let t = 0; while (!G.finito) { const id = G.chi; if (id && G.fase === 'pronti' && G.f > .8) G.giu(id); if (G.fase === 'carica' && G.f > .87 + (Math.random() - .5) * .5) G.su(id); if (G.fase === 'vola' && G.v.vy < -3 && Math.random() < .07) { G.giu(id); G.su(id); } G.passo(DT); G.eventi.length = 0; t += DT; } s += t; for (const o of G.om.values()) p += o.tot / n; } console.log(`Lancio in ${n}: ${(s / 20 / 60).toFixed(1)} minuti, ${Math.round(p / 20 / 3)} punti a lancio`); } }
+{ // Puzzetta: due tocchi veloci.
+  const g = gente(2), G = T.crea('tronco', g); G.passo(DT); G.giu('g0'); G.passo(DT); G.su('g0'); G.passo(DT); G.giu('g0'); G.passo(DT); assert(G.eventi.some(e => e[0] === 'puzza')); }
+// Tabellone
+for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }
+{ let turni = [], x; for (const l of ['corto', 'medio', 'lungo']) for (let k = 0; k < 200; k++) { const n = 2 + k % 9, st = B.nuovo(l, gente(n).map(p => p.id)); for (x = 0; !st.vincitori && x < 200; x++) { const s = T.ghiande(T.mesc(Object.keys(st.pos)).map(i => [i]), false); B.avanza(st, s); if (!st.vincitori) for (const id of Object.keys(st.pos)) B.speciale(st, id, st.pos[id]); if (!st.vincitori) for (const id of B.ultimi(st)) B.muovi(st, id, 1 + Math.floor(Math.random() * 4)); B.controlla(st); } assert(st.vincitori && st.vincitori.length >= 1); turni.push([l, x]); }
+  for (const l of ['corto', 'medio', 'lungo']) { const a = turni.filter(t => t[0] === l).map(t => t[1]); console.log(`Tabellone ${l}: in media ${(a.reduce((p, q) => p + q) / a.length).toFixed(1)} minigiochi`); } }
+{ // Stanze: massimo 10, rientro con lo stesso posto, foto controllate.
+  const S = require('./stanze'), finto = () => { const w = { out: [], send(o) { this.out.push(o); }, close() { this.chiuso = 1; this.onclose(); }, onclose() {} }; S.apri(w); return w; }, tv = finto(); tv.onmessage({ t: 'tv' }); const st = tv.out[0]; assert.equal(st.t, 'stanza');
+  const f = Array.from({ length: 11 }, (_, i) => { const w = finto(); w.onmessage({ t: 'entra', code: st.code.toLowerCase(), nome: ' <b>G' + i + '</b> ' }); return w; }); assert.equal(f[9].out[0].t, 'dentro'); assert(!/[<>]/.test(f[0].out[0].io.nome)); assert.equal(f[10].out[0].t, 'err'); assert.equal(new Set(f.slice(0, 10).map(w => w.out[0].io.colore)).size, 10);
+  f[1].onmessage({ t: 'aspetto', foto: 'data:image/svg+xml;base64,AAAA', cappello: 'drago' }); assert.equal(f[1].out.at(-1).io.foto, null); f[1].onmessage({ t: 'aspetto', foto: 'data:image/jpeg;base64,AAAA', cappello: 'fungo' }); assert.equal(f[1].out.at(-1).io.cappello, 'fungo'); assert(f[1].out.at(-1).io.foto);
+  const d = f[1].out[0]; f[1].close(); assert.equal(tv.out.at(-1).g.on, false); const w = finto(); w.onmessage({ t: 'entra', code: st.code, token: d.token }); assert.equal(w.out[0].id, d.id); assert(w.out[0].io.foto); w.onmessage({ t: 'b', d: 1 }); assert.deepEqual(tv.out.at(-1), { t: 'b', id: d.id, d: 1 });
+  const ladro = finto(); ladro.onmessage({ t: 'tv', code: st.code, key: 'x' }); assert.notEqual(ladro.out[0].code, st.code); tv.close(); S.pulisci(Date.now() + 700000); assert(!S.R.has(st.code)); }
+for (const f of require('fs').readdirSync(__dirname + '/public').filter(f => f.endsWith('.js'))) new (require('vm').Script)(require('fs').readFileSync(__dirname + '/public/' + f, 'utf8'), { filename: f });
+console.log('Tutte le prove sono riuscite.'); process.exit(0);
