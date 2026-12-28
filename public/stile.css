@@ -36,3 +36,29 @@ label{display:grid;gap:5px}input[type=text]{width:100%;font-size:22px;padding:11
 .centro{flex:1;display:grid;place-content:center;gap:14px;text-align:center;justify-items:center}.centro h2{font-size:34px}.centro .box{font-size:20px}
 #avviso{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140px);background:var(--ink);color:#fff;border-radius:16px;padding:13px 20px;transition:transform .2s,visibility .2s;visibility:hidden;max-width:90vw;z-index:9;text-align:center}#avviso.on{visibility:visible;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#avviso{transition:none}}
+
+/* Radura al tramonto */
+body{background:radial-gradient(ellipse at 30% 0%,#378572 0%,#165553 44%,#0a3135 100%) fixed}
+#tv{background:#102d32}
+#sopra .logo,#tel .logo{color:#ffdc58;-webkit-text-stroke-color:#492015;text-shadow:0 .09em 0 #ca5425,0 .15em 0 #522316,0 .2em .26em #34180655;transform:rotate(-3deg)}
+#sopra .entra{width:326px;top:45px;right:42px;border:5px solid #66361f;border-radius:36px;background:linear-gradient(#fffdf0,#ffedc5);padding:21px 14px 14px;box-shadow:0 10px 0 #68341f,0 22px 40px #34140750,inset 0 0 0 5px white}
+.entra svg{width:168px;height:168px;background:white;padding:10px;border-radius:12px;margin:9px auto}
+.entra p:first-child{font-size:23px;font-weight:900}
+.entra p:nth-of-type(2){font-size:17px}
+.entra b{font-size:39px;background:#144d46;color:#ffdd68;border-radius:18px;margin:7px 8px 0;padding:7px 2px}
+#sopra .stato{left:60px;top:207px;background:#113f38f5;color:#fff4d1;border:3px solid #fff3cc;border-radius:38px;box-shadow:0 5px 0 #14362b66;max-width:825px;font-size:23px}
+#tel .logo{margin:28px 0 24px;font-size:min(8vw,42px)}
+#tel .box{border:3px solid #5b341f;box-shadow:0 7px 0 #09292566,inset 0 0 0 4px #fffbee;border-radius:28px;padding:20px}
+#tel:not(.gioco)>h2,#tel:not(.gioco)>p,#tel>.centro>h2,#tel>.centro>p{color:#fff4ce}
+#tel .b:not(.r):not(.c){background:linear-gradient(#ffe476,#ffb92a)}
+#tel .b:active{translate:0 2px}
+#tel input:focus{outline-color:#179a83}
+#tel .cappelli button[aria-pressed=true]{background:#ffd553}
+#pulsante{background:radial-gradient(ellipse at top left,#ffffff40,transparent 60%),var(--mio)}
+/* Scelta delle prove e squadre numerose */
+.scheda.intro{top:50%;transform:translateY(-50%);width:1000px;left:140px;padding:26px 36px}
+.intro h2{font-size:48px}.intro>p{font-size:27px}.intro .sq>div{font-size:20px;overflow-wrap:anywhere}
+.scelte{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scelte button{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.scelte div button:last-child{width:34px;background:#ffe4a2}
+@media(max-width:390px){.scelte{grid-template-columns:1fr}.seg{gap:3px}.seg button{padding:3px}}

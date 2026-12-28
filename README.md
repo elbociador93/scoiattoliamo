@@ -1,10 +1,49 @@
-# Scoiattoliamo
+# Scoiattoliamo • 18 prove
 
-Gioco da festa in 3D per 2-10 persone nella stessa stanza: la TV (o un computer collegato) mostra il gioco, ogni telefono è un pulsante.
+Gioco da festa in 3D per 2–10 persone con uno schermo condiviso e un telefono per giocatore.
 
-- `npm start`: avvia il server (Node 18 o più recente, nessuna dipendenza)
-- `npm test`: prove automatiche
-- `/tv`: schermo grande. `/`: telefoni
+## Prova subito
+
+Apri [la demo](https://scoiattoliamo.onrender.com/demo) per giocare contro il computer. Sei lo scoiattolo rosso. Scegli il numero di partecipanti e la variante Classica o Sprint. Usa la barra spaziatrice o il pulsante sullo schermo. Premi Esc per tornare alla scelta.
+
+## Gioca con gli amici
+
+1. Apri [lo schermo di gioco](https://scoiattoliamo.onrender.com/tv) su un computer o su una TV con un browser compatibile con WebGL 2.
+2. Ogni giocatore scansiona il QR oppure apre [il controller](https://scoiattoliamo.onrender.com/) sul telefono e inserisce il codice della stanza.
+3. Il primo telefono sceglie livello, tabellone o modalità Personalizzata. Usa ▶ per una singola prova oppure seleziona tutte le prove per un giro completo.
+
+Le stanze restano in memoria sul server. I giocatori automatici sono disponibili solo nella demo.
+
+## Regole
+
+Calcio e volley sono disponibili da 2 a 6 giocatori. Da 7 a 10 scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna alle 16 disponibili.
+
+Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Durante il volo ogni tocco aggiunge una piccola spinta orizzontale. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 10 punti per ogni ghianda.
+
+## Catalogo
+
+1. **Calcio** — Spingi la ghianda nella porta degli avversari. Due tocchi veloci per una puzzetta.
+2. **Giù dal tronco** — Spingi giù gli altri mentre il tronco si restringe.
+3. **Volley** — Difendi la tua zona, fino a 3 contro 3. Tocca per saltare prima che arrivi la ghianda.
+4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
+5. **Lancio dello scoiattolo** — Vola più lontano in due manche con spinte illimitate e funghi elastici.
+6. **Salta i funghi** — Tocca poco prima del passaggio e aspetta di atterrare per saltare ancora.
+7. **Il raccolto** — Prendi le ghiande nel cerchio ed evita le api.
+8. **Tra le nuvole** — Resta nella fascia verde. Tieni premuto per salire e lascia per scendere.
+9. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
+10. **Tiro al centro** — Tocca quando i due indicatori coincidono.
+11. **Tamburi di corteccia** — Tocca quando l’anello si chiude. Il ritmo accelera.
+12. **Conta le lucciole** — Ricorda i lampi e ripetili con un tocco per lampo.
+13. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde. Attento ai falsi segnali.
+14. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
+15. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire.
+16. **Miniera dorata** — Tocca fino al verde e fermati per mezzo secondo per salvare il cristallo.
+17. **Fulmine nel bosco** — Tocca appena appare VIA. Se anticipi perdi la prova in corso.
+18. **Slalom sul fiume** — Tieni per spostarti a destra e lascia per andare a sinistra. Segui la freccia.
+
+## Sviluppo
+
+Node 18 o superiore, nessuna dipendenza da installare. Avvia il server con `npm start` ed esegui le prove con `npm test`. Per giocare sulla rete privata apri http://INDIRIZZO-LAN:3000/tv sostituendo INDIRIZZO-LAN con l’indirizzo del computer. Per provare contro il computer apri http://localhost:3000/demo.
 
 File: `server.js` pagine, `ws.js` collegamento, `stanze.js` giocatori; in `public/`: `giochi.js` regole dei minigiochi, `tabellone.js` regole del tabellone, `scoiattolo.js` personaggio, `mondo.js` bosco e motore, `scene.js` scene, `tv.js` svolgimento, `telefono.js` telefoni, `suoni.js` suoni.
 

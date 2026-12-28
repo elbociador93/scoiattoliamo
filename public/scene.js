@@ -5,17 +5,74 @@ const verso = a => Math.atan2(Math.cos(a), Math.sin(a)); // dall'angolo sul camp
 const base = (g, o = {}) => { M.prato(g, o.prato, o.y || 0); M.colline(g, o.cz || -36); M.nuvole(g, o.ny || 14, o.nz || -40); };
 function legno(g, x, y, z, sx, sy, sz, col = '#a8713f') { const o = mesh(new T.BoxGeometry(1, 1, 1), mat(col), x, y, z, sx, sy, sz); o.receiveShadow = true; g.add(o); return o; }
 function omino(G, o, y, maglia) { if (o.tieni) o.guarda = verso(o.a); else if (o.guarda === undefined) o.guarda = verso(o.a); M.scoiattolo(o.p, { x: o.x / 50, y, z: o.z3, s: o.r / 27 * .78, ang: o.guarda, t: G.t + o.p.colore, corre: o.tieni, um: o.urto > .1 ? 'ko' : '', colore: maglia }); }
+// Quattro settori animati indipendenti, una sola mesh per settore.
+function tribune(g) {
+  g.userData.tifo=[];
+  const geom=new T.SphereGeometry(1,10,7), materiale=mat('#ffffff');
+  for(let i=0;i<4;i++){
+    const lato=i<2?0:1, x0=[-9,-4,4,9][i];
+    legno(g,x0,.29,-7,4.95,.58,1.95,'#804525');
+    legno(g,x0,.7,-7.55,4.95,.64,.98,'#a96230');
+    legno(g,x0,.42,-6,4.92,.36,.15,SQ[lato]);
+    const folla=new T.InstancedMesh(geom,materiale,16*9);
+    const o=new T.Object3D(), tinta=new T.Color();
+    let j=0;
+    for(let k=0;k<16;k++){
+      const x=x0+(k%8-3.5)*.599, z=k<8?-6.53:-7.48, y=(k<8?.81:1.26)+.04*Math.sin(33*k);
+      const pelo=['#b85c26','#843820','#e7862c','#c97646'][(i+k)%4];
+      function parte(a,b,c,h,u,v,col){
+        o.position.set(x+a,y+b,z+c);o.scale.set(h,u,v);o.updateMatrix();
+        folla.setMatrixAt(j,o.matrix);folla.setColorAt(j++,tinta.set(col));
+      }
+      parte(0,0,0,.224,.28,.19,SQ[lato]);parte(0,.29,0,.26,.23,.22,pelo);
+      parte(0,.23,.18,.15,.09,.08,'#ffe7bb');
+      for(const d of [-1,1]){
+        parte(d*.16,.47,0,.075,.132,.075,pelo);
+        parte(d*.09,.346,.2,.04,.05,.038,'#311620');
+        parte(d*.23,.12,.02,.057,.14,.08,pelo);
+      }
+    }
+    g.add(folla);g.userData.tifo.push(folla);
+    const bandiera=mesh(new T.ConeGeometry(.235,.64,3),mat(SQ[lato]),x0,2.52,-8);
+    bandiera.rotation.z=-Math.PI/2;
+    legno(g,x0-.29,1.59,-8,.048,2.37,.048,'#fff0c4');g.add(bandiera);
+  }
+}
+function festa(G){
+  M.gruppo.userData.tifo.forEach((f,i)=>{
+    const gol=G.ferma>0&&G.ultimo===(i>>1);
+    f.position.y=(gol ? .45 : .055)*Math.max(0,Math.sin(G.t*(gol?12:5)+i*1.7));
+    f.updateMatrix();
+  });
+  if(G.ferma<=0)return;
+  const c=M.c, t=1.8-G.ferma, R=M.seme(11);
+  c.save();c.globalAlpha=Math.min(1,G.ferma*2.7);
+  for(let i=0;i<128;i++){
+    const d=i%2?1:-1, u=t-R()*.22;
+    const px=640+d*(620-u*(120+R()*530)), py=550-u*(600+R()*580)+515*u*u;
+    if(u<0)continue;
+    c.save();c.translate(px,py);c.rotate(i+u*8);
+    c.fillStyle=[SQ[G.ultimo],'#ffcd31','#fff6cf'][i%3];
+    c.fillRect(-6,-3,13,7*Math.cos(u*11+i));c.restore();
+  }
+  c.restore();
+}
+
 const GIOCO = {
   calcio: {
-    scena(g) { base(g, { cz: -40 }); const t = M.tela(1120, 494, (x, w, h) => { for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#6fb244' : '#7fc250'; x.fillRect(i * 112, 0, 112, h); } x.strokeStyle = '#fff'; x.lineWidth = 7; x.strokeRect(4, 4, w - 8, h - 8); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); x.beginPath(); x.arc(w / 2, h / 2, 84, 0, 7); x.stroke(); x.strokeRect(-4, h / 2 - 130, 124, 260); x.strokeRect(w - 120, h / 2 - 130, 124, 260); });
+    scena(g) { base(g, { cz: -40 }); tribune(g); const t = M.tela(1120, 494, (x, w, h) => { for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#419957' : '#56ad58'; x.fillRect(i * 112, 0, 112, h); }
+      const rand=M.seme(47);
+      for(let j=0;j<18000;j++){x.fillStyle=j%2?'#ffffff14':'#00322214';x.fillRect(rand()*w,rand()*h,2,4);}
+      for(const a of [0,w])for(const b of [0,h]){x.strokeStyle='#ffffff';x.lineWidth=5;x.beginPath();x.arc(a,b,36,0,7);x.stroke();}
+       x.strokeStyle = '#fff'; x.lineWidth = 7; x.strokeRect(4, 4, w - 8, h - 8); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); x.beginPath(); x.arc(w / 2, h / 2, 84, 0, 7); x.stroke(); x.strokeRect(-4, h / 2 - 130, 124, 260); x.strokeRect(w - 120, h / 2 - 130, 124, 260); });
       const f = new T.Mesh(new T.PlaneGeometry(22.4, 9.88), new T.MeshStandardMaterial({ map: t, roughness: 1 })); f.rotation.x = -Math.PI / 2; f.position.y = .02; f.receiveShadow = true; g.add(f);
       const tr = new T.CylinderGeometry(.17, .17, 1, 10), m = mat('#9a6336'), k = mat('#e8c08a'); for (let i = 0; i < 8; i++) for (const z of [-5.25, 5.25]) { const o = mesh(tr, m, -9.8 + i * 2.8, .17, z, 1, 2.7, 1); o.rotation.z = Math.PI / 2; g.add(o, palla(k, -11.2 + i * 2.8, .2, z, .22, .22, .22)); } for (const x of [-11.45, 11.45]) for (const z of [-3.6, 3.6]) { const o = mesh(tr, m, x, .17, z, 1, 3, 1); o.rotation.x = Math.PI / 2; g.add(o); }
       const rete = M.tela(128, 128, (x) => { x.clearRect(0, 0, 128, 128); x.strokeStyle = '#fff'; x.lineWidth = 7; for (let i = 0; i <= 128; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); } }); rete.wrapS = rete.wrapT = T.RepeatWrapping; rete.repeat.set(3, 2); const mr = new T.MeshStandardMaterial({ map: rete, transparent: true, alphaTest: .3, side: T.DoubleSide });
       [[-1, 0], [1, 1]].forEach(([s, i]) => { const c = mat(SQ[i]), X = s * 11.2; for (const z of [-1.95, 1.95]) { g.add(mesh(new T.CylinderGeometry(.13, .13, 2, 14), c, X, 1, z)); } const o = mesh(new T.CylinderGeometry(.13, .13, 4.1, 14), c, X, 2, 0); o.rotation.x = Math.PI / 2; g.add(o); const r1 = new T.Mesh(new T.PlaneGeometry(3.9, 2.2), mr); r1.position.set(X + s * 1.1, 1, 0); r1.rotation.y = Math.PI / 2; const r2 = new T.Mesh(new T.PlaneGeometry(1.1, 3.9), mr); r2.position.set(X + s * .55, 2, 0); r2.rotation.x = Math.PI / 2; g.add(r1, r2); for (const z of [-1.95, 1.95]) { const q = new T.Mesh(new T.PlaneGeometry(1.1, 2), mr); q.position.set(X + s * .55, 1, z); g.add(q); } });
-      M.foresta(g, [...M.siepe(-9.5, -24, 24, 2.7, 1.05, 2), ...M.siepe(-16, -30, 30, 3.2, 1.4, 5), [-16, -2, .9], [16.5, -3, .95], [-17, 4, .8], [17.5, 3.5, .8]]); M.foglie(g, 260, 46, 26, .03, 11.6); M.fungo(g, -7, -6.7, .9); M.fungo(g, -6, -7, .6); M.fungo(g, 8, -6.8, 1.1); M.sasso(g, 3, -7, .8); M.fungo(g, 13.8, 5.6, .8); M.sasso(g, -13.6, 5.4, .8); },
-    cam: [[0, 14.6, 14.4], [0, 0, -.45], 40],
-    disegna(G, dt) { const b = G.palla, z = y => (y - 395) / 50, x = v => (v - 640) / 50, O = [...G.om.values()]; for (const o of O) { const X = x(o.x), Z = z(o.y); if (o.tieni) o.guarda = verso(o.a); else if (o.guarda === undefined) o.guarda = verso(o.a); const s = o.r / 27 * .95; M.freccia(X, 0, Z, o.a, SQ[o.s], o.tieni, o.r / 27); M.anello(X, 0, Z, o.r / 50 * 1.35, SQ[o.s], o.aria); M.scoiattolo(o.p, { x: X, z: Z, s, ang: o.guarda, t: G.t + o.p.colore, corre: o.tieni, um: o.urto > .1 ? 'ko' : G.ferma > 0 && G.ultimo === o.s ? 'felice' : '', colore: SQ[o.s] }); }
-      M.noce(x(b.x), b.r / 50, z(b.y), b.r / 50 * 1.05, b.vx / 50, b.vy / 50, G.fermo ? 0 : dt); for (const n of G.nubi) M.nube(x(n.x), .4, z(n.y + 20), n.r / 50, n.v); for (const o of O) { const q = M.punto(x(o.x), 0, z(o.y)); P.etichetta(q[0], q[1] + 22, o.p.nome, SQ[o.s], 16); } P.punteggio(G.gol, G.oro ? 'GOL D’ORO' : null, G.dur, SQ); if (G.ferma > 0) P.grido('GOOOL!', SQ[G.ultimo], 1.8 - G.ferma); },
+      M.foresta(g, [...M.siepe(-9.5, -24, 24, 2.7, 1.05, 2), ...M.siepe(-16, -30, 30, 3.2, 1.4, 5), [-16, -2, .9], [16.5, -3, .95], [-17, 4, .8], [17.5, 3.5, .8]]); M.foglie(g, 260, 46, 26, .03, 11.6);  M.fungo(g, 13.8, 5.6, .8); M.sasso(g, -13.6, 5.4, .8); },
+    cam: [[0, 15.4, 15.5], [0, 0, -.45], 40],
+    disegna(G, dt) { const b = G.palla, z = y => (y - 395) / 50, x = v => (v - 640) / 50, O = [...G.om.values()]; for (const o of O) { const X = x(o.x), Z = z(o.y); if (o.tieni) o.guarda = verso(o.a); else if (o.guarda === undefined) o.guarda = verso(o.a); const s = o.r / 27 * .95; M.freccia(X, 0, Z, o.a, SQ[o.s], o.tieni, o.r / 27); M.anello(X, 0, Z, o.r / 50 * 1.35, SQ[o.s], o.aria); M.scoiattolo(o.p, { x: X, z: Z, s, ang: o.guarda, t: G.t + o.p.colore, corre: o.tieni, um: o.urto > .1 ? 'ko' : G.ferma > 0 && G.ultimo === o.s ? 'felice' : G.ferma>0?'ko':'', colore: SQ[o.s] }); }
+       festa(G); M.pallone(x(b.x), b.r / 50, z(b.y), b.r / 50 * 1.05, b.vx / 50, b.vy / 50, G.ferma>0 ? 0 : dt); for (const n of G.nubi) M.nube(x(n.x), .4, z(n.y + 20), n.r / 50, n.v); for (const o of O) { const q = M.punto(x(o.x), 0, z(o.y)); P.etichetta(q[0], q[1] + 22, o.p.nome, SQ[o.s], 16); } P.punteggio(G.gol, G.oro ? 'GOL D’ORO' : null, G.dur, SQ); if (G.ferma > 0) P.grido('GOOOL!', SQ[G.ultimo], 1.8 - G.ferma); },
   },
   tronco: {
     scena(g) { base(g, { y: -11, cz: -40, ny: 6 }); const c = M.ceppo(1, 11, 64); c.position.y = -5.5; c.userData.vivo = 1; g.userData.c = c; g.add(c); const R = M.seme(3), a = []; for (let i = 0; i < 46; i++) { const w = i / 46 * TAU, q = 15 + R() * 13; if (Math.sin(w) < .55) a.push([Math.cos(w) * q * 1.2, Math.sin(w) * q - 3, 1.5 + R() * .9, -11]); } M.foresta(g, a, 9); M.foglie(g, 200, 50, 36, -10.9); },
@@ -31,18 +88,19 @@ const GIOCO = {
       const u = M.gruppo.userData, v = G.v, vola = G.fase === 'vola' || G.fase === 'fermo', o = G.ora, cx = Math.max(0, v.x - 1), X = x => x - cx; u.scorre.position.x = -(cx % 40); u.scorre.updateMatrix(); u.prato.offset.x = cx * 14 / 220 % 1; u.leva.position.x = X(0); u.leva.visible = cx < 25; u.leva.updateMatrix(); const pc = v.p * (G.fase === 'carica' ? 1 : 0);
       M.camera([4 + (vola ? Math.min(1, G.f) * .5 : 0), 5.6, 19.5], [4.2, 5.6, 0], 41);
       if (cx < 25) M.fungone(X(0), 1, 0, .95, 1 - pc * .45);
-      for (const q of G.pista) { const x = X(q.x); if (x < -17 || x > 26) continue; if (q.t === 'tronco') M.palo(x, q.h, q.r); if (q.t === 'fungo') M.fungone(x, 0, 0, 1.5, q.preso && v.bene > .4 ? .7 : 1); if (q.t === 'ape') M.ape(x, q.y + Math.sin(G.t * 2 + q.f) * .8, 0, G.t); if (q.t === 'cerchio') M.cerchio(x, q.y, 0, G.t); if (q.t === 'ghianda' && !q.preso) M.ghianda(x, q.y, 0, .62, G.t * 2.5 + q.x); }
+      for (const q of G.pista) { const x = X(q.x); if (x < -17 || x > 26) continue; if (q.t === 'tronco') M.palo(x, q.h, q.r); if (q.t === 'fungo') M.fungone(x, 0, 0, 1.65, 1-.34*Math.exp(-8*(G.t-q.urto))*Math.cos(24*(G.t-q.urto))); if (q.t === 'ape') M.ape(x, q.y + Math.sin(G.t * 2 + q.f) * .8, 0, G.t); if (q.t === 'cerchio') M.cerchio(x, q.y, 0, G.t); if (q.t === 'ghianda' && !q.preso) M.ghianda(x, q.y, 0, .62, G.t * 2.5 + q.x); }
       const c = M.c; for (let m = Math.max(50, Math.ceil((cx - 14) / 50) * 50); m < cx + 24; m += 50) { const q = M.punto(X(m), .1, 2.1); P.etichetta(q[0], q[1], m + ' m', '#fff', 20); }
       if (o) { const y = G.fase === 'pronti' || G.fase === 'carica' ? 1.72 - pc * .33 : v.y; M.scoiattolo(o.p, { x: X(v.x), y, z: 0, s: 1.15, ang: Math.PI / 2 - (vola && G.fase !== 'fermo' ? .25 : .75), rx: G.fase === 'vola' && !v.fermo ? v.male > 0 ? G.t * 14 : .85 - Math.max(-.5, Math.min(.5, v.vy * .07)) : 0, t: G.t, gonfio: pc * .7, um: v.male > 0 ? 'ko' : G.fase === 'carica' ? 'sforzo' : G.fase === 'fermo' || v.bene > 0 ? 'felice' : '' }); M.nome(o.p, X(v.x), y + 2.35, 0, -8, 20); }
       for (const n of G.nubi) M.nube(X(n.x), n.y, 0, n.r, n.v);
       // Classifica sempre visibile a sinistra
       const L1 = G.ordine, h = Math.min(38, 400 / L1.length); c.font = '800 19px Grandstander'; L1.forEach((q, i) => { const y = 118 + i * h, tocca = q === o; c.fillStyle = tocca ? '#fff4d9' : 'rgba(58,33,24,.78)'; c.beginPath(); c.roundRect(16, y - h / 2 + 2, 232, h - 4, 11); c.fill(); c.fillStyle = C(q.p); c.beginPath(); c.arc(34, y, 8, 0, 7); c.fill(); c.font = `800 ${h > 34 ? 19 : 17}px Grandstander`; c.textBaseline = 'middle'; c.fillStyle = tocca ? M.INK : '#fff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${q.p.nome}`, 50, y + 1); c.textAlign = 'right'; c.fillText(q.tot, 238, y + 1); });
-      if (G.fase !== 'classifica') P.cartello(`Turno ${G.turno} di 3`);
+      if (G.fase !== 'classifica') P.cartello(`Turno ${G.turno} di 2`);
+      if(G.fase==='pronti')P.etichetta(700,255,'Tieni premuto entro '+Math.ceil(7-G.f)+' s','#154737',23);
       if (G.fase === 'pronti') P.testo('Tocca a ' + o.p.nome + '!', 700, 190, 54, C(o.p) === '#3d4a6b' ? '#fff4d9' : C(o.p));
       if (G.fase === 'carica') { c.fillStyle = M.INK; c.beginPath(); c.roundRect(480, 158, 440, 50, 18); c.fill(); c.fillStyle = v.p > .85 ? '#2ea55a' : v.p > .5 ? '#ffc62e' : '#e8433a'; c.beginPath(); c.roundRect(488, 166, Math.max(20, 424 * v.p), 34, 12); c.fill(); }
-      if (vola) { P.testo(Math.round(v.x) + ' m', 1250, 66, 46, '#fff4d9', 'right'); const g = v.gh; P.testo(g + (g === 1 ? ' ghianda' : ' ghiande'), 1250, 116, 26, '#ffc62e', 'right'); for (let i = 0; i < 4; i++) { P.disco(1240 - i * 34, 160, 14, 14, M.INK); P.disco(1240 - i * 34, 160, 10, 10, i < v.gas ? '#b9d84a' : '#6b5347'); } }
+      if (vola) { P.testo(Math.round(v.x) + ' m', 1250, 66, 46, '#fff4d9', 'right'); const g = v.gh; P.testo(g + (g === 1 ? ' ghianda' : ' ghiande'), 1250, 116, 26, '#ffc62e', 'right'); P.etichetta(1120,164,'Spinte '+v.spinte+'  ·  Rimbalzi '+v.salti,'#15644b',19); }
       if (G.fase === 'fermo') { P.testo(v.tot + ' punti', 720, 200, 74, '#ffc62e'); P.testo(`${v.metri} metri + ${v.gh} ghiande × 10`, 720, 262, 27, '#fff'); }
-      if (G.fase === 'classifica') { P.velo(.45); P.cartello(G.turno < 3 ? `Classifica dopo il turno ${G.turno}` : 'Classifica finale'); const n = L1.length, hh = Math.min(62, 520 / n); L1.forEach((q, i) => { const y = 150 + i * hh; c.fillStyle = i ? '#fff4d9' : '#ffc62e'; c.beginPath(); c.roundRect(330, y - hh / 2 + 3, 620, hh - 6, 15); c.fill(); c.lineWidth = 4; c.strokeStyle = M.INK; c.stroke(); c.fillStyle = C(q.p); c.beginPath(); c.arc(364, y, 13, 0, 7); c.fill(); c.stroke(); c.fillStyle = M.INK; c.textBaseline = 'middle'; c.font = `${Math.min(26, hh * .5)}px Chango`; c.textAlign = 'left'; c.fillText(`${i + 1}. ${q.p.nome}`, 392, y + 1); c.textAlign = 'right'; c.fillText(q.tot, 930, y + 1); c.font = '800 18px Grandstander'; c.fillText(q.punti.join(' + '), 820, y + 1); }); if (G.turno < 3) P.testo(`Riparte ${L1[0].p.nome}`, 640, 688, 28, '#fff4d9'); }
+      if (G.fase === 'classifica') { P.velo(.45); P.cartello(G.turno < 2 ? `Classifica dopo il turno ${G.turno}` : 'Classifica finale'); const n = L1.length, hh = Math.min(62, 520 / n); L1.forEach((q, i) => { const y = 150 + i * hh; c.fillStyle = i ? '#fff4d9' : '#ffc62e'; c.beginPath(); c.roundRect(330, y - hh / 2 + 3, 620, hh - 6, 15); c.fill(); c.lineWidth = 4; c.strokeStyle = M.INK; c.stroke(); c.fillStyle = C(q.p); c.beginPath(); c.arc(364, y, 13, 0, 7); c.fill(); c.stroke(); c.fillStyle = M.INK; c.textBaseline = 'middle'; c.font = `${Math.min(26, hh * .5)}px Chango`; c.textAlign = 'left'; c.fillText(`${i + 1}. ${q.p.nome}`, 392, y + 1); c.textAlign = 'right'; c.fillText(q.tot, 930, y + 1); c.font = '800 18px Grandstander'; c.fillText(q.punti.join(' + '), 820, y + 1); }); if (G.turno < 2) P.testo(`Riparte ${L1[0].p.nome}`, 640, 688, 28, '#fff4d9'); }
     },
   },
   orso: {
@@ -54,13 +112,125 @@ const GIOCO = {
       for (const o of O) M.nome(o.p, X(o), 0, Z(o), 13, 15); P.orologio(G.dur); const st = G.stato; P.cartello(st === 'sveglio' ? 'FERMI!' : st === 'muove' ? 'Si muove…' : 'Dorme', st === 'sveglio' ? '#e8433a' : st === 'muove' ? '#ffc62e' : '#2ea55a'); if (st === 'dorme') for (let i = 0; i < 3; i++) { const v = (G.t * .4 + i / 3) % 1, q = M.punto(7.6 - v * .8, 3.2 + v * 2.4, 0); M.c.globalAlpha = 1 - v; P.testo('Z', q[0], q[1], 24 + v * 26, '#fff'); M.c.globalAlpha = 1; } },
   },
 };
-const apri = id => { M.scenario(id, GIOCO[id].scena); M.camera(...GIOCO[id].cam); };
+GIOCO.volley={
+ cam:[[0,13,17],[0,.8,0],41],
+ scena(g){
+   base(g);M.foresta(g,M.siepe(-10,-23,23,3,1.26));tribune(g);
+   legno(g,0,0,0,20,.08,10,'#edb974');
+   for(const z of [-5,5]){
+     legno(g,0,.07,z,20,.05,.1,'#fff4d9');legno(g,0,1.14,z,.18,2.28,.18,'#763c1e');
+   }
+   for(const x of [-10,10])legno(g,x,.07,0,.1,.05,10,'#fff4d9');
+   for(let z=-5;z<=5;z+=.5)legno(g,0,1.32,z,.033,1.55,.033,'#38241c');
+   for(let i=0;i<=4;i++)legno(g,0,.55+i*.39,0,.054,.042,10,'#fff4d9');
+ },
+ disegna(G,dt){
+   const X=x=>(x-640)/50,Z=y=>(y-390)/50;
+   const f=Math.min(1,G.f/G.volo),[a,b]=G.origine,[x,z]=G.bersaglio;
+   const xx=X(a+(x-a)*f),zz=Z(b+(z-b)*f);
+   const y=G.ferma>0?.6:1.55+3.45*Math.sin(f*Math.PI);
+   M.pallone(xx,y,zz,.6,3,1,dt);M.anello(xx,.05,zz,.47,'#704221',1);
+   for(const o of G.om.values()){
+     const u=X(o.x),v=Z(o.y),dest=o===G.dest&&!G.ferma;
+     const jump=Math.sin((o.jump||0)*Math.PI/.72);
+     M.anello(u,.06,v,dest?1.18:.78,dest?'#ffed51':SQ[o.s],1);
+     M.scoiattolo(o.p,{x:u,z:v,y:.08+jump*1.52,ang:o.s?-.96:.96,t:G.t+o.p.colore,s:o.gigante?1.2:1,um:jump>.1||G.ferma>0&&G.ultimo===o.s?'felice':'',colore:SQ[o.s]});
+     M.nome(o.p,u,0,v,22,18);
+   }
+   P.punteggio(G.gol,null,G.dur,SQ);
+   if(G.ferma>0)P.grido('PUNTO!',SQ[G.ultimo],1.35-G.ferma);
+   else P.etichetta(640,610,G.dest.p.nome+(G.volo-G.f<.56?' · SALTA!':' · preparati'),SQ[G.lato],26);
+   
+ }
+};
+const coloriPiste={pesca:['#3789ae','#42adc2'],slalom:['#3284b7','#5bbbd7'],miniera:['#7c6373','#966f69'],forno:['#c98050','#e4a462'],razzo:['#6d8bc5','#92bad9'],memoria:['#383e6d','#4e5984'],ritmo:['#774886','#946499'],sprint:['#b76040','#cb7350']};
+const pista={
+ cam:[[0,15,17],[0,.3,0],41],
+ scena(g){
+   base(g);M.foresta(g,M.siepe(-10,-26,26,2.7,1.4));M.foglie(g,190,30,18);
+   g.userData.lanes=[];for(let i=0;i<10;i++){
+     const x=(i-4.5)*2.12;
+     g.userData.lanes.push(legno(g,x,0,0,2.1,.07,12));
+     
+   }
+   legno(g,0,.06,-5,21,.02,.1,'#fff3c2');for(const x of [-11,11])for(let i=-5;i<=5;i+=2)M.fungo(g,x,i,.7);
+ },
+ disegna(G){
+   const c=M.c,id=G.id,f=G.phase,t=G.t;
+   const u=M.gruppo.userData;
+   if(u.current!==id){
+     u.current=id;const palette=coloriPiste[id]||['#53935a','#64a457'];
+     u.lanes.forEach((lane,i)=>lane.material.color.set(palette[i%2]));
+   }
+   let label=GIOCHI.GIOCHI[id].nome;
+   const via=f>=G.signal;
+   if(id==='memoria')label=f<3.5?(f<G.numero*.54&&f%.54<.28?'✦':'·'):'Ripeti i lampi!';
+   if(id==='lampi')label=via?'VIA!':'Aspetta…';
+   if(id==='pesca')label=via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':f>.55&&f<.85?'…':'Cala la lenza';
+   if(id==='slalom')label=G.side===1?'Destra  →':'←  Sinistra';
+   if(id==='ritmo')label=Math.abs(f-.8)<.115?'ORA!':'Segui il cerchio';
+   P.testo(label,640,58,id==='memoria'&&f<3.5?72:31,((id==='lampi'||id==='pesca')&&via&&label.endsWith('!'))||label==='ORA!'?'#80ff94':'#fff3ca');
+   P.orologio(Math.ceil(G.dur));
+   if(id==='memoria'&&f<3.5&&f<G.numero*.54&&f%.54<.28)M.ghianda(0,2.4,-3,2.3,t,true);
+   const n=G.g.length;
+   u.lanes.forEach((lane,i)=>{
+      lane.visible=i<n;
+      if(lane.visible){lane.position.x=(i-(n-1)/2)*2.12;lane.updateMatrix()}
+   });
+   for(const o of G.om.values()){
+     const i=o.i, x=(i-(n-1)/2)*2.12, dx=x+o.dir*.56;
+     let z=1.5,h=o.h,run=false;
+     if(id==='sprint'){z=4-Math.min(9,o.pts*.038);run=o.v>.5}
+     if(id==='ostacoli')M.fungone(x,.08,z+(f-1.55)*4,.65,1);
+     if(id==='raccolta'&&!o.used){
+       const zz=z+(f-1.56)*4;
+       if(G.ape)M.ape(x,.92,zz,.52,t);else M.ghianda(x,.85,zz,.96,t,true);
+     }
+     if(id==='ritmo')M.anello(x,.06,z,.7+Math.abs(.8-f)*1.24,'#ffe85e',1);
+     if(id==='slalom')M.anello(x+G.side*.56,.07,z+(f-2)*3,.52,'#fff2bb',1);
+     if(id==='pesca')M.anello(x,.08,-1.7,.55+.13*Math.sin(t*7),o.down?'#ffe637':'#68e6ff',1);
+     if(id==='razzo')M.ghianda(x,2.7*o.target,-1,.74,t,true);
+     if(id==='miniera'||id==='forno')M.ghianda(x,.6,-1.35,.55+o.val,t,id==='miniera');
+     if(id==='mira'){
+       M.anello(x,.07,-4+o.target*4,.74,'#fffada',1);
+       M.ghianda(x,.4,-4+o.val*4,.68,t,true);
+     }
+     if(id==='equilibrio')M.anello(x,.06,z,1.05,Math.abs(o.val-.5)<.18?'#aafa6a':'#ff652d',1);
+     if(id==='lampi'&&via)M.ghianda(x,2.35,z,.63,t,true);
+     if(id==='pesca'&&o.down)M.ghianda(x,.25+.13*Math.cos(t*7),-1.7,.58,t,via);
+     
+     M.anello(dx,.05,z,.69,C(o.p),1);
+     M.scoiattolo(o.p,{x:dx,z,y:h+.05,s:n>7?.84:1,ang:run?Math.PI:0,rz:id==='equilibrio'?(.5-o.val)*1.6:0,t:t+i,corre:run,um:o.flash>0?'felice':o.flash<0?'ko':''});
+     const cx=640+(i-(n-1)/2)*Math.min(150,1220/n);
+     const color=o.flash<0?'#d63a28':o.flash>0?'#199666':'#153e39';
+     P.etichetta(cx,588,o.p.nome.slice(0,9),C(o.p),16);
+     let note=Math.round(o.pts)+' pt';
+     if(id==='memoria')note=f>=3.5?String(o.tries):'•';
+     P.etichetta(cx,623,note,color,18);
+     if(['razzo','sprint','mira','equilibrio','forno','miniera'].includes(id)){
+       const left=cx-50,y=654,target=o.target,width=id==='miniera'?.045:id==='equilibrio'?.18:id==='razzo'?.145:.105;
+       c.fillStyle='#153e39';c.fillRect(left,y,100,16);
+       c.fillStyle=id==='sprint'?'#ff6038':'#75e76c';
+       if(id==='sprint')c.fillRect(left+85,y,15,16);else c.fillRect(left+100*(target-width),y,100*Math.min(width*2,1-target+width),16);
+       c.fillStyle='#fff5c9';c.fillRect(left+100*o.val-3,y-4,6,24);
+     }
+   }
+ }
+};
+for(const id of ['ostacoli','raccolta','razzo','sprint','mira','ritmo','memoria','pesca','equilibrio','forno','miniera','lampi','slalom'])GIOCO[id]=pista;
+
+const apri = id => { M.scenario(GIOCO[id]===pista?"piste":id, GIOCO[id].scena); M.camera(...GIOCO[id].cam); };
 // ---- Radura: ingresso, risultati, podio
 function radura(g) { base(g); M.foresta(g, [...M.siepe(-9, -26, 26, 2.8, 1.15, 11), ...M.siepe(-16, -32, 32, 3.3, 1.55, 13), [-12.5, -3.5, 1.2], [12.8, -4, 1.3]]); M.foglie(g, 320, 34, 20); for (const [x, z, s, c] of [[-9.4, -4, 1.2], [-8.3, -4.6, .8, '#e58a2b'], [8.8, -4.6, 1.3], [10, -3.4, .7], [-10.6, 1.6, .8, '#e58a2b']]) M.fungo(g, x, z, s, c); M.sasso(g, 7, -5.6, .9); M.sasso(g, -6.2, -5.4, .7); }
 const fila = (n, i, dx = 1.95) => { const r = n > 5 ? 2 : 1, q = Math.ceil(n / r), k = Math.floor(i / q), m = k ? n - q : q; return [((i - k * q) - (m - 1) / 2) * dx + (0), k]; };
 W.SCENE = {
-  gioco(id, G, dt) { apri(id); GIOCO[id].disegna(G, dt); }, sfondo(id) { apri(id); },
-  ingresso(P1, t) { M.scenario('radura', radura); M.camera([0, 4.3, 15.5], [0, 3.3, 0], 40); const n = P1.length, w = Math.min(2.05, 13.9 / Math.max(1, n - 1)); P1.forEach((p, i) => { const x = (i - (n - 1) / 2) * w, z = 3.4 - (i % 2) * .9, v = p.pz > 0 ? 1 - p.pz / .8 : 0, y = p.pz > 0 ? Math.sin(v * Math.PI) * 1 : 0; M.scoiattolo(p, { x, z, y, s: p.on ? 1 : .75, ang: -x * .03, t: t + i, um: p.pz > 0 ? 'felice' : '' }); if (p.pz > 0) M.nube(x, .2, z - .7, 1.3, v); }); P1.forEach((p, i) => { M.nome(p, (i - (n - 1) / 2) * w, 0, 3.4 - (i % 2) * .9, i % 2 ? 26 : 24, 18); }); },
+  radura() { M.scenario('radura',radura); }, gioco(id, G, dt) { apri(id); GIOCO[id].disegna(G, dt); }, sfondo(id) { apri(id); },
+  ingresso(P1, t) { M.scenario('radura', radura); M.camera([0, 4.3, 15.5], [0, 3.3, 0], 40); if(!P1.length){
+    const mascotte={id:'mascotte',colore:0,cappello:'foglia'};
+    M.scoiattolo(mascotte,{x:-1.85,z:3.72,y:0,s:1.86,ang:.42+.1*Math.sin(t),t,um:Math.sin(t*1.5)>.84?'felice':''});
+    M.ghianda(.12,1.22+.12*Math.sin(t*2),3.51,1.53,t,true);
+  }
+  const n = P1.length, w = Math.min(2.05, 13.55 / Math.max(1, n - 1)); P1.forEach((p, i) => { const x = (i - (n - 1) / 2) * w, z = 3.4 - (i % 2) * .9, v = p.pz > 0 ? 1 - p.pz / .8 : 0, y = p.pz > 0 ? Math.sin(v * Math.PI) * 1 : 0; M.scoiattolo(p, { x, z, y, s: p.on ? (n<5?1.31:1) : .75, ang: -x * .03, t: t + i, um: p.pz > 0 ? 'felice' : '' }); if (p.pz > 0) M.nube(x, .2, z - .7, 1.3, v); }); P1.forEach((p, i) => { M.nome(p, (i - (n - 1) / 2) * w, 0, 3.4 - (i % 2) * .9, i % 2 ? 26 : 24, 18); }); },
   esito(r, s, primi, t, doppio, pari) { M.scenario('radura', radura); M.camera([0, 5.2, 13.5], [0, 2, 0], 40); const n = r.length; r.forEach((p, i) => { const [x, k] = fila(n, i, n > 5 ? 3 : 3.2), z = n > 5 ? (k ? 2.6 : -2.2) : 2.2, y0 = n > 5 && !k ? 1.1 : 0, v = primi.includes(p.id); M.scoiattolo(p, { x, y: y0 + (v ? Math.abs(Math.sin(t * 6 + i)) * .4 : 0), z, s: n > 5 ? 1.05 : 1.5, ang: 0, t: t + i, um: v ? 'felice' : s[p.id] === 1 ? 'ko' : '' }); for (let q = 0; q < s[p.id]; q++) { const e = Math.max(0, Math.min(1, (t - .4 - q * .3) * 5)); if (e) M.ghianda(x + (q - (s[p.id] - 1) / 2) * .72, y0 + (n > 5 ? 2.55 : 3.5), z, .5 * e, t * 2 + q); } });
     r.forEach((p, i) => { const [x, k] = fila(n, i, n > 5 ? 3 : 3.2), z = n > 5 ? (k ? 2.6 : -2.2) : 2.2; M.nome(p, x, n > 5 && !k ? 1.1 : 0, z, 20, 20); }); P.testo(pari ? 'Pareggio!' : 'Ghiande!', 640, 66, 66, '#ffc62e'); if (doppio) P.testo('Valgono il doppio', 640, 118, 28, '#fff4d9'); },
   podio(ids, per, posto, t, st, tab) { M.scenario('podio', g => { radura(g); g.userData.c = [0, 1, 2].map(i => { const c = M.ceppo(1.25, 3); c.userData.vivo = 1; g.add(c); return c; }); }); M.camera([Math.sin(t * .25) * 1.2, 4.6, 15], [0, 2.7, 0], 40); const X = [0, -3.3, 3.3], alt = [2.2, 1.45, .85], tre = ids.slice(0, 3), H = i => alt[Math.min(2, posto(i) - 1)];
