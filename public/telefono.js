@@ -16,9 +16,9 @@ function collega(nome) {
   w.onmessage = e => { const o = JSON.parse(e.data);
     if (o.t === 'dentro') { provo = 0; sess = { code: o.code, token: o.token }; mem.set('sess', JSON.stringify(sess)); mem.set('nome', o.io.nome); io = o.io; ui = ui || { f: 'attesa', titolo: 'Sei dentro!', testo: 'Guarda la TV.' }; foto(); sveglio(); history.replaceState(null, '', '/?s=' + o.code); disegna(); }
     if (o.t === 'io') { io = o.io; foto(); disegna(); }
-    if (o.t === 'ui') { const f = ui && ui.f; ui = o.s; if (ui.f === 'btn' && f !== 'btn') try { navigator.vibrate && navigator.vibrate(60); } catch {} disegna(); }
+    if (o.t === 'ui') { const f = ui && ui.f; ui = o.s; disegna(); }
     if (o.t === 'err') { avviso(o.m); if (o.via || !io) { w.onclose = null; w.close(); esci(); } } };
-  w.onclose = () => { premuto = false; if (!io && !(sess && sess.token)) return casa(); provo++; if (provo === 2) avviso('Collegamento perso. Riprovo…'); setTimeout(() => { if (ws === w) collega(); }, Math.min(3000, 500 * provo)); };
+  w.onclose = () => { lascia(); if (!io && !(sess && sess.token)) return casa(); provo++; if (provo === 2) avviso('Collegamento perso. Riprovo…'); setTimeout(() => { if (ws === w) collega(); }, Math.min(3000, 500 * provo)); };
 }
 function esci() { const c = sess && sess.code; io = ui = null; sess = null; mem.set('sess', null); casa(c); }
 function foto() { if (imgSrc === io.foto) return; imgSrc = io.foto; img = null; if (io.foto) { const i = new Image(); i.onload = () => { img = i; ritratti(); }; i.src = io.foto; } }
@@ -54,13 +54,53 @@ function ritaglia(f) {
 }
 let ritaglio = false;
 // ---- Pulsante
-function premi(e) { if (e) { e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch {} } if (premuto) return; premuto = true; manda({ t: 'b', d: 1 }); const b = $('pulsante'); b && b.classList.add('giu'); try { navigator.vibrate && navigator.vibrate(12); } catch {} }
-function lascia(e) { if (e) e.preventDefault(); if (!premuto) return; premuto = false; manda({ t: 'b', d: 0 }); const b = $('pulsante'); b && b.classList.remove('giu'); }
+let dito=null;
+function vibra(ms){try{navigator.vibrate?.(ms)}catch{}}
+function premi(e){
+  if(e)e.preventDefault();
+  if(premuto||ui?.f!=='btn'||ui.stato==='attesa'||(e&&e.button!==0))return;
+  if(e){dito=e.pointerId;try{e.currentTarget.setPointerCapture(dito)}catch{}}
+  premuto=true;manda({t:'b',d:1});
+  const b=$('pulsante');b.classList.add('giu');b.setAttribute('aria-pressed','true');
+  vibra(ui.gioco==='lancio'&&ui.stato==='via'?25:14);
+}
+function lascia(e){
+  if(e){e.preventDefault();if(e.pointerId!==dito)return}
+  if(!premuto)return;
+  dito=null;premuto=false;manda({t:'b',d:0});
+  const b=$('pulsante');if(b){b.classList.remove('giu');b.setAttribute('aria-pressed','false')}
+}
+window.addEventListener('blur',()=>lascia());window.addEventListener('pagehide',()=>lascia());
+function mostraTasto(b){
+  const stato=ui.stato||'pronto',prima=b.dataset.stato;
+  b.dataset.stato=stato;b.querySelector('.ch').textContent=ui.testo;b.querySelector('p').textContent=ui.sub;
+  b.setAttribute('aria-disabled',String(stato==='attesa'));
+  if(stato==='via'&&prima!==stato)vibra(30);
+  else if(prima==='attesa'&&stato==='pronto')vibra(23);
+  if(ui.esito&&Number(b.dataset.esito||0)<ui.esito){
+    const a=b.querySelector('strong');a.textContent=ui.delta>0?'+'+ui.delta+' pt':ui.delta<0?'−1 pt':'Mancato';
+    a.animate?.([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-13px)'}],{duration:570});
+    vibra(ui.delta>0?[20,32,20]:46);
+  }
+  b.dataset.esito=ui.esito||0;
+}
 function testa() { return `<div class="testa"><span>${esc(io.nome)}${ui.sq ? ' · squadra ' + ui.sq : ''}</span>${ui.capo ? '<button id="stop">Interrompi</button>' : ''}</div>`; }
 function disegna() {
   if (!io || !ui) return; if (ritaglio && ui.f === 'lobby') return; ritaglio = false; if (ui.f !== 'btn') lascia(); if (ui.f === 'lobby') { const y = scrollY; lobby(); scrollTo(0, y); return; }
   scrollTo(0, 0); tel.className = ui.f === 'btn' ? 'gioco' : ''; tel.style.setProperty('--mio', ui.sq ? (ui.sq === 'Rossi' ? '#e8433a' : '#2f7be0') : A.COLORI[io.colore]);
-  if (ui.f === 'btn') { if ($('pulsante') && $('pulsante').dataset.t === ui.testo) return; tel.innerHTML = testa() + `<button id="pulsante" data-t="${esc(ui.testo)}"><span class="ch">${esc(ui.testo)}</span><p>${esc(ui.sub)}</p></button>`; const b = $('pulsante'); b.addEventListener('pointerdown', premi); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, lascia); b.oncontextmenu = e => e.preventDefault(); b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) premi(); } }; b.onkeyup = () => lascia(); }
+  if(ui.f==='btn'){
+    let b=$('pulsante');
+    if(b&&b.dataset.gioco===ui.gioco&&b.dataset.capo===String(!!ui.capo)){
+      mostraTasto(b);return;
+    }
+    lascia();tel.innerHTML=testa()+'<button id="pulsante" aria-pressed="false"><strong></strong><span class="ch"></span><p></p></button>';
+    b=$('pulsante');b.dataset.gioco=ui.gioco;b.dataset.capo=String(!!ui.capo);mostraTasto(b);
+    b.addEventListener('pointerdown',premi);
+    for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,lascia);
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)premi()}};
+    b.onkeyup=e=>{if(dito===null&&(e.key===' '||e.key==='Enter'))lascia()};
+  }
   if (ui.f === 'regole') { tel.innerHTML = testa() + `<div class="centro"><div class="box"><h2>${esc(ui.nome)}</h2><p>${esc(ui.regola)}</p>${ui.dentro ? ui.comandi.map(x => `<p><b>${esc(x)}</b></p>`).join('') : '<p>Entri dal prossimo minigioco.</p>'}${ui.gigante ? '<p><b>Sei il gigante!</b></p>' : ''}</div>${ui.capo ? '<button class="b" id="av">Siamo pronti</button>' : ''}</div>`; }
   if (ui.f === 'attesa') tel.innerHTML = testa() + `<div class="centro"><div class="box"><h2>${esc(ui.titolo)}</h2><p>${esc(ui.testo)}</p></div>${ui.capo && ui.avanti ? `<button class="b" id="av">${esc(ui.avanti)}</button>` : ''}</div>`;
   if (ui.f === 'podio') tel.innerHTML = `<div class="testa"><span>${esc(io.nome)}</span></div><div class="centro"><div class="box"><h2>${esc(ui.titolo)}</h2>${ui.capo ? '<button class="b r" id="ri">Giochiamo ancora</button><button class="b c" id="me">Cambia partita o personaggio</button>' : `<p>${esc(ui.capoNome || '')} decide se fare un’altra partita.</p>`}<button class="b c" id="pz">Puzzetta della vittoria</button></div></div>`;
