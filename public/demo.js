@@ -1,7 +1,7 @@
 (()=>{
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
 let k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
-const players=['Tu','Pino','Pip','Moka','Nina','Teo','Mirtillo','Rosa','Lampo','Ricky'].map((nome,i)=>({nome,id:'p'+i,on:true,colore:i,cappello:Object.keys(SCOIATTOLO.CAPPELLI)[i%8]}));
+const players=['Chicco','Pino','Pip','Moka','Nina','Teo','Mirtillo','Rosa','Lampo','Ricky'].map((nome,i)=>({nome,id:'p'+i,on:true,colore:i,cappello:Object.keys(SCOIATTOLO.CAPPELLI)[i%8]}));
 function size(){
  const z=Math.min(innerWidth/1280,innerHeight/844);
  $('palco').style.transform='scale('+z+') translate(-50%,-50%)';
@@ -28,7 +28,7 @@ addEventListener('keyup',e=>{if(e.code==='Space')release()});addEventListener('b
 function catalogo(){
  const n=+$('count').value,validi=T.disponibili(n);
  $('catalog').replaceChildren();
- $('summary').textContent=validi.length+' prove · '+(n>6?'Calcio e volley esclusi oltre 6 giocatori':'Tu sei lo scoiattolo rosso. Gli altri giocano in automatico.');
+ $('summary').textContent=validi.length+' prove · '+(n>6?'Sei Chicco. Calcio e volley esclusi oltre 6 giocatori':'Sei Chicco, lo scoiattolo rosso. Gli altri giocano in automatico.');
  for(const key of validi){const d=D[key];
  const b=document.createElement('button');b.textContent=d.nome;b.onclick=()=>choose(key);$('catalog').appendChild(b);
 }
