@@ -98,30 +98,43 @@ const GIOCO = {
   },
   lancio: {
     scena(g) { base(g, { cz: -40, ny: 11 }); g.userData.prato = g.children[0].material.map; const w = g.userData.scorre = new T.Group(); g.add(w); const a = [], R = M.seme(31); for (let i = 0; i < 15; i++) a.push([i * 2.667 + (R() - .5), -6.5 - R() * 3, .95 + R() * .4]); for (let i = 0; i < 12; i++) a.push([i * 3.333 + (R() - .5), -13 - R() * 4, 1.4 + R() * .5]); const P2 = []; for (const k of [-1, 0, 1]) for (const [x, z, s] of a) P2.push([x + k * 40, z, s]); M.foresta(w, P2, 14); for (const k of [-1, 0, 1]) for (const [x, z, s, c] of [[4, -3.6, .7], [17, -4, 1], [28, -3.4, .6, '#e58a2b']]) M.fungo(w, x + k * 40, z, s, c);
+      // Il sottobosco scorre con la pista. Le due file di alberi restano sul fondo.
+      for(const k of [-1,0,1]){
+        const tratto=new T.Group();tratto.position.x=40*k+20;w.add(tratto);
+        M.foglie(tratto,165,40,6,.055);
+        for(const [x,z,r] of [[-16,-3,.56],[-6,-4,.8],[-5,-3,.38],[8,-3.3,.52],[15,-4,.77]])M.sasso(tratto,x,z,r);
+      }
       const pi = g.userData.pista = new T.Mesh(new T.PlaneGeometry(90, 3), mat('#dcb679')); pi.rotation.x = -Math.PI / 2; pi.position.y = .02; pi.receiveShadow = true; g.add(pi); const le = g.userData.leva = new T.Group(); le.userData.vivo = 1; const ce = M.ceppo(.9, 1); ce.position.y = .5; ce.userData.vivo = 1; le.add(ce); g.add(le); },
     cam: [[4, 5.2, 19], [4, 4.6, 0], 40],
     disegna(G, dt) {
       const u = M.gruppo.userData, v = G.v, vola = G.fase === 'vola' || G.fase === 'fermo', o = G.ora, cx = Math.max(0, v.x - 1), X = x => x - cx; u.scorre.position.x = -(cx % 40); u.scorre.updateMatrix(); u.prato.offset.x = cx * 14 / 220 % 1; u.leva.position.x = X(0); u.leva.visible = cx < 25; u.leva.updateMatrix(); const pc = v.p * (G.fase === 'carica' ? 1 : 0);
       M.camera([4 + (vola ? Math.min(1, G.f) * .5 : 0), 6, 20.8], [4.2, 6, 0], 41);
       if (cx < 25) M.fungone(X(0), 1, 0, .95, 1 - pc * .45);
-      for (const q of G.pista) { const x = X(q.x); if (x < -17 || x > 26) continue; if (q.t === 'tronco') M.palo(x, q.h, q.r); if (q.t === 'fungo') M.fungone(x, 0, 0, 1.65, 1-.34*Math.exp(-8*(G.t-q.urto))*Math.cos(24*(G.t-q.urto))); if (q.t === 'ape') M.ape(x, q.y + Math.sin(G.t * 2 + q.f) * .8, 0, G.t); if (q.t === 'cerchio') M.cerchio(x, q.y, 0, G.t); if (q.t === 'ghianda' && !q.preso) M.ghianda(x, q.y, 0, .62, G.t * 2.5 + q.x); }
+      for (const q of G.pista) { const x = X(q.x); if (x < -17 || x > 26) continue; if (q.t === 'tronco') M.palo(x, q.h, q.r); if (q.t === 'fungo') M.fungone(x, 0, 0, 1.65, 1-.34*Math.exp(-8*(G.t-q.urto))*Math.cos(24*(G.t-q.urto))); if (q.t === 'ape') M.ape(x, q.y + Math.sin(G.t * 2 + q.f) * .8, 0, G.t); if (q.t === 'cerchio') M.cerchio(x, q.y, 0, G.t); if (q.t === 'ghianda' && !q.preso) M.ghianda(x, q.y, 0, .74, G.t * 2.5 + q.x, true); }
       const c = M.c;
       if(v.boost>0&&G.fase==='vola'){
         const [ax,ay]=M.punto(X(v.x),v.y+.85,0);c.save();c.globalAlpha=v.boost/.27;
-        for(let j=0;j<5;j++){box(c,ax-80-j*12,ay+(j-2)*12,40+j*10,5,3,j%2?'#ffd645':'#fff8c6')}
+        for(let j=0;j<1+4*v.forza;j++){box(c,ax-80-j*12,ay+(j-2)*12,(40+j*10)*v.forza,5,3,j%2?'#ffd645':'#fff8c6')}
         c.restore();
       }
-      if(X(300)<19){let [px,py]=M.punto(X(300),0,0);box(c,px,py-130,7,260,3,'#fff8d5');for(let j=0;j<24;j++)box(c,px+7+j%6*13,py-260+Math.floor(j/6)*13,13,13,0,(j+Math.floor(j/6))%2?'#143b40':'#fff')}
       for (let m = Math.max(50, Math.ceil((cx - 14) / 50) * 50); m < cx + 24; m += 50) { const q = M.punto(X(m), .1, 2.1); P.etichetta(q[0], q[1], m + ' m', '#fff', 20); }
       if (o) { const y = G.fase === 'pronti' || G.fase === 'carica' ? 1.72 - pc * .33 : v.y; M.scoiattolo(o.p, { x: X(v.x), y, z: 0, s: 1.15, ang: Math.PI / 2 - (vola && G.fase !== 'fermo' ? .25 : .75), rx: G.fase === 'vola' && !v.fermo ? v.male > 0 ? G.t * 14 : .85 - Math.max(-.5, Math.min(.5, v.vy * .07)) : 0, t: G.t, gonfio: pc * .7, um: v.male > 0 ? 'ko' : G.fase === 'carica' ? 'sforzo' : G.fase === 'fermo' || v.bene > 0 ? 'felice' : '' }); if(!vola)M.nome(o.p,X(v.x),y+2.55,0,-12,18); }
       for (const n of G.nubi) M.nube(X(n.x), n.y, 0, n.r, n.v);
-      // Classifica sempre visibile a sinistra
+      // La classifica lascia spazio alla traiettoria durante il volo.
       const L1 = G.ordine, h = Math.min(38, 400 / L1.length); c.font = '800 19px Grandstander'; if(!vola&&G.fase!=='classifica')L1.forEach((q, i) => { const y = 118 + i * h, tocca = q === o; c.fillStyle = tocca ? '#fff4d9' : 'rgba(58,33,24,.78)'; c.beginPath(); c.roundRect(16, y - h / 2 + 2, 232, h - 4, 11); c.fill(); c.fillStyle = C(q.p); c.beginPath(); c.arc(34, y, 8, 0, 7); c.fill(); c.font = `800 ${h > 34 ? 19 : 17}px Grandstander`; c.textBaseline = 'middle'; c.fillStyle = tocca ? M.INK : '#fff'; c.textAlign = 'left'; c.fillText(`${i + 1}. ${q.p.nome}`, 50, y + 1,130); c.textAlign = 'right'; c.fillText(q.tot, 238, y + 1); });
       if (G.fase !== 'classifica') P.cartello(`Turno ${G.turno} di 2`);
       if(G.fase==='pronti')P.etichetta(700,255,'Tieni premuto entro '+Math.ceil(7-G.f)+' s','#154737',23);
       if (G.fase === 'pronti') P.testo('Tocca a ' + o.p.nome + '!', 700, 190, 54, C(o.p) === '#3d4a6b' ? '#fff4d9' : C(o.p));
       if (G.fase === 'carica') { c.fillStyle = M.INK; c.beginPath(); c.roundRect(480, 158, 440, 50, 18); c.fill(); c.fillStyle = v.p > .85 ? '#2ea55a' : v.p > .5 ? '#ffc62e' : '#e8433a'; c.beginPath(); c.roundRect(488, 166, Math.max(20, 424 * v.p), 34, 12); c.fill(); }
-      if (vola) { P.etichetta(160,54,o.p.nome,C(o.p),23);P.etichetta(160,100,'Spinte '+v.spinte+' · Rimbalzi '+v.salti,'#15644b',18);P.testo(Math.round(v.x) + ' m', 1250, 66, 46, '#fff4d9', 'right'); const g = v.gh; P.testo(g + (g === 1 ? ' ghianda' : ' ghiande'), 1250, 116, 26, '#ffc62e', 'right');  }
+      if (vola) { P.etichetta(160,54,o.p.nome,C(o.p),23);
+        box(c,160,119,252,76,22,'#142d35ef');
+        scrivi(c,G.rimaste?'Spinte '+G.rimaste+'/4':'Spinte finite',107,116,21,'#fff5cd',124);
+        for(let j=0;j<4;j++){
+          const h=37-8*j;
+          box(c,187+24*j,136-h/2,18,h,5,j<v.spinte?'#486064':j===v.spinte?'#ffcd49':'#93e4ad');
+        }
+        if(v.salti)P.etichetta(160,182,'Rimbalzi '+v.salti,'#15644b',20);
+        P.testo(Math.round(v.x) + ' m', 1250, 66, 46, '#fff4d9', 'right'); const g = v.gh; P.testo(g + (g === 1 ? ' ghianda' : ' ghiande'), 1250, 116, 26, '#ffc62e', 'right');  }
       if (G.fase === 'fermo') { P.testo(v.tot + ' punti', 740, 152, 49, '#ffc62e'); P.testo(`${v.metri} metri + ${v.gh} ghiande × 10`, 740, 205, 24, '#fff'); }
       if (G.fase === 'classifica') { P.velo(.45); P.cartello(G.turno < 2 ? `Classifica dopo il turno ${G.turno}` : 'Classifica finale'); const n = L1.length, hh = Math.min(62, 520 / n); L1.forEach((q, i) => { const y = 150 + i * hh; c.fillStyle = i ? '#fff4d9' : '#ffc62e'; c.beginPath(); c.roundRect(330, y - hh / 2 + 3, 620, hh - 6, 15); c.fill(); c.lineWidth = 4; c.strokeStyle = M.INK; c.stroke(); c.fillStyle = C(q.p); c.beginPath(); c.arc(364, y, 13, 0, 7); c.fill(); c.stroke(); c.fillStyle = M.INK; c.textBaseline = 'middle'; c.font = `${Math.min(26, hh * .5)}px Chango`; c.textAlign = 'left'; c.fillText(`${i + 1}. ${q.p.nome}`, 392, y + 1,310); c.textAlign = 'right'; c.fillText(q.tot, 930, y + 1); c.font = '800 18px Grandstander'; c.fillText(q.punti.join(' + '), 820, y + 1); }); if (G.turno < 2) P.testo(`Riparte ${L1[0].p.nome}`, 640, 688, 28, '#fff4d9'); }
     },
