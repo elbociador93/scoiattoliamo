@@ -62,10 +62,39 @@ for(const modo of [0,1]){
  assert(v.scambi>15);assert.deepEqual(v.gol,[0,0]);
  const l=T.crea('lancio',g,null,modo),id=l.chi;l.giu(id);
  for(let i=0;i<50;i++)l.passo(DT);
- l.su(id);const vy=l.v.vy;
- for(let j=0;j<20;j++){const vx=l.v.vx;l.giu(id);l.su(id);assert(l.v.vx>vx&&l.v.vx-vx<.33);assert.equal(l.v.vy,vy)}
+ l.su(id);
+ Object.assign(l.v,{y:1.04,vy:-9});
+ l.giu(id);l.su(id);l.passo(DT);
+ assert(l.v.y>1.04&&l.v.vy>0,'la spinta deve invertire anche una caduta veloce');
+ for(let j=1;j<20;j++){
+   const vx=l.v.vx;l.giu(id);l.giu(id);l.su(id);
+   assert(l.v.vx>vx);assert.equal(l.v.spinte,j+1);
+   for(let i=0;i<8;i++)l.passo(DT);
+   assert(l.v.y<=8.41&&l.v.y>0);
+ }
  assert.equal(l.v.spinte,20);
  Object.assign(l.v,{x:10.8,y:1.72,vx:12,vy:-9});l.passo(DT);
  assert(l.v.vy>9);assert.equal(l.v.salti,1);
+}
+// Turni finiti anche se si continua a premere, segnali validi per tutte le prove.
+for(const n of [2,3,6,7,10])for(const livello of [0,1]){
+ const g=gente(n);
+ for(const id of T.disponibili(n)){
+  const G=T.crea(id,g,T.squadre(g),livello);
+  for(let i=0;!G.finito&&i<30000;i++){
+   if(i%11===0)for(const p of g){
+    const a=T.comando(id,G,p.id);
+    assert(a.testo&&a.sub,id);
+    if(id==='lancio'&&p.id!==G.chi)assert.equal(a.stato,'attesa');
+    if(a.stato!=='attesa')G.giu(p.id);
+   }
+   if(i%11===5)for(const p of g)G.su(p.id);
+   G.passo(DT);G.eventi.length=0;
+  }
+  assert(G.finito,id);
+  if(id==='lancio')for(const o of G.om.values()){
+    assert.equal(o.punti.length,2);assert(o.punti.every(pt=>pt>=300));
+  }
+ }
 }
 console.log('18 prove completate, limiti e lanci verificati.');
