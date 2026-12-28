@@ -237,7 +237,7 @@ const pista={
    }
    const via=f>=G.signal;
    let label=({ostacoli:'Salta nel verde',raccolta:G.ape?'Ape! Non toccare':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',ritmo:Math.abs(f-.8)<.145?'BATTI!':'Segui il cerchio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
-   box(c,640,52,705,72,29,'#142d35ee');scrivi(c,label,640,55,36,label.endsWith('!')?'#8affaa':'#fff3ca',660);
+   box(c,640,52,705,72,29,'#142d35ee');scrivi(c,label,640,55,36,id==='raccolta'&&G.ape?'#ffa28a':label.endsWith('!')?'#8affaa':'#fff3ca',660);
    P.orologio(G.dur);
    if(id==='memoria'){
      box(c,135,52,215,48,20,'#142d35ee');scrivi(c,'Serie '+(G.turn+1)+' / 5',135,54,23,'#fff2c5',195);
@@ -246,16 +246,17 @@ const pista={
    for(const o of G.om.values()){
      const x=place(o.i),cx=M.punto(x,0,2.7)[0],dx=x+o.dir*gap*.246;
      let z=2.7,h=o.h,run=false;
-     if(id==='sprint'){z=3.95-Math.min(7.5,o.pts*.043);run=o.v>.5}
-     if(id==='ostacoli')M.fungone(x,.08,z+(f-1.55)*5,.68,1);
+     if(id==='sprint'){z=3.32-3.1*(1-Math.exp(-o.pts/82));run=o.v>.5}
+     if(id==='ostacoli')M.fungone(x,.08,z+(f-1.55)*4.35,.68,1);
      if(id==='raccolta'&&!o.used){
-       const zz=z+(f-1.56)*5;
-       M.anello(x,.07,z,Math.min(.46*gap,1.25),'#8aff99',1);
-       if(G.ape)M.ape(x,1.14,zz,t);else M.ghianda(x,1,zz,1,t,true);
+       // Gli oggetti entrano sotto gli indicatori e arrivano sul cerchio al segnale.
+       const zz=z+(f-1.56)*2.36;
+       M.anello(x,.07,z,Math.min(.46*gap,1.25),G.ape?'#ff634d':'#8aff99',1);
+       if(G.ape)M.ape(x,.88,zz,t);else M.ghianda(x,.88,zz,.91,t,true);
      }
      if(id==='ritmo')M.anello(x,.06,z,Math.min(gap*.46,.74+Math.abs(.8-f)*1.24),'#ffe85e',1);
      if(id==='slalom'){
-       const mx=x+G.side*gap*.246,mz=z+(f-2)*3.65;
+       const mx=x+G.side*gap*.246,mz=z+(f-2)*3.18;
        M.anello(mx,.07,mz,gap*.22,'#fff8cb',1);M.ghianda(mx,.43,mz,.49,t,true);
      }
      if(id==='equilibrio')h=.33;
