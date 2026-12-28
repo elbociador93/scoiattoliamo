@@ -63,18 +63,27 @@ for(const modo of [0,1]){
  const l=T.crea('lancio',g,null,modo),id=l.chi;l.giu(id);
  for(let i=0;i<50;i++)l.passo(DT);
  l.su(id);
- Object.assign(l.v,{y:1.04,vy:-9});
- l.giu(id);l.su(id);l.passo(DT);
- assert(l.v.y>1.04&&l.v.vy>0,'la spinta deve invertire anche una caduta veloce');
- for(let j=1;j<20;j++){
-   const vx=l.v.vx;l.giu(id);l.giu(id);l.su(id);
-   assert(l.v.vx>vx);assert.equal(l.v.spinte,j+1);
-   for(let i=0;i<8;i++)l.passo(DT);
-   assert(l.v.y<=8.41&&l.v.y>0);
+ for(let j=0;j<4;j++){
+   Object.assign(l.v,{y:1.04,vy:-9});
+   const vx=l.v.vx,cmd=T.comando('lancio',l,id);
+   assert.equal(cmd.stato,'via');assert(cmd.sub.includes((100-j*25)+'%'));
+   l.giu(id);l.giu(id);l.su(id);
+   assert.equal(l.v.spinte,j+1);assert.equal(l.rimaste,3-j);
+   assert(Math.abs(l.v.vx-vx-(4-j))<1e-8);
+   assert(Math.abs(l.v.vy-7.6*(1-j/4))<1e-8);
+   l.passo(DT);assert(l.v.y>1.04&&l.v.vy>0);
  }
- assert.equal(l.v.spinte,20);
+ assert.equal(T.comando('lancio',l,id).stato,'attesa');
+ const prima={...l.v};
+ for(let j=0;j<30;j++){l.giu(id);l.su(id)}
+ assert.deepEqual(l.v,prima);assert.equal(l.eventi.filter(e=>e[0]==='puzza').length,4);
  Object.assign(l.v,{x:10.8,y:1.72,vx:12,vy:-9});l.passo(DT);
- assert(l.v.vy>9);assert.equal(l.v.salti,1);
+ assert(l.v.vy>9);assert.equal(l.v.salti,1);assert.equal(l.rimaste,0);
+ Object.assign(l.v,{x:299.99,y:2,vy:1});l.passo(DT);
+ assert(l.v.x>300&&l.fase==='vola');
+ while(l.fase==='vola'&&l.f<10)l.passo(DT);
+ assert.equal(l.fase,'fermo');assert.equal(l.v.y,0);
+ l.prossimo();assert.equal(l.rimaste,4);
 }
 // Turni finiti anche se si continua a premere, segnali validi per tutte le prove.
 for(const n of [2,3,6,7,10])for(const livello of [0,1]){
@@ -93,7 +102,7 @@ for(const n of [2,3,6,7,10])for(const livello of [0,1]){
   }
   assert(G.finito,id);
   if(id==='lancio')for(const o of G.om.values()){
-    assert.equal(o.punti.length,2);assert(o.punti.every(pt=>pt>=300));
+    assert.equal(o.punti.length,2);assert(o.punti.every(pt=>Number.isFinite(pt)&&pt>0));
   }
  }
 }
