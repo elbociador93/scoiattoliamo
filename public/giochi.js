@@ -35,7 +35,7 @@ const pos = (el, val) => { const s = el.slice().sort((a, b) => val(b) - val(a)),
 class Calcio extends Base {
   constructor(g, sq) {
     super(g); this.sq=sq; this.gol = [0, 0]; this.dur = 60; this.oro = false; this.ferma = 0; const n = Math.max(sq[0].length, sq[1].length);
-    this.r = n > 3 ? 26 : 29; this.palla = { x: 640, y: 390, vx: 0, vy: 0, r: 29, giro: 0 };
+    this.r = n > 3 ? 26 : 29; this.palla = { x: 640, y: 390, vx: 0, vy: 0, r: 33, giro: 0 };
     sq.forEach((s, k) => s.forEach(p => { const gig = s.length < sq[1 - k].length && p === s[0]; const o = new Omino(p, 0, 0, gig ? this.r * 1.6 : this.r); o.s = k; o.gigante = gig; this.om.set(p.id, o); })); this.piazza();
   }
   piazza() { Object.assign(this.palla, { x: 640, y: 390, vx: 0, vy: 0 }); this.sq.forEach((s, k) => s.forEach((p, i) => { const o = this.om.get(p.id), col = i % 2, righe = Math.ceil(s.length / 2), riga = i >> 1; o.x = 640 + (k ? 1 : -1) * (170 + col * 170); o.y = 390 + (s.length < 3 ? (s.length === 1 ? 0 : (i - .5) * 150) : (riga - (righe - 1) / 2) * 130); o.kx = o.ky = 0; o.a = k ? Math.PI : 0; o.dir = k ? -1 : 1; })); }
@@ -108,8 +108,10 @@ class Lancio extends Base {
     if(this.fase==='pronti'){this.fase='carica';this.f=0}
     else if(this.fase==='vola'){
       const v=this.v;
-      // Una piccola accelerazione solo orizzontale, senza scorte né ricarica.
-      v.vx+=.32/(1+Math.max(0,v.vx-19)*.35);v.spinte++;
+      // Ogni tocco interrompe la caduta. Il limite di quota lascia visibile la pista.
+      v.vx+=Math.max(.05,(30-v.vx)*.145);
+      v.vy=clamp(v.vy+2.35,4.35,11.5);
+      v.spinte++;v.boost=.27;
       this.ev('puzza',this.ora.p);
       this.nubi.push({x:v.x-.72,y:v.y+.42,r:.75,v:0});
     }
@@ -142,7 +144,10 @@ class Lancio extends Base {
     const y0=v.y,x0=v.x,top=1.62;
     v.bene=Math.max(0,v.bene-dt);
     v.vx*=Math.exp(-.05*dt);v.x+=v.vx*dt;
-    v.vy-=10.5*dt;v.y+=v.vy*dt;
+    v.boost=Math.max(0,(v.boost||0)-dt);
+    v.vy=Math.min(v.vy,Math.sqrt(Math.max(0,21*(8.4-v.y))))-10.5*dt;
+    v.y+=v.vy*dt;
+    if(v.x>=300){v.x=300;v.arrivato=true;this.atterra();return}
     for(const q of this.pista){
       if(q.preso||Math.abs(q.x-v.x)>4)continue;
       if(q.t==='ghianda'){
@@ -159,7 +164,7 @@ class Lancio extends Base {
   }
   atterra(){
     const o=this.ora,v=this.v;
-    v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+10*v.gh;
+    if(!v.arrivato)v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+10*v.gh;
     o.punti.push(v.tot);o.tot+=v.tot;this.fase='fermo';this.f=0;this.ev('fischio');
   }
   classifica(){return pos([...this.om.values()],o=>o.tot)}
@@ -175,7 +180,7 @@ class Volley extends Calcio{
     this.origine=this.bersaglio||[640,390];this.bersaglio=[this.dest.x,this.dest.y];
     this.f=0;this.volo=Math.max(1.05,(this.variante?1.65:2.1)-.09*this.scambi);
   }
-  giu(id){const o=this.om.get(id);if(o&&!this.ferma&&!(o.jump>0))o.jump=.72}
+  giu(id){const o=this.om.get(id);if(o&&o===this.dest&&!this.ferma&&!(o.jump>0))o.jump=.72}
   su(){}
   passo(dt){
     if(this.finito)return;
@@ -195,11 +200,11 @@ class Volley extends Calcio{
 }
 // Prove simultanee. Il server inoltra solo pressione e rilascio, la TV simula a 60 Hz.
 const prove={
- ostacoli:['Salta i funghi','Supera i funghi senza inciampare.','Tocca poco prima del passaggio','Aspetta di atterrare per saltare ancora','Salta'],
- raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca quando la ghianda arriva nel cerchio','Una presa sbagliata costa un punto','Prendi'],
+ ostacoli:['Salta i funghi','Supera i funghi senza inciampare.','Tocca sul verde per superare il fungo','Aspetta di atterrare per saltare ancora','Salta'],
+ raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca nel verde quando passa la ghianda','Una presa sbagliata costa un punto','Prendi'],
  razzo:['Tra le nuvole','Resta nella fascia verde che cambia quota.','Tieni premuto per salire','Lascia per scendere. Evita il soffitto','Vola'],
  sprint:['Scatto nel bosco','Corri senza surriscaldarti.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
- mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando i due indicatori coincidono','Più sei vicino al centro, più punti fai','Lancia'],
+ mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando il cursore passa sul bersaglio','Più sei vicino al centro, più punti fai','Lancia'],
  ritmo:['Tamburi di corteccia','Segui il battito visivo del bosco.','Tocca quando l’anello si chiude','Un tocco per battito. Il ritmo accelera','Batti'],
  memoria:['Conta le lucciole','Ricorda quanti lampi hai visto.','Aspetta il segnale e ripeti il numero di lampi','Un tocco per lampo. Cinque sequenze','Ripeti'],
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde. Attento ai falsi segnali','Pesca'],
@@ -219,7 +224,7 @@ class Piste extends Base{
  }
  rand(i){const r=Math.sin(this.seed+i*91.73)*43758;return r-Math.floor(r)}
  premio(o,n){
-   o.pts=Math.max(0,o.pts+n);o.flash=n>0?.27:-.27;
+   o.pts=Math.max(0,o.pts+n);o.flash=n>0?.38:-.38;o.esito=(o.esito||0)+1;o.delta=n;
    if(n>0&&this.t-(this.suono||-1)>.14){this.ev('ghianda');this.suono=this.t}
  }
  giu(id){
@@ -229,12 +234,12 @@ class Piste extends Base{
    switch(this.id){
     case 'ostacoli':if(o.h===0)o.v=7;break;
     case 'raccolta':
-      if(!o.used){this.premio(o,!this.ape&&Math.abs(this.phase-1.56)<.27?2:-1);o.used=true}break;
-    case 'sprint':o.val+=this.variante?.18:.14;if(o.val>=1){o.lock=1.3;o.flash=-.27;o.v=0}else o.v=Math.min(12,o.v+2.6);break;
+      if(!o.used){this.premio(o,!this.ape&&Math.abs(this.phase-1.56)<.30?2:-1);o.used=true}break;
+    case 'sprint':o.val+=this.variante?.18:.14;if(o.val>=1){o.lock=1.3;this.premio(o,0);o.v=0}else o.v=Math.min(12,o.v+2.6);break;
     case 'mira':this.premio(o,d<.05?5:d<.14?2:0);o.lock=.55;break;
-    case 'ritmo':if(!o.used){o.used=true;this.premio(o,Math.abs(this.phase-.8)<.115?2:0)}break;
+    case 'ritmo':if(!o.used){o.used=true;this.premio(o,Math.abs(this.phase-.8)<.145?2:0)}break;
     case 'memoria':if(this.phase>=3.5)o.tries++;break;
-    case 'miniera':o.val+=.1;if(o.val>o.target+.045){o.lock=.85;o.val=0;o.flash=-.27}break;
+    case 'miniera':o.val+=.1;if(o.val>o.target+.045){o.lock=.85;o.val=0;this.premio(o,0)}break;
     case 'lampi':if(!o.used){o.used=true;this.premio(o,this.phase>=this.signal?Math.max(1,10-Math.round((this.variante?21:13)*(this.phase-this.signal))):0)}break;
    }
  }
@@ -266,7 +271,7 @@ class Piste extends Base{
      switch(id){
        case 'ostacoli':
         o.v-=18*dt;o.h=Math.max(0,o.h+o.v*dt);if(!o.h)o.v=0;
-        if(!o.judged&&f>=1.55){this.premio(o,o.h>.54?1:0);o.judged=true}break;
+        if(!o.judged&&f>=1.55){this.premio(o,o.h>.48?1:0);o.judged=true}break;
        case 'sprint':o.val=Math.max(0,o.val-dt*.42);o.v*=Math.exp(-dt*1.1);o.pts+=o.v*dt;break;
        case 'mira':o.val=.5+.49*Math.sin(t*(3+fast));o.target=.5+.29*Math.sin(t*1.8);break;
        case 'razzo':
@@ -280,7 +285,7 @@ class Piste extends Base{
         o.val=clamp(o.val+dt*o.v,0,1);if(Math.abs(o.val-.5)<.18)o.pts+=dt*5;break;
        case 'forno':
         if(t===0)o.target=.7;
-        if(o.down&&!o.lock){o.val+=dt*(.52+fast*.12);if(o.val>=1){o.val=0;o.down=false;o.lock=.9;o.flash=-.27}}break;
+        if(o.down&&!o.lock){o.val+=dt*(.52+fast*.12);if(o.val>=1){o.val=0;o.down=false;o.lock=.9;this.premio(o,0)}}break;
        case 'miniera':
         o.target=(4+Math.floor(this.rand(o.tries)*(fast?6:4)))/10;
         if(Math.abs(o.val-o.target)<.045&&this.t-o.last>.5){this.premio(o,3);o.val=0;o.tries++}break;
@@ -308,7 +313,7 @@ class Orso extends Base {
 }
 
 const GIOCHI = {
-  lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Uno alla volta, due lanci a testa. Ogni ghianda vale 10 punti.',comandi:['Tieni premuto e lascia nel verde','Tocca in volo per avanzare. I funghi ti fanno rimbalzare!'],tasto:['Carica','Lascia nel verde. Poi tocca quante volte vuoi per avanzare.']},
+  lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Vola fino a 300 m e raccogli le ghiande (+10).',comandi:['Tieni premuto e lascia nel verde','Ogni puzzetta ti rialza e accelera. Traguardo a 300 m!'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
   calcio: { nome: 'Calcio', squadre: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge la ghianda e gli avversari'] },
   tronco: { nome: 'Giù dal tronco', C: Tronco, regola: 'Spingi giù gli altri. Il tronco si restringe!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge via tutti'] },
   volley:{nome:'Volley',C:Volley,squadre:true,regola:'Difendi la tua zona. Massimo 3 contro 3.',comandi:['Il cerchio indica chi riceve','Tocca per saltare poco prima che arrivi la ghianda'],tasto:['Salta','Tocca quando la ghianda scende nella tua zona']},
@@ -327,7 +332,47 @@ function selezione(n,lista){
   const validi=disponibili(n,lista);
   return validi.length?validi:disponibili(n);
 }
-W.GIOCHI = { disponibili,selezione,GIOCHI, squadre, ghiande, mesc, crea: (id,g,sq,livello=0)=>{
+// Un unico vocabolario per il telefono, la prova in solitaria e i segnali sulla TV.
+function comando(id,G,pid){
+ const o=G.om.get(pid),f=G.phase,t=GIOCHI[id];
+ const hint=(testo,sub,stato='')=>({testo,sub,stato,esito:o?.esito||0,delta:o?.delta||0});
+ if(!o||G.finito)return hint('Fine','Guarda lo schermo','attesa');
+ if(id==='lancio'){
+   if(G.chi!==pid)return hint(G.ora?'Vola '+G.ora.p.nome:'Classifica','Guarda lo schermo','attesa');
+   if(G.fase==='vola')return hint('Puzzetta!','Tocca più volte per risalire e accelerare','via');
+   if(G.fase==='carica')return G.v.p>.85?hint('Lascia!','Ora sei nel verde','via'):hint('Carica…','Lascia nel verde');
+   return hint('Carica','Tieni premuto e lascia nel verde');
+ }
+ if(id==='volley'){
+   if(G.ferma||G.dest!==o)return hint('Aspetta',G.ferma?'Punto!':'Riceve '+G.dest.p.nome,'attesa');
+   if(o.jump>0)return hint('In salto','Guarda la ghianda','attesa');
+   return G.volo-G.f<.63?hint('Salta!','Un tocco','via'):hint('Preparati','La ghianda arriva da te');
+ }
+ if(id==='calcio'||id==='tronco'){
+   if(!o.vivo)return hint('Fuori','Guarda chi resta sul tronco','attesa');
+   return hint('Corri',o.aria<1?'Puzzetta in ricarica':'Tieni per correre · Due tocchi per la puzzetta');
+ }
+ if(id==='orso')return o.arrivo?hint('Arrivato','Guarda la TV','attesa'):o.via>0?hint('Scappa!','L’orso ti ha visto','stop'):G.stato==='dorme'?hint('Cammina','Tieni premuto','via'):hint('Lascia!','Resta immobile','stop');
+ if(o.lock>0)return hint('Pausa',id==='sprint'?'Raffreddati':'Attendi il prossimo tentativo','attesa');
+ if(o.used)return hint(o.delta>0?'Preso!':'Mancato','Aspetta il prossimo segnale','attesa');
+ switch(id){
+  case 'ostacoli':if(o.h>0)return hint('Salto','Aspetta di atterrare','attesa');if(f>=.98&&f<1.46)return hint('Salta!','Un tocco','via');break;
+  case 'raccolta':if(G.ape)return hint('Ape!','Non toccare','stop');if(Math.abs(f-1.56)<.30)return hint('Prendi!','Un tocco','via');break;
+  case 'memoria':return f<3.5?hint('Conta','Guarda le lucciole','attesa'):hint('Ripeti','Un tocco per ogni lampo','via');
+  case 'lampi':return f>=G.signal?hint('VIA!','Tocca subito','via'):hint('Aspetta','Chi anticipa perde il punto','stop');
+  case 'pesca':return f>=G.signal&&f<G.signal+(G.variante?.41:.63)?hint('Lascia!','Il pesce ha abboccato','via'):hint('Tieni','Lascia quando abbocca');
+  case 'ritmo':if(Math.abs(f-.8)<.145)return hint('Batti!','Un tocco','via');break;
+  case 'sprint':return o.val>.79?hint('Rallenta','Lascia raffreddare','stop'):hint('Corri','Tocca a ripetizione');
+  case 'slalom':return G.side===1?hint('Destra','Tieni premuto','via'):hint('Sinistra','Lascia');
+  case 'forno':if(Math.abs(o.val-o.target)<.105)return hint('Lascia!','Biscotto pronto','via');break;
+  case 'miniera':if(Math.abs(o.val-o.target)<.045)return hint('Fermo!','Aspetta mezzo secondo','stop');break;
+  case 'mira':if(Math.abs(o.val-o.target)<.14)return hint('Lancia!','Centra il bersaglio','via');break;
+  case 'razzo':return hint('Vola','Tieni per salire · Lascia per scendere');
+  case 'equilibrio':return hint('Bilancia','Tieni per destra · Lascia per sinistra');
+ }
+ return hint(t.tasto[0],t.comandi[0]);
+}
+W.GIOCHI = { comando,disponibili,selezione,GIOCHI, squadre, ghiande, mesc, crea: (id,g,sq,livello=0)=>{
  if(!disponibili(g.length,[id]).length)throw new RangeError('Prova non disponibile per questo gruppo');
  const game=new GIOCHI[id].C(g,sq);
  game.variante=livello?1:0;

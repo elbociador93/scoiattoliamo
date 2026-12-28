@@ -1,6 +1,6 @@
 (()=>{
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
-let k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
+let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
 const players=['Chicco','Pino','Pip','Moka','Nina','Teo','Mirtillo','Rosa','Lampo','Ricky'].map((nome,i)=>({nome,id:'p'+i,on:true,colore:i,cappello:Object.keys(SCOIATTOLO.CAPPELLI)[i%8]}));
 function size(){
  const z=Math.min(innerWidth/1280,innerHeight/844);
@@ -21,10 +21,11 @@ function press(){if(playing)game.giu('p0')}
 function release(){if(game)game.su('p0')}
 function start(){if(game.finito)choose(id);playing=true;$('intro').hidden=true}
 $('play').onclick=start;$('back').onclick=()=>{playing=false;game=null;$('menu').hidden=false;$('intro').hidden=$('hud').hidden=true};
-$('action').onpointerdown=e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);press()};
-for(const s of ['pointerup','pointercancel','lostpointercapture'])$('action')['on'+s]=release;
+$('action').onpointerdown=e=>{e.preventDefault();if(touch!==null||e.button!==0)return;touch=e.pointerId;e.currentTarget.setPointerCapture(touch);press()};
+for(const s of ['pointerup','pointercancel','lostpointercapture'])$('action')['on'+s]=e=>{if(e.pointerId===touch){touch=null;release()}};
+addEventListener('blur',()=>{touch=null;release()});
 addEventListener('keydown',e=>{if(e.code==='Escape')$('back').click();if(e.code==='Space'&&game){e.preventDefault();if(!e.repeat){if(playing)press();else start()}}});
-addEventListener('keyup',e=>{if(e.code==='Space')release()});addEventListener('blur',release);
+addEventListener('keyup',e=>{if(e.code==='Space')release()});
 function catalogo(){
  const n=+$('count').value,validi=T.disponibili(n);
  $('catalog').replaceChildren();
@@ -41,7 +42,7 @@ function bots(dt){
    if(!pid||pid==='p0')return;
    if(game.fase==='pronti'&&game.f>.38)game.giu(pid);
    else if(game.fase==='carica'&&game.f>.5+game.ora.i*.026)game.su(pid);
-   else if(game.fase==='vola'&&Math.random()<.36){game.giu(pid);game.su(pid)}
+   else if(game.fase==='vola'&&game.v.vy < -2&&game.v.y<3.6&&Math.random()<.16){game.giu(pid);game.su(pid)}
    return;
  }
  for(const o of game.om.values()){
@@ -81,7 +82,10 @@ function step(now){
    if(playing){
      acc+=dt;while(acc>=1/60&&!game.finito){bots(1/60);game.passo(1/60);acc-=1/60}
      game.eventi.length=0;
-     $('action').textContent=id==='lancio'?(game.chi==='p0'?(game.fase==='vola'?'Scorreggetta':game.fase==='carica'?'Lascia nel verde':'Tieni premuto'):(game.ora?'Vola '+game.ora.p.nome:'Classifica')):D[id].tasto?.[0]||'Tieni premuto';
+     const info=T.comando(id,game,'p0'),action=$('action');
+     if(action.textContent!==info.testo)action.textContent=info.testo;
+     action.style.background=({via:'#95f798',stop:'#ff936f',attesa:'#dde1cf'})[info.stato]||'#ffcb41';
+     if($('hint').textContent!==info.sub)$('hint').textContent=info.sub;
      if(game.finito){
        playing=false;const rank=game.classifica();$('intro').hidden=false;
        $('heading').textContent=rank.length===1?'Pareggio':rank[0].includes('p0')?'Hai vinto!':'Vince '+rank[0].map(x=>players[+x.slice(1)].nome).join(', ');

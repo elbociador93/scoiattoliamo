@@ -18,7 +18,9 @@ Le stanze restano in memoria sul server. I giocatori automatici sono disponibili
 
 Calcio e volley sono disponibili da 2 a 6 giocatori. Da 7 a 10 scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna alle 16 disponibili.
 
-Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Durante il volo ogni tocco aggiunge una piccola spinta orizzontale. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 10 punti per ogni ghianda.
+Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Durante il volo ogni tocco rilancia lo scoiattolo verso l’alto e in avanti, anche se sta cadendo. Le spinte sono illimitate fino all’atterraggio o al traguardo dei 300 metri. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 10 punti per ogni ghianda.
+
+Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il grigio segnala l’attesa. Sui telefoni compatibili il tocco e il risultato hanno vibrazioni diverse.
 
 ## Catalogo
 
