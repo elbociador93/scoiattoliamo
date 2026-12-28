@@ -18,7 +18,7 @@ Le stanze restano in memoria sul server. I giocatori automatici sono disponibili
 
 Calcio e volley sono disponibili da 2 a 6 giocatori. Da 7 a 10 scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna alle 16 disponibili.
 
-Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Durante il volo ogni tocco rilancia lo scoiattolo verso l’alto e in avanti, anche se sta cadendo. Le spinte sono illimitate fino all’atterraggio o al traguardo dei 300 metri. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 10 punti per ogni ghianda.
+Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Per ciascun lancio hai quattro puzzette al 100%, 75%, 50% e 25% della potenza. Usale in discesa per riprendere quota. Esaurite le spinte puoi ancora rimbalzare sui funghi, che non le ricaricano. Il volo finisce a terra. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 10 punti per ogni ghianda.
 
 Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il grigio segnala l’attesa. Sui telefoni compatibili il tocco e il risultato hanno vibrazioni diverse.
 
@@ -28,7 +28,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 2. **Giù dal tronco** — Spingi giù gli altri mentre il tronco si restringe.
 3. **Volley** — Difendi la tua zona, fino a 3 contro 3. Tocca per saltare prima che arrivi la ghianda.
 4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
-5. **Lancio dello scoiattolo** — Vola più lontano in due manche con spinte illimitate e funghi elastici.
+5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici.
 6. **Salta i funghi** — Tocca poco prima del passaggio e aspetta di atterrare per saltare ancora.
 7. **Il raccolto** — Prendi le ghiande nel cerchio ed evita le api.
 8. **Tra le nuvole** — Resta nella fascia verde. Tieni premuto per salire e lascia per scendere.
