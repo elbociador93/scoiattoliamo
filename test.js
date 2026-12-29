@@ -35,7 +35,7 @@ for(let n=2;n<=10;n++){
  for(const o of L.om.values()){assert.equal(o.punti.length,2);assert.equal(o.tot,o.punti[0]+o.punti[1])}
 }
 { // Puzzetta: due tocchi veloci nel calcio; un tasto solo sul tronco, dopo la tregua iniziale.
-  const puzza = G => G.eventi.some(e => e[0] === 'puzza'), C = T.crea('calcio', gente(2)); for (let i = 0; i < 200; i++) C.passo(DT); C.eventi = []; C.giu('g0'); C.passo(DT); C.su('g0'); C.passo(DT); C.giu('g0'); C.passo(DT); assert(puzza(C));
+  const puzza = G => G.eventi.some(e => e[0] === 'puzza'), g = gente(2), C = T.crea('calcio', g, [[g[0]], [g[1]]]); for (let i = 0; i < 200; i++) C.passo(DT); C.eventi = []; C.giu('g0'); C.passo(DT); C.su('g0'); C.passo(DT); C.giu('g0'); C.passo(DT); assert(puzza(C));
   const G = T.crea('tronco', gente(2)); G.passo(DT); G.giu('g0'); G.passo(DT); assert(!puzza(G)); for (let i = 0; i < 200; i++) G.passo(DT); G.giu('g0'); G.passo(DT); assert(puzza(G)); }
 // Tabellone
 for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }

@@ -33,7 +33,7 @@ for(const b of $('lati').children)b.onpointerdown=e=>{e.preventDefault();if(play
 addEventListener('keydown',e=>{const l=e.code==='ArrowLeft'?-1:e.code==='ArrowRight'?1:0;if(l&&playing){e.preventDefault();if(!e.repeat)game.giu('p0',l)}});
 // Rotella e frecce per i giochi con la leva
 const tasti=new Set(),DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
-function leva(x,y){if(game&&game.leva)game.leva('p0',x,y);$('stick').firstChild.style.transform=`translate(${x*28}px,${y*28}px)`}
+function leva(x,y){if(game&&game.leva)game.leva('p0',x,y);$('stick').firstChild.style.transform=`translate(${x*56}%,${y*56}%)`}
 function daTasti(){let x=0,y=0;for(const t of tasti){x+=DIR[t][0];y+=DIR[t][1]}const m=Math.hypot(x,y)||1;leva(x/m,y/m)}
 addEventListener('keydown',e=>{if(DIR[e.code]&&game&&game.leva){e.preventDefault();tasti.add(e.code);daTasti()}});
 addEventListener('keyup',e=>{if(tasti.delete(e.code))daTasti()});addEventListener('blur',()=>{tasti.clear();leva(0,0)});
