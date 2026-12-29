@@ -1,11 +1,10 @@
-// Stanze: chi è collegato, nomi, cappelli, foto. Il gioco vero gira sulla TV; qui si passano i messaggi.
+// Stanze: chi è collegato, nomi, cappelli e vestiti. Il gioco vero gira sulla TV; qui si passano i messaggi.
 const crypto = require('crypto');
-const MAX_G = 10, MAX_STANZE = 300, CAPPELLI = ['ghianda', 'foglia', 'fungo', 'paglia', 'festa', 'lana', 'corona', 'niente'];
+const MAX_G = 10, MAX_STANZE = 300, CAPPELLI = ['ghianda', 'foglia', 'fungo', 'paglia', 'festa', 'lana', 'corona', 'niente'], VESTITI = ['sport', 'salopette', 'scout', 'gala', 'eroe'], VISI = ['m', 'f'];
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ', R = new Map();
 const id = n => crypto.randomBytes(n).toString('hex');
 const nome = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
-const fotoOk = s => typeof s === 'string' && s.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
-const pub = p => ({ id: p.id, nome: p.nome, cappello: p.cappello, colore: p.colore, foto: p.foto, on: !!p.ws });
+const pub = p => ({ id: p.id, nome: p.nome, cappello: p.cappello, genere: p.genere, abito: p.abito, colore: p.colore, on: !!p.ws });
 const allaTv = (r, m) => r.tv && r.tv.send(m);
 function codice() { for (;;) { let c = ''; for (let i = 0; i < 4; i++) c += ABC[crypto.randomInt(ABC.length)]; if (!R.has(c)) return c; } }
 function apri(ws) {
@@ -30,7 +29,7 @@ function apri(ws) {
           if (v.g.length >= MAX_G) { const i = v.g.findIndex(x => !x.ws); if (i < 0) return err('La partita è piena: si gioca al massimo in 10.'); allaTv(v, { t: 'uscito', id: v.g[i].id }); v.g.splice(i, 1); }
           let k = 0; while (v.g.some(x => x.colore === k)) k++;
           const usi = CAPPELLI.map(a => v.g.filter(x => x.cappello === a).length);
-          q = { id: id(4), token: id(12), nome: n, colore: k, cappello: CAPPELLI[usi.indexOf(Math.min(...usi))], foto: null, ws: null }; v.g.push(q);
+          q = { id: id(4), token: id(12), nome: n, colore: k, cappello: CAPPELLI.includes(m.cappello) ? m.cappello : CAPPELLI[usi.indexOf(Math.min(...usi))], genere: VISI.includes(m.genere) ? m.genere : VISI[k % 2], abito: VESTITI.includes(m.abito) ? m.abito : VESTITI[k % 5], ws: null }; v.g.push(q);
         }
         if (q.ws && q.ws !== ws) { const o = q.ws; q.ws = null; o.send({ t: 'err', m: 'Hai aperto il gioco in un altro posto.', via: 1 }); o.close(); }
         r = v; p = q; p.ws = ws;
@@ -49,8 +48,7 @@ function apri(ws) {
     if (m.t === 'b') return allaTv(r, m.d && (m.l === 1 || m.l === -1) ? { t: 'b', id: p.id, d: 1, l: m.l } : { t: 'b', id: p.id, d: m.d ? 1 : 0 });
     if (m.t === 'j') { const n = v => Math.max(-1, Math.min(1, +v || 0)); return allaTv(r, { t: 'j', id: p.id, x: n(m.x), y: n(m.y) }); }
     if (m.t === 'aspetto') {
-      if (CAPPELLI.includes(m.cappello)) p.cappello = m.cappello;
-      if (m.foto === null) p.foto = null; else if (fotoOk(m.foto)) p.foto = m.foto;
+      if (CAPPELLI.includes(m.cappello)) p.cappello = m.cappello; if (VESTITI.includes(m.abito)) p.abito = m.abito; if (VISI.includes(m.genere)) p.genere = m.genere;
       if (m.nome !== undefined && nome(m.nome)) p.nome = nome(m.nome);
       ws.send({ t: 'io', io: pub(p) }); return allaTv(r, { t: 'g', g: pub(p) });
     }
@@ -63,6 +61,6 @@ function apri(ws) {
     else if (p.ws === ws) { p.ws = null; allaTv(r, { t: 'b', id: p.id, d: 0 }); allaTv(r, { t: 'g', g: pub(p) }); }
   };
 }
-// Dieci minuti senza TV e la stanza sparisce, foto comprese.
+// Dieci minuti senza TV e la stanza sparisce.
 function pulisci(ora = Date.now()) { for (const [c, r] of R) if (!r.tv && ora - r.via > 600000) { for (const q of r.g) if (q.ws) { q.ws.send({ t: 'err', m: 'La partita è finita.', via: 1 }); q.ws.close(); } R.delete(c); } }
 module.exports = { apri, pulisci, R };

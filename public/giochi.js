@@ -768,6 +768,16 @@ function selezione(n,lista){
   const validi=disponibili(n,lista);
   return validi.length?validi:disponibili(n);
 }
+// Le sfide: la durata viene da sola, in base a quante prove si fanno e a quanti siete.
+const MAX_SCELTI = 15, SFIDE = {
+  tabellone: { nome: 'Gioco da tavolo', testo: 'Come il gioco dell’oca: una casella per ogni ghianda vinta. Chi arriva alla ghianda d’oro vince.', prove: 8.3 },
+  scelta: { nome: 'Personalizzata', testo: 'Scegli tu i giochi, fino a 15.', prove: 0 },
+  sprint: { nome: 'Sprint', testo: '6 giochi a sorpresa, uno dietro l’altro.', prove: 6 },
+  maratona: { nome: 'Maratona', testo: '12 giochi a sorpresa per una serata intera.', prove: 12 },
+};
+function minuti(modo, n, scelti) { const k = SFIDE[modo].prove || scelti; return k ? Math.max(2, Math.round(k * (1.15 + n * .05 + (n > 6 ? .6 : 0)))) : 0; }
+// Posto di ognuno: 1 oro, 2 argento, 3 bronzo. Chi è pari ha la stessa ghianda.
+const posti = gruppi => { const r = {}; gruppi.forEach((g, i) => g.forEach(id => { r[id] = i + 1; })); return r; };
 // Un unico vocabolario per il telefono, la prova in solitaria e i segnali sulla TV.
 function comando(id,G,pid){
  if(G.campi){
@@ -814,7 +824,7 @@ function comando(id,G,pid){
  }
  return hint(t.tasto[0],t.comandi[0]);
 }
-W.GIOCHI = { RAGGI, Miniera, verdeForno, comando,disponibili,selezione,GIOCHI, squadre, ghiande, mesc, Turni, Coppia, crea: (id,g,sq,livello=0,diretto)=>{
+W.GIOCHI = { RAGGI, Miniera, verdeForno, comando,disponibili,selezione,SFIDE,MAX_SCELTI,minuti,posti,GIOCHI, squadre, ghiande, mesc, Turni, Coppia, crea: (id,g,sq,livello=0,diretto)=>{
  if(!disponibili(g.length,[id]).length)throw new RangeError('Prova non disponibile per questo gruppo');
  const D=GIOCHI[id],fai=q=>{const game=new D.C(q,sq);game.variante=livello?1:0;return game},n=g.length;
  if(diretto||!(n>(D.gruppo||D.coppia||99)))return fai(g);

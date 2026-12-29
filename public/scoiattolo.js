@@ -2,7 +2,8 @@
 (function (W) {
 const COLORI = ['#e8433a', '#2f7be0', '#ffc62e', '#2ea55a', '#8a4fd0', '#ff8a1f', '#ff7fb5', '#1fbfb8', '#fff6e0', '#3d4a6b'];
 const CAPPELLI = { ghianda: 'Ghianda', foglia: 'Foglia', fungo: 'Fungo', paglia: 'Paglia', festa: 'Festa', lana: 'Lana', corona: 'Corona', niente: 'Niente' };
-const T = W.THREE; if (!T) { W.SCOIATTOLO = { COLORI, CAPPELLI }; return; }
+const VESTITI = { sport: 'Sportivo', salopette: 'Salopette', scout: 'Esploratore', gala: 'Elegante', eroe: 'Supereroe' }, VISI = { m: 'Maschio', f: 'Femmina' };
+const T = W.THREE; if (!T) { W.SCOIATTOLO = { COLORI, CAPPELLI, VESTITI, VISI }; return; }
 const mat = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .82 }, o)), G = {}, M = {};
 const sfera = () => G.s || (G.s = new T.SphereGeometry(1, 28, 20));
 function mesh(g, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; return o; }
@@ -53,8 +54,6 @@ function prepara() {
   G.corpo = tornio([[0, .1], [.3, .13], [.43, .36], [.37, .66], [.24, .9], [0, .98]]); G.maglia = tornio([[.415, .27], [.46, .4], [.41, .64], [.29, .86], [.24, .92]]); G.coda = coda(); G.piuma = ciuffi(G.coda,false); G.guance = ciuffi(sfera(),true);
   G.orecchio = tornio([[.0, -.02], [.13, 0], [.15, .12], [.08, .27], [0, .37]], 14); G.arto = new T.CapsuleGeometry(1, 1.6, 6, 14); G.dente = new T.BoxGeometry(.075, .12, .05); G.palpebra = new T.SphereGeometry(1, 20, 12, 0, 7, 0, Math.PI * .5);
   G.sorriso = new T.TorusGeometry(.1, .018, 8, 16, Math.PI);
-  // Calotta per la foto: la parte davanti di una sfera, con la foto appoggiata sopra
-  const v = new T.SphereGeometry(1, 30, 24, 0, Math.PI * 2, 0, 1.12); v.rotateX(Math.PI / 2); const p = v.attributes.position, u = v.attributes.uv, R = Math.sin(1.12); for (let i = 0; i < p.count; i++) u.setXY(i, .5 + p.getX(i) / R / 2, .5 + p.getY(i) / R / 2); G.volto = v; G.bordo = new T.TorusGeometry(R, .085, 10, 36);
   // Cappelli
   G.cupola = tornio([[0, -.05], [.36, -.09], [.42, -.03], [.36, .12], [.2, .26], [0, .3]]); G.cono = new T.ConeGeometry(.24, .6, 22); G.falda = new T.CylinderGeometry(.62, .64, .05, 32); G.fungo = tornio([[0, -.05], [.2, -.06], [.5, -.05], [.52, .04], [.3, .28], [0, .36]]);
   const f = new T.Shape(); f.moveTo(0, -.45); f.bezierCurveTo(.42, -.3, .34, .22, 0, .5); f.bezierCurveTo(-.34, .22, -.42, -.3, 0, -.45); G.foglia = new T.ExtrudeGeometry(f, { depth: .035, bevelEnabled: true, bevelSize: .02, bevelThickness: .015, bevelSegments: 2 });
@@ -71,6 +70,23 @@ function cappello(t) {
   if (t === 'corona') { const m = mat('#ffc62e', { roughness: .3, metalness: .45, side: T.DoubleSide }); a(mesh(G.corona, m, 0, .12, 0)); for (let i = 0; i < 7; i++) { const w = i / 7 * 6.283; a(mesh(G.punta, m, Math.sin(w) * .29, .32, Math.cos(w) * .29)); a(palla(mat(['#e8433a', '#2f7be0', '#2ea55a'][i % 3], { roughness: .2 }), Math.sin(w) * .3, .12, Math.cos(w) * .3, .04, .04, .04)); } }
   return g;
 }
+// ---- Vestiti: strati sottili sopra la maglia del colore del giocatore, che resta sempre riconoscibile.
+const giro = (k, p, da = 0, w = Math.PI) => G[k] || (G[k] = new T.LatheGeometry(new T.SplineCurve(p.map(q => new T.Vector2(q[0], q[1]))).getPoints(12), w === Math.PI ? 30 : 14, da - w, w * 2));
+const tinta = (c, o) => { const k = 'v' + c + (o ? JSON.stringify(o) : ''); return M[k] || (M[k] = mat(c, Object.assign({ side: T.DoubleSide }, o))); };
+const stella = () => { if (!G.stella) { const f = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? .062 : .14; f[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } f.closePath(); G.stella = new T.ExtrudeGeometry(f, { depth: .02, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 1 }); } return G.stella; };
+const cuore = () => { if (!G.cuore) { const f = new T.Shape(); f.moveTo(0, -.1); f.bezierCurveTo(-.17, .02, -.1, .14, 0, .06); f.bezierCurveTo(.1, .14, .17, .02, 0, -.1); G.cuore = new T.ExtrudeGeometry(f, { depth: .02, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 1 }); } return G.cuore; };
+const davanti = (g, m, y, z, rx = -.22) => { const o = mesh(g, m, 0, y, z); o.rotation.x = rx; return o; };
+function vestito(tipo, f, maglia, col) {
+  const g = new T.Group(), a = (...x) => g.add(...x), bianco = tinta('#fff6e6'), oro = tinta('#ffc62e', { roughness: .4 });
+  const gonna = m => a(mesh(giro('gonna', [[.425, .47], [.5, .36], [.63, .17]]), m)), calzoni = m => a(mesh(giro('calzoni', [[.2, .085], [.36, .13], [.462, .3], [.462, .45]]), m));
+  if (tipo === 'sport') { a(mesh(giro('riga', [[.466, .49], [.455, .55], [.438, .605]]), bianco)); a(davanti(stella(), oro, .72, .36)); f ? gonna(bianco) : calzoni(bianco); }
+  if (tipo === 'salopette') { const j = tinta('#355fa6'); f ? gonna(j) : calzoni(j); a(mesh(giro('petto', [[.468, .42], [.45, .55], [.405, .7]], 0, .62), j)); for (const s of [-1, 1]) { a(mesh(giro('bret' + s, [[.41, .69], [.32, .84], [.265, .93]], s * .5, .13), j), palla(oro, s * .215, .7, .36, .035, .035, .025)); a(mesh(giro('bretd' + s, [[.465, .44], [.41, .69], [.265, .93]], Math.PI + s * .4, .12), j)); } a(f ? davanti(cuore(), tinta('#ff7fb5'), .56, .43) : mesh(giro('tasca', [[.486, .47], [.468, .56]], 0, .3), tinta('#27497f'))); }
+  if (tipo === 'scout') { const k = tinta('#c79b57'), b = tinta('#6b3f22'); f ? gonna(k) : calzoni(k); a(mesh(giro('cinta', [[.468, .41], [.462, .48]]), b), palla(oro, 0, .445, .465, .06, .045, .02)); const n = tinta('#ffd23c'), t = mesh(new T.TorusGeometry(.27, .055, 8, 26), n, 0, .87, .01); t.rotation.x = Math.PI / 2 + .12; a(t, palla(b, 0, .8, .32, .05, .045, .04)); for (const s of [-1, 1]) { const o = mesh(G.punta, n, s * .06, .69, .38, 1, 1.15, .4); o.rotation.set(-.2, 0, Math.PI + s * .28); a(o); } const c = mesh(new T.TorusGeometry(.47, .025, 6, 36), b, 0, .58, 0, .98, .98, .98); c.rotation.set(Math.PI / 2, .62, 0); a(c, palla(b, .46, .3, .12, .1, .12, .14)); }
+  if (tipo === 'gala') { if (f) { const bianco = tinta(col === '#fff6e0' ? '#ff7fb5' : '#fff6e6'); a(mesh(giro('abito', [[.43, .5], [.5, .34], [.7, .1]]), maglia)); for (let i = 0; i < 22; i++) { const h = i % 3, w = i * .857 + h, r = [.665, .56, .475][h], y = [.17, .28, .42][h]; a(palla(bianco, Math.sin(w) * r, y, Math.cos(w) * r, .037, .037, .037)); } a(mesh(giro('fascia', [[.445, .47], [.435, .54]]), bianco), palla(bianco, -.1, .51, .45, .1, .07, .035), palla(bianco, .1, .51, .45, .1, .07, .035), palla(oro, 0, .51, .48, .04, .04, .03)); for (let i = -4; i < 5; i++) a(palla(bianco, Math.sin(i * .27) * .3, .86 - .05 * Math.cos(i * .3), Math.cos(i * .27) * .3, .034, .034, .034)); }
+    else { const n = tinta('#262235'); a(mesh(giro('camicia', [[.47, .455], [.45, .54], [.408, .68], [.275, .91]], 0, .4), bianco)); calzoni(n); for (const s of [-1, 1]) a(mesh(giro('bavero' + s, [[.452, .5], [.415, .68], [.29, .9]], s * .5, .16), n)); for (const y of [.52, .62, .72]) a(palla(n, 0, y, .445 - (y - .52) * .38, .022, .022, .018)); for (const s of [-1, 1]) { const o = mesh(G.punta, tinta('#d5273b'), s * .075, .82, .345, 1.05, .85, .7); o.rotation.z = s * Math.PI / 2; a(o); } a(palla(tinta('#d5273b'), 0, .82, .36, .04, .045, .035)); } }
+  if (tipo === 'eroe') { const m = tinta(['#ffc62e', '#ff8a1f', '#e8433a', '#ff7fb5'].includes(col) ? '#4b3fc4' : '#e8332c'); a(mesh(giro('mantello', [[.27, .94], [.46, .74], [.62, .46]], Math.PI, 1.75), m)); const t = mesh(new T.TorusGeometry(.265, .045, 8, 26), m, 0, .9, 0); t.rotation.x = Math.PI / 2; a(t); a(mesh(giro('cinta', [[.468, .41], [.462, .48]]), oro)); const d = palla(bianco, 0, .68, .37, .15, .15, .035); d.rotation.x = -.25; a(d, davanti(f ? cuore() : stella(), oro, .685, .4, -.25)); f ? gonna(m) : calzoni(m); }
+  return g;
+}
 class Scoiattolo {
   constructor() {
     prepara(); const g = this.g = new T.Group(), c = this.corpo = new T.Group(); g.add(c); this.mMaglia = mat('#e8433a', { roughness: .9 }); this.mMaglia.side = T.DoubleSide;
@@ -85,17 +101,20 @@ class Scoiattolo {
     for (const s of [-1, 1]) { v.add(palla(mat('#ef8f6a'), s * .33, -.1, .23, .075, .055, .05)); }
     this.occhi = [-1, 1].map(s => { const o = new T.Group(); o.position.set(s * .165, .08, .34); o.add(palla(M.bianco, 0, 0, 0, .125, .15, .09), palla(mat('#8b441f',{roughness:.21}),-s*.012,0,.056,.092,.118,.052),palla(M.nero,-s*.014,.007,.08,.068,.093,.042),palla(M.bianco,-.036,-.035,.119,.012,.012,.009), palla(M.bianco, .02, .048, .12, .028, .031, .014)); v.add(o); return o; });
     this.cig = [-1, 1].map(s => { const o = mesh(G.arto, M.scuro, s * .17, .27, .33, .028, .06, .028); o.rotation.z = Math.PI / 2 - s * .15; v.add(o); return o; });
-    this.foto = new T.Group(); this.foto.visible = false; t.add(this.foto); this.mFoto = new T.MeshStandardMaterial({ roughness: .75, emissive: '#ffffff', emissiveIntensity: .32 }); this.foto.add(mesh(G.volto, this.mFoto, 0, -.01, .03, .43, .42, .43)); const b = mesh(G.bordo, M.crema, 0, -.01, .215, .43, .42, .43); this.foto.add(b);
+    // Viso: ciglia e fiocco per lei, sopracciglia più folte per lui
+    this.lei = new T.Group(); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const o = mesh(G.arto, M.nero, s * (.265 + i * .012), .2 - i * .055, .37 - i * .012, .014, .032, .014); o.rotation.z = -s * (.75 + i * .35); this.lei.add(o); } for (const s of [-1, 1]) this.lei.add(palla(tinta('#ff8f9e'), s * .33, -.1, .245, .085, .06, .05)); v.add(this.lei);
+    this.fiocco = new T.Group(); this.fiocco.position.set(.39, .3, .16); this.fiocco.rotation.set(0, .5, -.45); { const m = tinta('#ff5f93'); for (const s of [-1, 1]) { const o = mesh(G.punta, m, s * .11, 0, 0, 1.35, 1.05, .8); o.rotation.z = s * Math.PI / 2; this.fiocco.add(o); } this.fiocco.add(palla(m, 0, 0, .01, .055, .06, .05)); } t.add(this.fiocco);
+    this.abito = null; this.qualeAbito = '-';
     this.cap = new T.Group(); this.cap.position.set(0, .36, -.02); this.cap.rotation.x = -.08; t.add(this.cap); this.qualeCap = '';
   }
-  // o: t, corre, gonfio, um, colore, cappello, img
+  // o: t, corre, gonfio, um, colore, cappello, genere, abito
   posa(o) {
     const t = o.t || 0, run = o.corre, w = t * 15, um = o.um, g = o.gonfio || 0; if (this.col !== o.colore) this.mMaglia.color.set(this.col = o.colore);
     if (this.qualeCap !== o.cappello) { this.qualeCap = o.cappello; this.cap.clear(); this.cap.add(cappello(o.cappello)); }
-    if (this.img !== o.img) { this.img = o.img; if (this.mFoto.map) this.mFoto.map.dispose(); if (o.img) { const x = new T.Texture(o.img); x.colorSpace = T.SRGBColorSpace; x.needsUpdate = true; this.mFoto.map = this.mFoto.emissiveMap = x; } this.mFoto.needsUpdate = true; this.foto.visible = !!o.img; this.muso.visible = !o.img; }
+    const f = o.genere === 'f', va = (o.abito || '') + f + (o.abito === 'eroe' || o.abito === 'gala' ? o.colore : ''); if (this.qualeAbito !== va) { this.qualeAbito = va; if (this.abito) this.tronco.remove(this.abito); this.abito = o.abito ? vestito(o.abito, f, this.mMaglia, o.colore) : null; if (this.abito) this.tronco.add(this.abito); this.lei.visible = this.fiocco.visible = f; this.cig.forEach(e => e.scale.set(f ? .022 : .038, f ? .05 : .07, f ? .022 : .034)); }
     const b = Math.sin(t * 3.2) * .012; this.corpo.position.y = run ? Math.abs(Math.sin(w)) * .1 : 0; this.corpo.rotation.set(run ? .16 : 0, 0, run ? Math.sin(w) * .05 : um === 'ko' ? Math.sin(t * 7) * .12 : 0);
-    this.tronco.scale.set(1 + g * .75 - b, 1 + g * .16 + b, 1 + g * .75 - b); this.testa.position.y = 1.22 + g * .15 + b; this.testa.rotation.set(run ? -.12 : g ? -.12 : 0, run ? 0 : Math.sin(t * .9) * .12, um === 'ko' ? Math.sin(t * 7 + 1) * .2 : um === 'felice' ? Math.sin(t * 8) * .1 : 0);
-    const gioia=um==='felice', fase=t*8+(o.seme||0)*4;
+    this.tronco.scale.set(1 + g * .75 - b, 1 + g * .16 + b, 1 + g * .75 - b); this.testa.position.y = 1.22 + g * .15 + b; this.testa.rotation.set(run ? -.12 : g ? -.12 : 0, run ? 0 : Math.sin(t * .9) * .12, um === 'ko' ? Math.sin(t * 7 + 1) * .2 : um === 'felice' || um === 'alza' ? Math.sin(t * 8) * .06 : 0);
+    const alza=um==='alza', gioia=um==='felice'||alza, fase=t*8+(o.seme||0)*4;
     const salto=gioia ? Math.max(0,Math.sin(fase)) : 0;
     this.corpo.position.y += .31*salto;
     this.corpo.scale.set(1-.046*salto,1+.065*salto,1-.045*salto);
@@ -103,7 +122,7 @@ class Scoiattolo {
     this.coda.rotation.set(run ? -.26+.095*Math.sin(w-.6) : .064*Math.sin(t*3)-salto*.21,
       .29+.18*Math.sin(t*(run?6:2)), .09*Math.sin(t*3.1));
     this.gm.forEach((m, i) => { const a = Math.sin(w + i * Math.PI); m.rotation.x = run ? a * .95 : 0; m.position.set((i ? 1 : -1) * (.2 + g * .1), .3 + (run ? Math.max(0, Math.cos(w + i * Math.PI)) * .1 : 0), 0); });
-    this.br.forEach((m, i) => { const s = i ? 1 : -1; m.position.x = s * (.3 + g * .2); m.rotation.set(run ? -Math.sin(w + i * Math.PI) * 1 : 0, 0, um === 'felice' ? s * (2.45 + Math.sin(t * 10 + i) * .2) : um === 'urlo' ? s * 2.7 : s * (.28 + g * .55)); });
+    this.br.forEach((m, i) => { const s = i ? 1 : -1; m.position.x = s * (.3 + g * .2); m.scale.set(1, alza ? 2.35 : um === 'porta' ? 1.12 : 1, 1); m.rotation.set(run ? -Math.sin(w + i * Math.PI) * 1 : um === 'porta' ? -1.2 : 0, 0, alza ? s * (2.72 + Math.sin(t * 8) * .03) : um === 'porta' ? s * -.32 : um === 'felice' ? s * (2.45 + Math.sin(t * 10 + i) * .2) : um === 'urlo' ? s * 2.7 : s * (.28 + g * .55)); });
     const chiusi = um === 'ko' || um === 'sforzo' ? .22 : (t * .37 + (o.seme || 0)) % 1 > .965 ? .12 : 1; for (const e of this.occhi) e.scale.set(um === 'urlo' ? 1.2 : 1, chiusi * (um === 'urlo' ? 1.25 : 1), 1); this.cig.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.z = Math.PI / 2 - s * (um === 'sforzo' ? -.45 : um === 'ko' || um === 'urlo' ? .5 : .15); e.position.y = um === 'urlo' ? .32 : .27; }); this.bocca.scale.y = gioia ? .112 : um==='urlo' ? .135 : .042;
     this.bocca.position.z=.397;
     this.bocca.scale.x=gioia ? .145 : .095;
@@ -111,5 +130,5 @@ class Scoiattolo {
     if(gioia)this.testa.rotation.x=-.18-.12*salto;
   }
 }
-W.SCOIATTOLO = { Scoiattolo, COLORI, CAPPELLI, mat, mesh, palla, tornio };
+W.SCOIATTOLO = { Scoiattolo, COLORI, CAPPELLI, VESTITI, VISI, mat, mesh, palla, tornio };
 })(window);

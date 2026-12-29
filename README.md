@@ -10,7 +10,10 @@ Apri [la demo](https://scoiattoliamo.onrender.com/demo) per giocare contro il co
 
 1. Apri [lo schermo di gioco](https://scoiattoliamo.onrender.com/tv) su un computer o su una TV con un browser compatibile con WebGL 2.
 2. Ogni giocatore scansiona il QR oppure apre [il controller](https://scoiattoliamo.onrender.com/) sul telefono e inserisce il codice della stanza.
-3. Il primo telefono sceglie livello, tabellone o modalità Personalizzata. Usa ▶ per una singola prova oppure seleziona tutte le prove per un giro completo.
+3. Dall'armadio scegli viso, vestito e cappello.
+4. Il primo telefono sceglie la sfida: Gioco da tavolo, Personalizzata (fino a 15 giochi), Sprint (6 giochi a sorpresa) o Maratona (12). La durata viene da sola.
+
+Il primo posto vince la ghianda d'oro, il secondo quella d'argento, il terzo quella di bronzo, anche a pari merito.
 
 Le stanze restano in memoria sul server. I giocatori automatici sono disponibili solo nella demo.
 

@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), A = SCOIATTOLO, G = GIOCHI, T = TAB, 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = { get() { try { return JSON.parse(localStorage.getItem('sco_tv') || 'null'); } catch { return null; } }, set(v) { try { localStorage.setItem('sco_tv', JSON.stringify(v)); } catch {} } };
 let ws, cv, scala = 1, P = [], stanza = null, scena = null, partita = null, tempo = 0, collegata = false;
-const cfg = { modo: 'tabellone', livello: 0, lunghezza: 'medio', round: 5, giochi: Object.keys(G.GIOCHI), musica: true };
+const cfg = { modo: 'tabellone', livello: 0, giochi: [], musica: true };
 const attivi = () => P.filter(p => p.on), capo = () => attivi()[0], per = id => P.find(p => p.id === id), colore = p => A.COLORI[p.colore];
 function misura() { const k = Math.min(innerWidth / L, innerHeight / H); $('palco').style.transform = `scale(${k}) translate(-50%,-50%)`; scala = Math.min(1.5, Math.max(1, k * (devicePixelRatio || 1))); cv.width = L * scala; cv.height = H * scala; MONDO.misura(scala); }
 const sopra = h => { $('sopra').innerHTML = h; }, qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
@@ -15,15 +15,14 @@ const aggiorna = () => attivi().forEach(p => mandaUI(p));
 function vai(s) { scena = s; s.t = 0; sopra(''); s.entra && s.entra(); SUONI.piano(!!s.piano); SUONI.zitta(!!s.zitta); aggiorna(); }
 function salva() { if (stanza) mem.set({ code: stanza.code, key: stanza.key, cfg, partita }); }
 function giocatore(g) {
-  let p = per(g.id); if (!p) { p = { id: g.id }; P.push(p); if (scena === lobby) SUONI.fx('ghianda'); } const f = p.foto; Object.assign(p, g);
-  if (g.foto !== f) { p.img = null; if (g.foto) { const i = new Image(); i.onload = () => { if (p.foto === g.foto) p.img = i; }; i.src = g.foto; } }
+  let p = per(g.id); if (!p) { p = { id: g.id }; P.push(p); if (scena === lobby && collegata) { p.salta = 0; SUONI.fx('molla'); } } Object.assign(p, g);
 }
 function collega() {
   const m = mem.get(); ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
   ws.onopen = () => ws.send(JSON.stringify({ t: 'tv', code: m && m.code, key: m && m.key }));
   ws.onmessage = e => { const o = JSON.parse(e.data);
     if (o.t === 'stanza') { collegata = true; $('vela') && $('vela').remove(); const stessa = m && m.code === o.code; stanza = o; P = P.filter(p => o.g.some(g => g.id === p.id)); o.g.forEach(giocatore); ultimoUI.clear();
-      if (!scena) { if (stessa && m.cfg) Object.assign(cfg, m.cfg, { giochi: m.cfg.giochi.filter(x => G.GIOCHI[x]) }); SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
+      if (!scena) { if (stessa && m.cfg) { cfg.modo = G.SFIDE[m.cfg.modo] ? m.cfg.modo : 'tabellone'; cfg.livello = m.cfg.livello ? 1 : 0; cfg.musica = m.cfg.musica !== false; cfg.giochi = (m.cfg.giochi || []).filter(x => G.GIOCHI[x]); if (cfg.giochi.length > G.MAX_SCELTI) cfg.giochi = []; } SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
       else if (!stessa) { partita = null; vai(lobby); } else if (scena === lobby) lobby.entra(); salva(); aggiorna(); }
     if (o.t === 'g') { if(!o.g.on&&scena?.inGioco){scena.su(o.g.id);scena.leva(o.g.id,0,0)} giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'uscito') { if (scena.su) scena.su(o.id); if (scena.inGioco) { scena.leva(o.id, 0, 0); scena.esce(o.id); } P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
@@ -36,19 +35,21 @@ function collega() {
 function vela(t, s) { $('vela') && $('vela').remove(); const d = document.createElement('div'); d.className = 'vela'; d.id = 'vela'; d.innerHTML = `<h2>${esc(t)}</h2><p>${esc(s)}</p>`; $('palco').append(d); }
 function comando(o) {
   const p = per(o.id); if (!p || p !== capo()) return; SUONI.accendi();
-  if (o.c === 'cfg') { if(o.k==='livello'&&[0,1].includes(o.v))cfg.livello=o.v; if(o.k==='tutti')cfg.giochi=G.disponibili(attivi().length); if(o.k==='solo'&&G.disponibili(attivi().length).includes(o.v)){cfg.giochi=[o.v];cfg.round=1} if (o.k === 'modo' && ['tabellone', 'scelta'].includes(o.v)) cfg.modo = o.v; if (o.k === 'lunghezza' && ['corto', 'medio', 'lungo'].includes(o.v)) cfg.lunghezza = o.v; if (o.k === 'round' && [1, 3, 5, 8, 12, G.disponibili(attivi().length).length].includes(o.v)) cfg.round = o.v; if (o.k === 'musica') SUONI.musica(cfg.musica = !!o.v);
-    if (o.k === 'gioco' && G.disponibili(attivi().length).includes(o.v)) { cfg.giochi=filtro().giochi; const i = cfg.giochi.indexOf(o.v); if (i < 0) cfg.giochi.push(o.v); else if (cfg.giochi.length > 1) cfg.giochi.splice(i, 1); } salva(); if (scena === lobby) lobby.testo(); return aggiorna(); }
+  if (o.c === 'cfg') { const D = G.disponibili(attivi().length);
+    if (o.k === 'livello' && [0, 1].includes(o.v)) cfg.livello = o.v; if (o.k === 'modo' && Object.hasOwn(G.SFIDE, o.v)) cfg.modo = o.v; if (o.k === 'musica') SUONI.musica(cfg.musica = !!o.v);
+    if (o.k === 'svuota') cfg.giochi = []; if (o.k === 'caso') cfg.giochi = G.mesc(D).slice(0, G.MAX_SCELTI); if (o.k === 'solo' && D.includes(o.v)) cfg.giochi = [o.v];
+    if (o.k === 'gioco' && D.includes(o.v)) { cfg.giochi = cfg.giochi.filter(x => D.includes(x)); const i = cfg.giochi.indexOf(o.v); if (i >= 0) cfg.giochi.splice(i, 1); else if (cfg.giochi.length < G.MAX_SCELTI) cfg.giochi.push(o.v); }
+    salva(); if (scena === lobby) lobby.testo(); return aggiorna(); }
   if (o.c === 'fuori' && scena === lobby && per(o.v)) return ws.send(JSON.stringify({ t: 'fuori', id: o.v }));
   if (o.c === 'menu') { partita = null; salva(); return vai(lobby); }
-  if (o.c === 'via' && (scena === lobby || scena.podio) && attivi().length > 1) return inizia();
+  if (o.c === 'via' && (scena === lobby || scena.podio) && attivi().length > 1 && sfida().pronta) return inizia();
   if (o.c === 'avanti' && scena.avanti) scena.avanti();
 }
 // ---- Partita
-function filtro(){
- const n=attivi().length;
- return {...cfg,giochi:G.selezione(n,cfg.giochi),round:cfg.round>12?G.disponibili(n).length:cfg.round};
-}
-function inizia() { const ids = attivi().map(p => p.id); partita = { modo: cfg.modo, st: T.nuovo(cfg.lunghezza, ids), giro: 0, tot: filtro().round, giochi: cfg.modo === 'scelta' ? cfg.giochi.slice() : Object.keys(G.GIOCHI), mazzo: [], ultimo: null }; SUONI.fx('festa'); partita.modo === 'tabellone' ? vai(tabellone(null)) : prossimo(); }
+// La sfida scelta, uguale per la TV e per tutti i telefoni.
+function sfida() { const n = Math.max(2, attivi().length), D = G.SFIDE[cfg.modo], giochi = G.disponibili(n, cfg.giochi), k = cfg.modo === 'scelta' ? giochi.length : D.prove, m = G.minuti(cfg.modo, n, giochi.length);
+  return { modo: cfg.modo, livello: cfg.livello, giochi, pronta: cfg.modo !== 'scelta' || k > 0, nome: D.nome, info: cfg.modo === 'scelta' && !k ? 'Giochi da scegliere' : [cfg.modo === 'tabellone' ? 'Verso la ghianda d’oro' : k === 1 ? '1 gioco' : k + ' giochi', `circa ${m} minuti`, cfg.livello ? 'veloce' : ''].filter(Boolean).join(' · ') }; }
+function inizia() { const ids = attivi().map(p => p.id), c = sfida(), tab = cfg.modo === 'tabellone'; partita = { modo: cfg.modo, st: T.nuovo('medio', ids), giro: 0, tot: cfg.modo === 'scelta' ? c.giochi.length : c.modo === 'sprint' ? 6 : 12, giochi: cfg.modo === 'scelta' ? c.giochi : Object.keys(G.GIOCHI), mazzo: [], ultimo: null }; SUONI.fx('festa'); tab ? vai(tabellone(null)) : prossimo(); }
 function iscrivi() { for (const p of attivi()) if (!(p.id in partita.st.pos)) { const v = Object.values(partita.st.pos); partita.st.pos[p.id] = v.length ? Math.min(...v) : 0; partita.st.tot[p.id] = 0; } }
 function prossimo() {
   if (attivi().length < 2) return vai(attesa()); iscrivi();
@@ -58,15 +59,16 @@ function prossimo() {
   const id = partita.ultimo = partita.mazzo.shift(); partita.giro++; salva(); vai(intro(id));
 }
 // ---- Scene
+const ICONE = { tabellone: '<path fill-rule="evenodd" d="M11 4h26a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7zm3.500 6a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm19 0a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM24 19.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM14.500 29a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm19 0a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/>', scelta: '<path d="M6 10h8v8H6zM6 22h8v8H6zM6 34h8v8H6zM19 11h23v6H19zM19 23h23v6H19zM19 35h23v6H19z"/>', sprint: '<path d="M28 2 8 27h13l-3 19 22-27H26z"/>', maratona: '<path d="M12 4h24v5h8c0 10-4 15-11 16-1 3-3 5-6 6v6h7v7H14v-7h7v-6c-3-1-5-3-6-6C8 24 4 19 4 9h8zm-3 9c1 4 2 6 4 7V13zm30 0h-4v7c2-1 3-3 4-7z"/>' };
 const lobby = {
   piano: false,
-  entra() { const u = location.origin + '/?s=' + stanza.code; sopra(`<h1 class="logo ch" style="left:64px;top:87px;font-size:78px">Scoiattoliamo</h1><div class="scheda entra"><p>Entra nella partita</p>${qr(u)}<p>Inquadra o visita<br>${esc(location.host)}<br>Codice stanza</p><b>${stanza.code}</b></div><div class="stato" id="stato"></div>`); this.testo(); },
-  testo() { const e = $('stato'); if (!e) return; const n = attivi().length, k = capo(); e.textContent = !n ? 'Da 2 a 10 giocatori  •  Un telefono a testa' : n < 2 ? `Ciao ${k.nome}! Serve almeno un altro giocatore.` : `Siete in ${n}. ${k.nome} fa partire il gioco dal suo telefono.`; },
+  entra() { const u = location.origin + '/?s=' + stanza.code; for (const p of P) p.salta = undefined; sopra(`<h1 class="logo ch home">Scoiattoliamo</h1><div class="scheda entra"><p>Inquadra e gioca</p>${qr(u)}<p>oppure apri <b class="sito">${esc(location.host)}</b></p><p class="codice">Codice <strong>${stanza.code}</strong></p></div><div class="insegna" id="stato"></div>`); this.testo(); },
+  testo() { const e = $('stato'); if (!e) return; const n = attivi().length, k = capo(), c = sfida(); e.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONE[c.modo]}</svg><div><small>La sfida</small><h2>${esc(c.nome)}</h2><p>${esc(c.info)}</p><p class="chi">${!n ? 'Da 2 a 10 giocatori, un telefono a testa' : n < 2 ? `Ciao ${esc(k.nome)}! Manca almeno un amico` : `Siete in ${n}: ${esc(k.nome)} fa partire il gioco`}</p></div>`; },
   gente() { this.testo(); },
-  ui: p => ({ f: 'lobby', n: attivi().length, capoNome: capo() && capo().nome, cfg: p === capo() ? filtro() : null, gente: p === capo() ? P.filter(q => q !== p).map(q => ({ id: q.id, nome: q.nome })) : null }),
+  ui: p => ({ f: 'lobby', n: attivi().length, capoNome: capo() && capo().nome, sfida: sfida(), gente: P.map(q => ({ id: q.id, nome: q.nome, colore: q.colore, on: q.on })) }),
   giu(id) { const p = per(id); if (p && !(p.pz > 0)) { p.pz = .8; SUONI.puzzetta(p.colore, .8); } },
   disegna() { V.ingresso(P, tempo); },
-  passo(dt) { for (const p of P) if (p.pz > 0) p.pz -= dt; },
+  passo(dt) { for (const p of P) { if (p.pz > 0) p.pz -= dt; if (p.salta !== undefined) { const a = p.salta; p.salta += dt; if (a < 1.4 && p.salta >= 1.4) SUONI.fx('ghianda'); if (p.salta > 4) p.salta = undefined; } } },
 };
 function attesa() { return { piano: true, entra() { sopra('<div class="vela"><h2>Aspettiamo i giocatori</h2><p>La partita riprende appena siete almeno in due.</p></div>'); }, ui: () => ({ f: 'attesa', titolo: 'Un attimo', testo: 'La partita riprende appena siete almeno in due.' }), disegna() { V.ingresso(attivi(), tempo); }, passo() { if (this.t > 2.5 && attivi().length > 1) prossimo(); } }; }
 function intro(id) {
@@ -81,8 +83,8 @@ function intro(id) {
       }
       vai(campo(id, gioco, g, sq));
     },
-    entra() { SUONI.fx('via'); const round = partita.modo === 'scelta' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
-      sopra(`<div class="scheda intro"><span style="font-size:24px">${round} · ${cfg.livello?'Sprint':'Classica'}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p>${gioco.campi ? `<p style="font-size:24px;margin:10px 0 0"><b>${gioco.coppia ? 'Siete in tanti: due partite insieme, schermo diviso' : 'Siete in tanti: due turni, ' + gioco.campi.map(q => q.om.size).join(' + ')}. Classifica unica.</b></p>` : ''}<div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
+    entra() { SUONI.fx('via'); const round = partita.modo !== 'tabellone' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
+      sopra(`<div class="scheda intro"><span style="font-size:24px">${round}${cfg.livello ? ' · Veloce' : ''}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p>${gioco.campi ? `<p style="font-size:24px;margin:10px 0 0"><b>${gioco.coppia ? 'Siete in tanti: due partite insieme, schermo diviso' : 'Siete in tanti: due turni, ' + gioco.campi.map(q => q.om.size).join(' + ')}. Classifica unica.</b></p>` : ''}<div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
     ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p) }),
     disegna() { V.sfondo(id); S.velo(.3); }, passo() { if (this.t > DUR) this.avanti(); } };
 }
@@ -117,11 +119,11 @@ function campo(id, gioco, g, sq) {
     disegna(dt) { V.gioco(id, gioco, conto > .6 || gioco.finito ? 0 : dt); if (conto > .6) S.grido(String(Math.ceil(conto - .6)), '#ffc62e', 1 - (conto - .6) % 1); else if (conto > 0) S.etichetta(112,60,'VIA!', '#2ea55a',28); else if (dopo) S.grido('FINE!', '#ffc62e', dopo); } };
 }
 function esito(id, gioco, cl, s) {
-  const r = cl.flat().map(per).filter(Boolean), rad = partita.st.doppia ? 2 : 1; let fatto = false; const primi = cl.length === 1 ? [] : cl[0];
-  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; if (partita.modo === 'tabellone') return vai(tabellone(s)); for (const k in s) partita.st.tot[k] = (partita.st.tot[k] || 0) + s[k]; if (partita.giro >= partita.tot) vai(podio()); else prossimo(); },
+  const r = cl.flat().map(per).filter(Boolean), rad = partita.st.doppia ? 2 : 1; let fatto = false; const posti = G.posti(cl), primi = cl.length === 1 ? [] : cl[0];
+  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; if (partita.modo === 'tabellone') return vai(tabellone(s)); for (const k in s) partita.st.tot[k] = (partita.st.tot[k] || 0) + s[k]; if (partita.giro >= partita.tot || (partita.modo === 'scelta' && !G.disponibili(attivi().length, partita.mazzo).length)) vai(podio()); else prossimo(); },
     entra() { SUONI.fx('festa'); }, passo() { if (this.t > 6) this.avanti(); },
-    ui: p => { const k = s[p.id]; return { f: 'attesa', titolo: !k ? 'Guarda la TV' : cl.length === 1 ? 'Pareggio!' : primi.includes(p.id) ? 'Hai vinto!' : 'Finito!', testo: k ? `${k * rad} ${k * rad === 1 ? 'ghianda' : 'ghiande'} per te.` : '', avanti: 'Avanti' }; },
-    disegna() { V.esito(r, s, primi, this.t, rad > 1, cl.length === 1); } };
+    ui: p => { const k = s[p.id]; return { f: 'attesa', titolo: !k ? 'Guarda la TV' : cl.length === 1 ? 'Pareggio!' : ['Ghianda d’oro!', 'Ghianda d’argento!', 'Ghianda di bronzo!'][posti[p.id] - 1] || `Sei ${posti[p.id]}°`, medaglia: cl.length > 1 && posti[p.id] < 4 ? posti[p.id] : 0, testo: k ? `${k * rad} ${k * rad === 1 ? 'ghianda' : 'ghiande'} per te.` : '', avanti: 'Avanti' }; },
+    disegna() { V.esito(r, s, posti, this.t, rad > 1, cl.length === 1); } };
 }
 function tabellone(ghiande) {
   const st = partita.st, n = T.fine(st), vis = {}; for (const i in st.pos) vis[i] = st.pos[i]; let sosta = .8, fatto = false, dado = null, evid = null; const msg = h => sopra(h ? `<div class="scheda striscia">${h}</div>` : ''), nm = i => `<strong style="color:${per(i) ? per(i).colore === 2 || per(i).colore === 8 ? '#8a5a00' : colore(per(i)) : ''}">${esc(per(i) ? per(i).nome : '?')}</strong>`;
@@ -148,10 +150,10 @@ function tabellone(ghiande) {
 }
 function podio() {
   const st = partita.st, tab = partita.modo === 'tabellone', val = i => tab ? (st.vincitori.includes(i) ? 1e6 : 0) + st.pos[i] * 1000 + st.tot[i] : st.tot[i], ids = Object.keys(st.tot).filter(per).sort((a, b) => val(b) - val(a)); partita.finita = true; salva();
-  const posto = i => ids.filter(q => val(q) > val(i)).length + 1, cor = Array.from({ length: 90 }, (_, i) => [Math.random() * L, Math.random() * H, 80 + Math.random() * 120, i]), primo = ids.filter(i => posto(i) === 1);
+  const valori = [...new Set(ids.map(val))], posto = i => valori.indexOf(val(i)) + 1, cor = Array.from({ length: 90 }, (_, i) => [Math.random() * L, Math.random() * H, 80 + Math.random() * 120, i]), primo = ids.filter(i => posto(i) === 1);
   return { podio: true, entra() { SUONI.fx('festa'); sopra(`<div class="nota" style="left:0;right:0;top:92px;text-align:center;font-size:30px">${esc(primo.map(i => per(i).nome).join(' e '))} ${primo.length > 1 ? 'vincono' : 'vince'} la ghianda d’oro!</div>`); },
     giu(i) { if (per(i)) { SUONI.puzzetta(per(i).colore, .7); per(i).pz = .8; } }, passo(dt) { for (const p of P) if (p.pz > 0) p.pz -= dt; },
-    ui: p => ({ f: 'podio', titolo: !(p.id in st.tot) ? 'Fine!' : posto(p.id) === 1 ? 'Hai vinto la festa!' : `Sei ${posto(p.id)}°`, capoNome: capo() && capo().nome }),
+    ui: p => ({ f: 'podio', titolo: !(p.id in st.tot) ? 'Fine!' : posto(p.id) === 1 ? 'Hai vinto la festa!' : `Sei ${posto(p.id)}°`, medaglia: posto(p.id) < 4 ? posto(p.id) : 0, capoNome: capo() && capo().nome }),
     disegna() { V.podio(ids, per, posto, this.t, st, tab); const c = MONDO.c; S.testo('Che festa!', 640, 56, 58, '#ffc62e'); for (const q of cor) { const y = (q[1] + this.t * q[2]) % (H + 20) - 10; c.save(); c.translate(q[0] + Math.sin(this.t * 2 + q[3]) * 20, y); c.rotate(this.t * 3 + q[3]); c.fillStyle = A.COLORI[q[3] % 8]; c.fillRect(-7, -4, 14, 8); c.restore(); } } };
 }
 let prec = 0;

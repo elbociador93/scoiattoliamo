@@ -138,7 +138,7 @@ function step(now){
  if(!game)SCENE.ingresso([],now/1000);
  else{
    if(playing){
-     acc+=dt;while(acc>=1/60&&!game.finito){const tutto=game;for(const q of tutto.parti?tutto.parti():[tutto]){game=q;bots(1/60)}game=tutto;game.passo(1/60);acc-=1/60}
+     acc+=dt;while(acc>=1/60&&!game.finito){const tutto=game;for(const q of tutto.campi?tutto.parti():[tutto]){game=q;bots(1/60)}game=tutto;game.passo(1/60);acc-=1/60}
      for(const [n,x] of game.eventi.splice(0))n==='puzza'?SUONI.puzzetta(x.colore):n==='ritmo'?SUONI.battuta(x):SUONI.fx(n);
      const info=T.comando(id,game,'p0'),action=$('action');
      if(action.textContent!==info.testo)action.textContent=info.testo;
