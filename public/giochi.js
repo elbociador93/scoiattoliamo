@@ -233,7 +233,7 @@ const prove={
  raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca quando entra nel cerchio: ghianda +2, d’oro +5','Api e prese sbagliate: -1. Diventa sempre più veloce','Prendi'],
  razzo:['Tra le nuvole','Resta nella corrente verde che sale e scende.','Tieni premuto per salire','Lascia per scendere. Evita il soffitto','Vola'],
  sprint:['Scatto nel bosco','Vince chi corre più lontano senza surriscaldarsi.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
- mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando il mirino passa sul bersaglio','Più sei vicino al centro, più punti fai','Lancia'],
+ mira:['Tiro al centro','Il mirino si muove da solo: tocca quando è sul bersaglio.','Un tocco lancia la ghianda dove si trova il mirino','Più sei vicino al centro, più punti fai','Lancia'],
  memoria:['Conta le lucciole','Conta solo i lampi della tua lucciola!','Guarda la lucciola sopra il tuo scoiattolo','Al segnale, un tocco per ogni lampo. Cinque turni','Ripeti'],
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde: chi tira prima prende di più. Sulla finta perdi un punto','Pesca'],
  equilibrio:['Sul filo','Resta in equilibrio con il vento.','Tieni per inclinarti a destra','Lascia per inclinarti a sinistra. Resta al centro','Bilancia'],
@@ -303,7 +303,7 @@ class Piste extends Base{
      o.lock=Math.max(0,o.lock-dt);o.flash=Math.sign(o.flash)*Math.max(0,Math.abs(o.flash)-dt);
      switch(id){
        case 'sprint':o.val=Math.max(0,o.val-dt*.42);o.v*=Math.exp(-dt*1.1);o.pts+=o.v*dt;break;
-       case 'mira':o.val=.5+.49*Math.sin(t*(3+fast));o.target=.5+.29*Math.sin(t*1.8);break;
+       case 'mira':{const R=3+fast,k=Math.min(t,8);o.val=.5+.49*Math.sin(R*(.55*k+.45*k*k/16+Math.max(0,t-8)))} /* parte lento e in 8 secondi arriva a regime */o.target=.5+.29*Math.sin(t*1.8);break;
        case 'razzo':
         o.v=clamp(o.v+(o.down?1.9:-1.55)*dt,-.85,.85);o.val=clamp(o.val+o.v*dt,0,1);
         if(o.val===0||o.val===1)o.v=0;
