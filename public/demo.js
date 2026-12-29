@@ -1,5 +1,5 @@
 (()=>{
-const NUOVI=['volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno','memoria','raccolta'];
+const NUOVI=['banda','eco','tamburo','volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno','memoria','raccolta'];
 for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{SUONI.accendi();SUONI.piano(true)});
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
 let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
@@ -15,7 +15,7 @@ function choose(next){
  game=T.crea(id,g,sq,+$('speed').value);playing=false;acc=botClock=0;
  if(id==='bowling'){game.ordine.sort((a,b)=>a.i-b.i);game.k=-1;game.prossimo()}
  if(id==='lancio'){game.ordine.sort((a,b)=>a.i-b.i);game.k=-1;game.prossimo()}
- $('stick').hidden=!D[id].leva;$('menu').hidden=true;$('hud').hidden=false;$('intro').hidden=false;
+ SUONI.zitta(!!D[id].ritmo);$('stick').hidden=!D[id].leva;$('menu').hidden=true;$('hud').hidden=false;$('intro').hidden=false;
  $('heading').textContent=D[id].nome;
  $('desc').textContent=D[id].regola;
  $('hint').textContent=D[id].comandi.join(' • ');$('play').textContent='Comincia';$('action').textContent='Spazio o tocco';
@@ -23,7 +23,7 @@ function choose(next){
 function press(){if(playing)game.giu('p0')}
 function release(){if(game)game.su('p0')}
 function start(){if(game.finito)choose(id);playing=true;$('intro').hidden=true}
-$('play').onclick=start;$('back').onclick=()=>{playing=false;game=null;$('menu').hidden=false;$('intro').hidden=$('hud').hidden=true};
+$('play').onclick=start;$('back').onclick=()=>{SUONI.zitta(false);playing=false;game=null;$('menu').hidden=false;$('intro').hidden=$('hud').hidden=true};
 $('action').onpointerdown=e=>{e.preventDefault();if(touch!==null||e.button!==0)return;touch=e.pointerId;e.currentTarget.setPointerCapture(touch);press()};
 for(const s of ['pointerup','pointercancel','lostpointercapture'])$('action')['on'+s]=e=>{if(e.pointerId===touch){touch=null;release()}};
 addEventListener('blur',()=>{touch=null;release()});
@@ -39,6 +39,22 @@ addEventListener('keydown',e=>{if(DIR[e.code]&&game&&game.leva){e.preventDefault
 addEventListener('keyup',e=>{if(tasti.delete(e.code))daTasti()});addEventListener('blur',()=>{tasti.clear();leva(0,0)});
 {let id=null;const s=$('stick'),m=e=>{const q=s.getBoundingClientRect(),r=q.width/2;let x=(e.clientX-q.left-r)/r*1.3,y=(e.clientY-q.top-r)/r*1.3;const k=Math.max(1,Math.hypot(x,y));leva(x/k,y/k)};
  s.onpointerdown=e=>{e.preventDefault();id=e.pointerId;s.setPointerCapture(id);m(e)};s.onpointermove=e=>{if(e.pointerId===id)m(e)};for(const n of ['pointerup','pointercancel','lostpointercapture'])s['on'+n]=e=>{if(e.pointerId===id){id=null;leva(0,0)}}}
+// Nei giochi di ritmo i giocatori automatici mirano a un istante preciso, con un piccolo errore ciascuno
+const errore=k=>(Math.random()+Math.random()+Math.random()-1.5)*k;
+function botRitmo(){
+ for(const o of game.om.values()){
+   const pid=o.p.id;if(pid==='p0')continue;const mano=.13+o.p.colore%4*.05;
+   if(id==='banda'){if(!game.note)continue;const v=game.bps(game.t);
+     if(o.doppio){if(!o.due)o.due=game.t+.17;if(game.t>=o.due){o.due=0;game.giu(pid);game.su(pid)}continue}
+     if(o.lungo)continue;const q=game.note.find(q=>!o.fatte.has(q)&&q!==o.salta);if(!q)continue;
+     if(!o.piano||o.piano.q!==q)o.piano={q,s:.045+errore(mano*1.3),no:q.t==='a'?Math.random()>.08:Math.random()<.05};
+     if((game.b-q.b)/v>=o.piano.s){if(o.piano.no)o.salta=q;else{game.giu(pid);if(q.t!=='l')game.su(pid)}}
+   }else if(id==='eco'){if(game.fase!=='ripeti')continue;if(o.turno!==game.turno){o.turno=game.turno;o.piani=game.colpi.filter(()=>Math.random()>.03+game.turno*.03).map(c=>c*game.ott+.045+errore(mano*1.2))}
+     if(o.piani.length&&game.f>=o.piani[0]){o.piani.shift();game.giu(pid)}
+   }else if(o.vivo){const k=game.battiti.findIndex((b,j)=>j>(o.kb??-1)&&b.t>game.t-.3);if(k<0)continue;if(!o.piano||o.piano.k!==k)o.piano={k,s:.045+errore(mano*1.05+k*.003),no:game.battiti[k].pausa&&Math.random()>.12};
+     if(game.t>=game.battiti[k].t+o.piano.s){o.kb=k;if(!o.piano.no)game.giu(pid)}}
+ }
+}
 function catalogo(){
  const n=+$('count').value,validi=T.disponibili(n);
  $('catalog').replaceChildren();
@@ -49,6 +65,7 @@ function catalogo(){
 }
 $('count').onchange=catalogo;catalogo();
 function bots(dt){
+ if(D[id].ritmo)return botRitmo();
  botClock-=dt;if(botClock>0)return;botClock=.115;
  if(id==='lancio'){
    const pid=game.chi;
@@ -101,7 +118,6 @@ function bots(dt){
      case 'razzo':case 'equilibrio':hold=o.val+o.v*.28<o.target+(rand-.5)*.49;break;
      case 'sprint':tap=o.val<.75&&rand<.45;break;
      case 'mira':tap=Math.abs(o.val-o.target)<.16&&rand<.65;break;
-     case 'ritmo':tap=f>.69&&rand<.4;break;
      case 'pesca':hold=f<game.signal+o.i*.083;break;
      case 'forno':hold=o.val<o.target+(rand-.45)*.12;break;
      case 'lampi':tap=f>game.signal&&rand<.36;break;
@@ -116,7 +132,7 @@ function step(now){
  else{
    if(playing){
      acc+=dt;while(acc>=1/60&&!game.finito){bots(1/60);game.passo(1/60);acc-=1/60}
-     for(const [n,x] of game.eventi.splice(0))n==='puzza'?SUONI.puzzetta(x.colore):SUONI.fx(n);
+     for(const [n,x] of game.eventi.splice(0))n==='puzza'?SUONI.puzzetta(x.colore):n==='ritmo'?SUONI.battuta(x):SUONI.fx(n);
      const info=T.comando(id,game,'p0'),action=$('action');
      if(action.textContent!==info.testo)action.textContent=info.testo;
      action.hidden=!!info.doppio;$('lati').hidden=!info.doppio;$('stick').hidden=!info.leva;

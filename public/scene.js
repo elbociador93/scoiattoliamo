@@ -196,10 +196,7 @@ function segnale(c,x,y,w,id,G,o){
  const f=G.phase,t=G.t,k=GIOCHI.comando(id,G,o.p.id),verde='#8effac',oro='#ffdc78',rosso='#ff9679';
  const color=k.stato==='via'?verde:k.stato==='stop'?rosso:oro;
  const r=Math.min(w*.38,47),wide=w-26;
- if(id==='ritmo'){
-   const d=Math.abs(f-.8);bordo(c,x,y,r*.54,verde,6);bordo(c,x,y,r*(.54+Math.min(.62,d)),o.used?'#577487':'#fff4d2',4);
-   P.disco(x,y,7,7,color);
- }else if(id==='mira'){
+ if(id==='mira'){
    const l=x-wide/2;
    box(c,x,y,wide+8,12,6,'#446670');const b=l+wide*o.target;
    for(const [d,a] of [[1,'#ff815e'],[.7,'#fff9d6'],[.39,'#ed4c39']])P.disco(b,y,r*.73*d,r*.73*d,a);
@@ -248,7 +245,7 @@ const pista={
      });
    }
    const via=f>=G.signal;
-   let label=({raccolta:G.ape?'Ape! Non toccare':G.tipo==='oro'?'Ghianda d’oro: +5!':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',ritmo:Math.abs(f-.8)<.145?'BATTI!':'Segui il cerchio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
+   let label=({raccolta:G.ape?'Ape! Non toccare':G.tipo==='oro'?'Ghianda d’oro: +5!':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
    box(c,640,52,705,72,29,'#142d35ee');scrivi(c,label,640,55,36,id==='raccolta'&&G.ape?'#ffa28a':label.endsWith('!')?'#8affaa':'#fff3ca',660);
    P.orologio(G.dur);
    if(id==='memoria'){
@@ -265,7 +262,6 @@ const pista={
        M.anello(x,.07,z,Math.min(.46*gap,1.25),G.ape?'#ff634d':G.tipo==='oro'?'#ffe14d':'#8aff99',1);
        if(G.ape)M.ape(x,.88,zz,t);else if(G.tipo==='oro')M.ghianda(x,.95+Math.sin(t*9)*.12,zz,1.15,t*4,true);else M.chicco(x,.88,zz,Math.min(1.05,gap*.36),t*3);
      }
-     if(id==='ritmo')M.anello(x,.06,z,Math.min(gap*.46,.74+Math.abs(.8-f)*1.24),'#ffe85e',1);
      if(id==='slalom'){
        const mx=x+G.side*gap*.246,mz=z+(f-2)*3.18;
        M.anello(mx,.07,mz,gap*.22,'#fff8cb',1);M.ghianda(mx,.43,mz,.49,t,true);
@@ -300,7 +296,7 @@ const pista={
    }
  }
 };
-for(const id of ['raccolta','razzo','sprint','mira','ritmo','equilibrio','lampi'])GIOCO[id]=pista;
+for(const id of ['raccolta','razzo','sprint','mira','equilibrio','lampi'])GIOCO[id]=pista;
 
 // ---- Sette giochi nuovi
 const LATO = [[0, 5.6, 22], [0, 4.75, 0], 40];
@@ -371,6 +367,34 @@ GIOCO.memoria = { cam: [[0, 5.5, 20.5], [0, 4.55, 0], 40], scena(g) { base(g, { 
     else { const fine = G.fase === 'fine', ok = o.esito > 0, r = R * (G.t - o.quando < .12 ? 1.25 : 1.05); P.disco(a, b, r + 4, r + 4, '#2a1712'); P.disco(a, b, r, r, fine ? ok ? '#59d97c' : '#ff8f77' : '#fff4d9'); scrivi(c, o.tocchi, a, b + 2, r * 1.35, '#2a1712', r * 1.8); if (fine) P.testo(ok ? '+5' : 'Erano ' + o.n, a, b - r - 19, ok ? 30 : 21, ok ? '#ffe14d' : '#ffd0c4'); }
     const [e, f] = M.punto(X(o), Y(o), alto(o) ? .5 : 1.4); P.etichetta(e, f + 17, o.p.nome, C(o.p), n > 7 ? 16 : 18); }
   P.orologio(G.dur); P.cartello(G.fase === 'conta' ? `Turno ${G.turno + 1} di 5 · Conta la tua!` : G.fase === 'ripeti' ? 'Ripeti i lampi!' : 'Fine turno', G.fase === 'ripeti' ? '#59d97c' : '#fff4d9'); tabella(G, o => o.pts); } };
+// ---- I tre giochi di ritmo: palco di legno, un tamburo a testa.
+const palco = extra => g => { base(g, { ny: 13 }); M.foresta(g, [...M.siepe(-8, -27, 27, 2.7, 1.2, 171), ...M.siepe(-15, -33, 33, 3.3, 1.7, 173)]); legno(g, 0, -.14, .2, 27.4, .34, 5.4, '#a86d3f'); for (let i = 0; i < 27; i++) legno(g, -13.2 + i * 1.02, .035, .2, .05, .02, 5.4, '#7c4a28'); extra && extra(g); };
+function suonatori(G, um, y = () => 0) { const O = [...G.om.values()], n = O.length, gap = Math.min(4.6, 25 / n), s = Math.min(1.2, gap / 2.35), X = o => (o.i - (n - 1) / 2) * gap;
+  for (const o of O) { const c = Math.max(0, 1 - (G.t - o.colpo) / .16); M.tamburo(X(o), 1.5, s * .92, c); M.scoiattolo(o.p, { x: X(o), y: (y(o) || 0) + c * .22, z: -.55, s: s * 1.12, ang: 0, t: G.t + o.i, um: um(o) || (c ? 'felice' : '') }); if (c) M.anello(X(o), s * .95, 1.5, s * (1.05 + (1 - c) * .5), C(o.p), 1); }
+  return { O, n, gap, s, X }; }
+function voti(G, Q, testo) { for (const o of Q.O) { const v = (G.t - o.quando) / .8; if (v < 1 && v >= 0) { const [t, col] = testo(o), [a, b] = M.punto(Q.X(o), 3.1 * Q.s, .6); M.c.globalAlpha = 1 - v * v; P.testo(t, a, b - v * 26, Q.n > 7 ? 21 : 27, col); M.c.globalAlpha = 1; } } }
+GIOCO.banda = { cam: [[0, 6.1, 21.5], [0, 5.1, 0], 40], scena: palco(), disegna(G) {
+  const Q = suonatori(G, o => o.lungo ? 'sforzo' : G.t - o.quando < .5 && o.voto && !(o.dato > 0) ? 'ko' : ''), { O, n, gap, s, X } = Q, Y0 = s * .95 + .42, U = 1.75, k = Math.min(1, gap / 2.9);
+  for (const o of O) { const [a, b] = M.punto(X(o), Y0, 1.5), [, t] = M.punto(X(o), 9.9, 1.5), w = Math.min(104, gap * 32); for (const e of [-1, 1]) { const q = M.c.createLinearGradient(0, t, 0, b); q.addColorStop(0, 'rgba(255,248,230,0)'); q.addColorStop(.35, 'rgba(255,248,230,.75)'); q.addColorStop(1, 'rgba(255,248,230,.95)'); M.c.fillStyle = q; M.c.fillRect(a + e * w / 2 - 2, t, 4, b - t); } bordo(M.c, a, b, 27 * k + 4, o.lungo ? '#ffe14d' : '#ffffff', 4); }
+  if (G.note) for (const q of G.note) { const d = q.b - G.b; if (d > 4.6) break; if (d + q.l < -.7) continue; for (const o of O) { const tiene = o.lungo && o.lungo.n === q, doppia = o.doppio && G.t < o.doppio.fino && q.t === 'd' && o.fatte.has(q) && Math.abs(d) < 1; if (o.fatte.has(q) && !tiene && !doppia) continue; const x = X(o), y = Y0 + (tiene ? 0 : Math.max(-.5, d) * U); if (d < -.5 && !tiene) continue;
+    if (q.t === 'a') M.ape(x, y, 1.6, G.t, .62 * k); else if (q.t === 'd') { if (!doppia) M.chicco(x - .34 * k, y, 1.6, .82 * k, .3); M.chicco(x + .34 * k, y, 1.6, .82 * k, -.3); } else { if (q.t === 'l') { const h = Math.max(0, tiene ? d + q.l : q.l) * U; M.striscia(x, y + h / 2, 1.45, .5 * k, h, .2, tiene ? '#ffe14d' : '#f0a63c'); } M.chicco(x, y, 1.65, 1.05 * k, 0); } } }
+  voti(G, Q, o => [o.dato > 0 ? (n < 5 ? o.voto + ' ' : '') + '+' + o.dato : n > 7 && o.dato < 0 ? String(o.dato) : n > 4 ? { 'Fuori tempo': 'Fuori', 'Ahi, l’ape!': 'Ape! −2', 'A vuoto': '−1', 'Due colpi!': 'Fuori' }[o.voto] || o.voto : o.voto, o.dato > 0 ? '#ffe14d' : '#ff9d86']);
+  for (const o of O) { M.nome(o.p, X(o), 0, 1.5, 26, n > 7 ? 15 : 17); if (o.fila >= 10) { const [a, b] = M.punto(X(o), 0, 1.5); P.etichetta(a, b - 10, '×2 · ' + o.fila, '#c2410c', 15); } }
+  P.orologio(G.dur); P.cartello(G.b < 3.4 ? 'Attacca la banda!' : G.finale ? 'FINALE: punti doppi!' : 'La banda del bosco', G.finale ? '#ffc62e' : '#fff4d9'); tabella(G, o => o.pts); } };
+GIOCO.eco = { cam: [[0, 5.9, 21], [0, 4.75, 0], 40], scena: palco(g => { legno(g, 0, 6.55, -1, 9, .5, .8, '#7c4a28'); // il gufo sul ramo
+    const u = g.userData.gufo = new T.Group(), m = mat('#8d6a4a'), ch = mat('#e9d3a8'), n = mat('#241510'), w = mat('#ffffff'), ar = mat('#f39a26'); u.position.set(0, 6.8, -.6); u.add(palla(m, 0, 1.15, 0, 1.05, 1.2, .9), palla(ch, 0, .95, .5, .7, .85, .5)); for (const d of [-1, 1]) { u.add(palla(ch, d * .42, 1.62, .6, .46, .48, .3), palla(w, d * .4, 1.63, .82, .28, .3, .14), palla(n, d * .37, 1.62, .94, .14, .17, .07), palla(ar, d * .3, .03, .45, .22, .12, .3)); const o = mesh(new T.ConeGeometry(.26, .7, 10), m, d * .62, 2.4, 0); o.rotation.z = -d * .35; const a = palla(mat('#6f5038'), d * 1.02, 1, .05, .28, .85, .55); u.add(o, a); } const be = mesh(new T.ConeGeometry(.17, .4, 10), ar, 0, 1.4, 1); be.rotation.x = 2.2; u.add(be); u.traverse(o => { o.userData.vivo = 1; }); g.add(u); }), disegna(G) {
+  const Q = suonatori(G, o => G.fase === 'fine' ? o.punti > 3 ? 'felice' : o.punti ? '' : 'ko' : ''), { O, n, gap, X } = Q, c = M.c, u = M.gruppo.userData.gufo, h = Math.max(0, 1 - (G.t - G.gufo) / .2), f = G.fase; u.scale.set(1 + h * .14, 1 - h * .1, 1 + h * .1); u.rotation.z = Math.sin(G.t * 3) * .05;
+  const W0 = 640, x0 = 640 - W0 / 2, y = 306, at = i => x0 + W0 * (i + .5) / G.L, pos1 = Math.min(1, G.f / (G.ott * G.L)), vedi = f !== 'ripeti' && f !== 'pronti'; box(c, 640, y, W0 + 40, 62, 22, '#142d35e8'); for (let i = 0; i < G.L; i++) P.disco(at(i), y, 3, 3, i % 4 ? '#6d8f92' : '#fff4d9');
+  if (vedi) G.colpi.forEach(i => { const su = f === 'fine' || G.f >= i * G.ott; if (su) { const v = f === 'fine' ? 0 : Math.max(0, 1 - (G.f - i * G.ott) / .25); P.disco(at(i), y, 14 + v * 9, 14 + v * 9, '#ffc62e'); P.disco(at(i), y, 9, 9, '#c2410c'); } });
+  if (f === 'ascolta' || f === 'ripeti') { const x = x0 + W0 * (.5 / G.L + pos1); if (x < x0 + W0 + 8) box(c, x, y, 6, 56, 3, f === 'ripeti' ? '#8effac' : '#ffffff'); }
+  if (f === 'pronti') { const k = 3 - Math.floor(G.f / G.ott / 2); P.testo(k > 0 ? String(k) : 'Via!', 640, y, 44, '#8effac'); }
+  const [, yb] = M.punto(0, 3.55 * Q.s + .5, 0), w = Math.min(190, gap * 40); for (const o of O) { const [a] = M.punto(X(o), 2, 0); if (f === 'ripeti' || f === 'fine') { box(c, a, yb, w, 24, 10, '#142d35d8'); for (const q of o.segni) P.disco(a - w / 2 + 9 + (w - 18) * Math.min(1, q.x + .5 / G.L), yb, 6, 6, q.v > 2 ? '#7dff9b' : q.v > 0 ? '#ffe14d' : '#ff7a5c'); } if (f === 'fine') P.testo((o.tutto ? 'Tutto! ' : '') + '+' + o.punti, a, yb - 28, n > 7 ? 21 : 29, o.tutto ? '#8effac' : '#ffe14d'); }
+  for (const o of O) M.nome(o.p, X(o), 0, 1.5, 26, n > 7 ? 15 : 17); P.cartello(f === 'ascolta' ? `Ritmo ${G.turno + 1} di 5 · Ascolta il gufo` : f === 'pronti' ? 'Pronti a ripetere…' : f === 'ripeti' ? 'Tocca a voi!' : 'Ecco com’era', f === 'ripeti' ? '#59d97c' : '#fff4d9'); tabella(G, o => o.pts); } };
+GIOCO.tamburo = { cam: [[0, 5.9, 21], [0, 4.75, 0], 40], scena: palco(), disegna(G) {
+  const Q = suonatori(G, o => !o.vivo ? 'ko' : G.t - o.perso < .7 ? 'ko' : '', o => o.vivo ? 0 : -.35), { O, n, X } = Q, c = M.c, B = G.battiti, p = B[G.k0], u = B[G.k0 - 1], x = 640, y = 238, dopo = u ? G.t - u.t : 9, scena = dopo < .13 && u ? u : p;
+  if (scena) { const col = scena.pausa ? '#e8433a' : '#2ea55a', r = 58, d = scena === u ? 0 : p.t - G.t, largo = Math.min(1.25, d); P.disco(x, y, 128, 128, '#142d35c8'); if (scena === p && B[G.k0 + 1] && B[G.k0 + 1].t - G.t < 1.25) bordo(c, x, y, r + 66 * Math.min(1, (B[G.k0 + 1].t - G.t) / 1.25), B[G.k0 + 1].pausa ? '#e8433a66' : '#ffffff44', 3); P.disco(x, y, r + 5, r + 5, '#fff4d9'); P.disco(x, y, r * (scena === u ? 1.12 : 1), r * (scena === u ? 1.12 : 1), col); bordo(c, x, y, r + 5 + 62 * largo / 1.25, scena.pausa ? '#ff7a5c' : '#ffe14d', 9); P.testo(scena.pausa ? 'FERMI' : G.t < B[0].t - 1 ? String(Math.min(3, Math.ceil((B[0].t - G.t) / .9) - 1) || 1) : 'BATTI', x, y, scena.pausa || G.t >= B[0].t - 1 ? 30 : 48, '#fff'); }
+  for (const o of O) { const [a, b] = M.punto(X(o), 3.2 * Q.s, 0); if (o.vivo) for (let i = 0; i < 3; i++) { const hx = a + (i - 1) * 22, on = i < o.vite; c.save(); c.translate(hx, b); c.scale(on ? 1 : .8, on ? 1 : .8); c.beginPath(); c.moveTo(0, 8); c.bezierCurveTo(-16, -4, -8, -14, 0, -6); c.bezierCurveTo(8, -14, 16, -4, 0, 8); c.fillStyle = on ? '#ff5247' : '#2a3a42'; c.strokeStyle = '#2a1712'; c.lineWidth = 4; c.stroke(); c.fill(); c.restore(); } else P.etichetta(a, b + 14, 'Fuori', '#4a4f55', 17); const v = (G.t - o.perso) / .9; if (v < 1) { c.globalAlpha = 1 - v * v; P.testo(o.voto, a, b - 32 - v * 22, n > 7 ? 18 : 25, '#ff9d86'); c.globalAlpha = 1; } }
+  for (const o of O) M.nome(o.p, X(o), 0, 1.5, 26, n > 7 ? 15 : 17); const vivi = O.filter(o => o.vivo); P.cartello(p && p.pausa && p.t - G.t < .8 ? 'Rosso: non toccare!' : G.finito && vivi.length === 1 ? vivi[0].p.nome + ' è l’ultimo tamburo!' : G.k0 < 1 ? 'Pronti a battere…' : G.k0 < 14 ? 'Batti quando il cerchio si chiude' : 'Sempre più veloce!'); P.etichetta(1180, 54, 'Restano ' + vivi.length, '#154737', 22); } };
 // Biscotti: ognuno dietro al suo fornello, con il biscotto grande davanti e la barra di cottura sotto.
 GIOCO.forno = { cam: [[0, 5.3, 16.6], [0, 2.75, 0], 38], scena(g) { base(g); M.foresta(g, [...M.siepe(-9, -26, 26, 2.7, 1.2, 131), ...M.siepe(-16, -32, 32, 3.3, 1.6, 133)]); M.foglie(g, 160, 40, 12);
   legno(g, 0, .75, .9, 27, 1.5, 2.6, '#9a6038'); legno(g, 0, 1.56, .9, 27.4, .16, 2.9, '#e2b272'); for (let i = 0; i < 28; i++) legno(g, -13.5 + i, .75, 2.21, .05, 1.4, .04, '#6f4124');

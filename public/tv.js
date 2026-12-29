@@ -12,7 +12,7 @@ const sopra = h => { $('sopra').innerHTML = h; }, qr = t => { const q = qrcode(0
 const ultimoUI = new Map();
 function mandaUI(p, tutto) { if (!ws || ws.readyState !== 1 || !scena) return; const s = Object.assign({ capo: p === capo(), col: colore(p) }, scena.ui(p)), j = JSON.stringify(s); if (!tutto && ultimoUI.get(p.id) === j) return; ultimoUI.set(p.id, j); ws.send(JSON.stringify({ t: 'ui', id: p.id, s })); }
 const aggiorna = () => attivi().forEach(p => mandaUI(p));
-function vai(s) { scena = s; s.t = 0; sopra(''); s.entra && s.entra(); SUONI.piano(!!s.piano); aggiorna(); }
+function vai(s) { scena = s; s.t = 0; sopra(''); s.entra && s.entra(); SUONI.piano(!!s.piano); SUONI.zitta(!!s.zitta); aggiorna(); }
 function salva() { if (stanza) mem.set({ code: stanza.code, key: stanza.key, cfg, partita }); }
 function giocatore(g) {
   let p = per(g.id); if (!p) { p = { id: g.id }; P.push(p); if (scena === lobby) SUONI.fx('ghianda'); } const f = p.foto; Object.assign(p, g);
@@ -82,10 +82,10 @@ function intro(id) {
     ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, gigante: p === gig, dentro: g.includes(p) }),
     disegna() { V.sfondo(id); S.velo(.3); }, passo() { if (this.t > DUR) this.avanti(); } };
 }
-const SUONA = { puzza: p => SUONI.puzzetta(p.colore) };
+const SUONA = { puzza: p => SUONI.puzzetta(p.colore), ritmo: x => SUONI.battuta(x) };
 function campo(id, gioco, g, sq) {
   const D = G.GIOCHI[id]; let conto = 3.6, ult = 4, acc = 0, dopo = 0, chi=gioco.chi;
-  return { piano: true, inGioco: true,
+  return { piano: true, inGioco: true, zitta: !!D.ritmo,
     ui(p){
       if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
       if(D.turni&&gioco.chi!==p.id)return {f:'attesa',titolo:!gioco.ora?'Classifica':gioco.ora.p.id===p.id?'Guarda la TV':'Tocca a '+gioco.ora.p.nome,testo:'Turno '+gioco.turno+' di '+(gioco.turni||2)+' · Guarda lo schermo'};

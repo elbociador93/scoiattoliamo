@@ -13,10 +13,10 @@ for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k
 for (const id of Object.keys(T.GIOCHI)) { const g = gente(id === 'volley' ? 4 : 5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
 { // Orso: chi si muove da sveglio scappa, chi sta fermo no.
   const g = gente(2), G = T.crea('orso', g); G.stato = 'sveglio'; G.su0 = 0; G.f = 5; for (const o of G.om.values()) o.x = 400; G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); assert(G.om.get('g0').x < 400); assert.equal(G.om.get('g1').x, 400); }
-assert.equal(Object.keys(T.GIOCHI).length,24);
+assert.equal(Object.keys(T.GIOCHI).length,26);
 for(let n=2;n<=10;n++){
  const g=gente(n);
- assert.equal(T.disponibili(n).length,24-(n>6)-n%2);
+ assert.equal(T.disponibili(n).length,26-(n>6)-n%2);
  for(const id of ['miniera','volley']){
    const si=id==='volley'?n%2===0:n<=6;assert.equal(T.disponibili(n).includes(id),si);
    if(!si)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
@@ -60,6 +60,14 @@ for (const m of [0, 1]) for (let k = 0; k < 30; k++) { // Raccolto: accelera, e 
   const corsa = p => { const G = T.crea('alveare', gente(3)), o = G.om.get('g0'); o.x = -200; o.y = 0; o.aria = 1; G.leva('g0', 1, 0); if (p) G.giu('g0'); for (let i = 0; i < 27; i++) G.passo(DT); return o.x + 200; }; assert(corsa(true) > corsa(false) * 1.8);
   const F = T.crea('alveare', gente(3)), f = F.om.get('g0'); Object.assign(f, { x: -200, y: 0, a: 0, aria: 1 }); F.giu('g0'); for (let i = 0; i < 40; i++) F.passo(DT); assert(f.x > 0, 'scatto da fermo'); const x = f.x; for (let i = 0; i < 20; i++) F.passo(DT); assert(Math.abs(f.x - x) < 3 && !f.tieni); F.giu('g0'); F.passo(DT); assert(!f.scatto, 'serve la ricarica');
   const G = T.crea('alveare', gente(2)); while (!G.porta) G.passo(DT); for (let i = 0; i < 40; i++) G.passo(DT); const p = G.porta, q = [...G.om.values()].find(o => o !== p); Object.assign(p, { x: -120, y: 0 }); Object.assign(q, { x: 0, y: 0 }); G.leva(p.p.id, 1, 0); for (let i = 0; i < 30 && G.porta === p; i++) G.passo(DT); assert.equal(G.porta, q, 'passa da solo'); }
+// Giochi di ritmo: chi suona a tempo fa il massimo, uguale per tutti; chi sbaglia o batte a caso no.
+for (const m of [0, 1]) { for (let k = 0; k < 6; k++) {
+  const G = T.crea('banda', gente(3), null, m), [a, b, c] = [...G.om.values()]; G.passo(DT); let max = 0; const due = new Map();
+  while (!G.finito) { const v = G.bps(G.t); for (const o of [a, b]) { if (o.doppio && !due.get(o)) { due.set(o, 1); G.giu(o.p.id); G.su(o.p.id); continue; } if (!o.doppio) due.delete(o); const q = G.note.find(q => !o.fatte.has(q) && q.t !== 'a' && (G.b - q.b) / v > .03); if (q && !o.lungo) { G.giu(o.p.id); if (q.t !== 'l') G.su(o.p.id); } } if (Math.floor(G.t / .19) !== c.z) { c.z = Math.floor(G.t / .19); G.giu('g2'); G.su('g2'); } G.passo(DT); assert(!(b.dato < 0), b.voto); }
+  assert.equal(a.pts, b.pts); assert(a.pts > 200 && c.pts < a.pts * .3, 'a caso ' + c.pts + ' contro ' + a.pts); assert(G.t > 34 && G.t < 46, 'banda ' + G.t); assert(new Set(G.note.map(n => n.t)).size >= 3);
+  for (let i = 1; i < G.note.length; i++) { const p = G.note[i - 1], q = G.note[i]; assert(q.b >= p.b + p.l + .49, 'note sovrapposte'); } }
+ { const G = T.crea('eco', gente(3), null, m), O = [...G.om.values()]; while (!G.finito) { if (G.fase === 'ripeti') for (const o of O.slice(0, 2)) { const i = G.colpi.findIndex((x, i) => !o.presi.has(i)); if (i >= 0 && G.f >= G.colpi[i] * G.ott + .03) G.giu(o.p.id); } if (Math.random() < .1) G.giu('g2'); G.passo(DT); } assert.equal(O[0].pts, (3 + 4 + 5 + 7 + 9) * 3 + 15); assert.equal(O[0].pts, O[1].pts); assert(O[2].pts < O[0].pts * .5); assert(G.t < 60, 'eco ' + G.t); }
+ { const G = T.crea('tamburo', gente(3), null, m), O = [...G.om.values()], [a, b] = O; while (!G.finito) { const k = G.battiti.findIndex((x, i) => !a.fatti.has(i) && !x.pausa && G.t >= x.t + .03 && G.t < x.t + .08); if (k >= 0) G.giu('g0'); if (Math.random() < .03) G.giu('g1'); G.passo(DT); } assert(a.vivo && a.vite === 3, 'a tempo non si perde'); assert(!b.vivo && !O[2].vivo); assert.deepEqual(G.classifica()[0], ['g0']); assert(G.battiti.every((x, i) => !i || !(x.pausa && G.battiti[i - 1].pausa))); } }
 // Tabellone
 for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }
 { let turni = [], x; for (const l of ['corto', 'medio', 'lungo']) for (let k = 0; k < 200; k++) { const n = 2 + k % 9, st = B.nuovo(l, gente(n).map(p => p.id)); for (x = 0; !st.vincitori && x < 200; x++) { const s = T.ghiande(T.mesc(Object.keys(st.pos)).map(i => [i]), false); B.avanza(st, s); if (!st.vincitori) for (const id of Object.keys(st.pos)) B.speciale(st, id, st.pos[id]); if (!st.vincitori) for (const id of B.ultimi(st)) B.muovi(st, id, 1 + Math.floor(Math.random() * 4)); B.controlla(st); } assert(st.vincitori && st.vincitori.length >= 1); turni.push([l, x]); }
@@ -156,4 +164,4 @@ for(const n of [2,3,6,7,10])for(const livello of [0,1]){
 for(const v of [0,1])for(let k=0;k<20;k++){const G=T.crea('slalom',gente(2),null,v),o=G.om.get('g0');let prese=0,morsi=0;while(!G.finito){const q=G.cose.find(q=>q.t==='ghianda'&&q.d-G.S>-.6);if(q)(q.l>0?G.giu('g0'):G.su('g0'));const p=o.pts;G.passo(DT);if(o.pts>p)prese++;if(o.pts<p)morsi++}assert.equal(morsi,0);assert(prese>28,'slalom superabile '+prese)}
 { let s=0;for(let k=0;k<300;k++){const G=T.crea('centra',gente(2));assert(G.oro&&G.oro.d<1,'ghianda raggiungibile');s=Math.max(s,G.oro.d)}}
 for(const id of ['bowling','ruba','pignatte','canestro','alveare','cardio','centra','miniera','tronco','slalom'])for(const n of id==='miniera'?[2,6]:[2,10]){let s=0;for(let q=0;q<6;q++){const g=gente(n),G=T.crea(id,g);let t=0,k=0;while(!G.finito){if(++k%6===0)for(const p of g){const c=T.comando(id,G,p.id);if(Math.random()<.25)G.giu(p.id,c.doppio?1:undefined);else if(Math.random()<.3)G.su(p.id)}G.passo(DT);G.eventi.length=0;t+=DT}s+=t}console.log(`${id} in ${n}: ${Math.round(s/6)} secondi`)}
-console.log('24 prove completate, limiti e lanci verificati.');
+console.log('26 prove completate, limiti e lanci verificati.');

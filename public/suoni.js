@@ -1,6 +1,6 @@
 // Suoni generati al momento: puzzette con quattro voci diverse, fischi, e una marcetta originale.
 (function (W) {
-let ac, out, mus, rum, vuoiMusica = true, passo = 0, prossimo = 0;
+let zitta = false, ac, out, mus, rum, vuoiMusica = true, passo = 0, prossimo = 0;
 function accendi() { try {
   if (!ac) { ac = new (W.AudioContext || W.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 10; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .16; mus.connect(out);
     rum = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = rum.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; setInterval(banda, 60); }
@@ -26,6 +26,7 @@ const FX = {
   scoppio: t => { fruscio(t, .35, 500, 1, .5); nota('sine', 130, 35, t, .35, .7); }, razzo: t => fruscio(t, 1.1, 700, .5, .7),
   russa: t => { nota('sawtooth', 70, 95, t, .5, .16); }, ruggito: t => { nota('sawtooth', 150, 75, t, .75, .5); fruscio(t, .7, 350, .7, .6); }, orecchio: t => nota('triangle', 600, 760, t, .1, .35),
   dado: t => { for (let i = 0; i < 5; i++) fruscio(t + i * .07, .04, 1800, .5); }, folata: t => fruscio(t, .8, 1100, .6, .5), beffa: t => { [392, 370, 349, 311].forEach((f, i) => nota('sawtooth', f, i === 3 ? f * .8 : f, t + i * .2, i === 3 ? .6 : .18, .22)); },
+  tam: t => { nota('sine', 210, 85, t, .16, .75); fruscio(t, .035, 1500, .3, 2); }, gufo: t => { nota('triangle', 392, 440, t, .16, .75); nota('sine', 196, 220, t, .18, .5); fruscio(t, .03, 900, .3); }, stona: t => { nota('sawtooth', 170, 120, t, .16, .28); },
   festa: t => { [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota('square', f, f, t + [0, .12, .24, .36, .54, .72, .84, .98][i], i === 7 ? .8 : .12, .28)); },
 };
 const fx = n => { if (ok() && FX[n]) FX[n](ac.currentTime + .005); };
@@ -33,9 +34,14 @@ const fx = n => { if (ok() && FX[n]) FX[n](ac.currentTime + .005); };
 const BASSI = [48, 43, 48, 43, 53, 48, 43, 48], ACC = [[64, 67, 72], [64, 67, 72], [64, 67, 72], [65, 67, 71], [65, 69, 72], [64, 67, 72], [65, 67, 71], [64, 67, 72]];
 const MEL = [76, 0, 79, 76, 84, 0, 79, 0, 76, 79, 76, 72, 74, 0, 67, 0, 77, 0, 81, 77, 84, 81, 79, 76, 74, 76, 77, 74, 72, 0, 72, 0];
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-function banda() { if (!ok() || !vuoiMusica) { prossimo = 0; return; } if (!prossimo) prossimo = ac.currentTime + .1;
+// Musica dei giochi di ritmo: la guida il gioco, un ottavo alla volta, così resta sempre a tempo con le ghiande.
+const MEL2 = [69, 0, 72, 74, 76, 0, 74, 72, 71, 0, 74, 76, 77, 0, 76, 74, 76, 0, 79, 81, 79, 77, 76, 74, 72, 74, 71, 67, 69, 0, 69, 0], BAS2 = [45, 45, 43, 43, 48, 48, 43, 45];
+function battuta(x) { if (!ok()) return; const t = ac.currentTime + .005, k = x.k, i = k % 32, b = BAS2[i >> 2];
+  if (k % 2 === 0) { if (!x.solo) nota('sine', 120, 45, t, .1, .5); nota('triangle', x.solo ? 900 : hz(b + (i % 4 ? 7 : 0)), x.solo ? 900 : hz(b + (i % 4 ? 7 : 0)), t, x.solo ? .035 : .17, x.solo ? .16 : .38); } else if (!x.solo) fruscio(t, .035, 7000, .12, 1);
+  if (x.solo) return; const n = MEL2[i]; if (n) { nota('square', hz(n + (x.finale ? 12 : 0)), hz(n + (x.finale ? 12 : 0)), t, .13, .075); if (x.finale) nota('triangle', hz(n), hz(n), t, .13, .14); } }
+function banda() { if (!ok() || !vuoiMusica || zitta) { prossimo = 0; return; } if (!prossimo) prossimo = ac.currentTime + .1;
   while (prossimo < ac.currentTime + .2) { const i = passo % 32, q = passo % 64, m = i >> 2, t = prossimo, D = .19;
     if (i % 4 === 0) nota('triangle', hz(BASSI[m] - 0), hz(BASSI[m]), t, .2, 1, mus); if (i % 4 === 2) for (const n of ACC[m]) nota('square', hz(n - 12), hz(n - 12), t, .09, .16, mus);
     const n = MEL[i]; if (n) nota('square', hz(n - (q >= 32 ? 12 : 0)), hz(n - (q >= 32 ? 12 : 0)), t, .15, .2, mus); passo++; prossimo += D; } }
-W.SUONI = { accendi, fx, puzzetta, musica(v) { vuoiMusica = v; }, piano(v) { if (mus) mus.gain.value = v ? .07 : .16; }, acceso: ok };
+W.SUONI = { accendi, fx, battuta, zitta(v) { zitta = v; }, puzzetta, musica(v) { vuoiMusica = v; }, piano(v) { if (mus) mus.gain.value = v ? .07 : .16; }, acceso: ok };
 })(window);
