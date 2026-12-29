@@ -5,23 +5,23 @@ for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k
   if(!T.disponibili(n).includes(id))continue;
   const g = gente(n), S = T.GIOCHI[id].squadre, sq = S && T.squadre(g);
   if (S) { assert(Math.abs(sq[0].length - sq[1].length) <= 1); assert.equal(sq[0].length + sq[1].length, n); }
-  const G = T.crea(id, g, sq, k % 2); if (S) assert.equal([...G.om.values()].filter(o => o.gigante).length, n>6?0:n % 2, 'un gigante solo se dispari');
+  const G = T.crea(id, g, sq, k % 2); if (S) assert.equal([...G.om.values()].filter(o => o.gigante).length, n % 2, 'un gigante solo se dispari');
   let t = 0; const giu = {}; while (!G.finito && t < 900) { for (const p of g) if (Math.random() < .06) { giu[p.id] = !giu[p.id]; giu[p.id] ? G.giu(p.id) : G.su(p.id); } G.passo(DT); G.eventi.length = 0; t += DT; for (const o of G.om.values()) assert(!Number.isNaN(o.x === undefined ? o.alt : o.x)); }
   assert(G.finito, `${id} con ${n} deve finire`); const c = G.classifica(); assert.deepEqual(c.flat().sort(), g.map(p => p.id).sort(), id); const s = T.ghiande(c, S); for (const p of g) assert(s[p.id] >= 1 && s[p.id] <= 3); if (c.length > 1) assert(c[0].every(x => s[x] === 3));
 }
 // Nessuno tocca niente: i giochi finiscono lo stesso.
-for (const id of Object.keys(T.GIOCHI)) { const g = gente(5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
+for (const id of Object.keys(T.GIOCHI)) { const g = gente(id === 'volley' ? 4 : 5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
 { // Orso: chi si muove da sveglio scappa, chi sta fermo no.
   const g = gente(2), G = T.crea('orso', g); G.stato = 'sveglio'; G.su0 = 0; G.f = 5; for (const o of G.om.values()) o.x = 400; G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); assert(G.om.get('g0').x < 400); assert.equal(G.om.get('g1').x, 400); }
 assert.equal(Object.keys(T.GIOCHI).length,25);
 for(let n=2;n<=10;n++){
  const g=gente(n);
- assert.equal(T.disponibili(n).length,n>6?22:25);
- for(const id of ['calcio','volley']){
-   assert.equal(T.disponibili(n).includes(id),n<=6);
-   if(n>6)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
+ assert.equal(T.disponibili(n).length,25-(n>6)-n%2);
+ for(const id of ['miniera','volley']){
+   const si=id==='volley'?n%2===0:n<=6;assert.equal(T.disponibili(n).includes(id),si);
+   if(!si)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
  }
- if(n>6)assert.deepEqual(T.selezione(n,['calcio','volley']),T.disponibili(n));
+ if(n>6&&n%2)assert.deepEqual(T.selezione(n,['miniera','volley']),T.disponibili(n));
  const L=T.crea('lancio',g);
  for(let i=0;i<30000&&!L.finito;i++){
    const pid=L.chi;
@@ -34,9 +34,20 @@ for(let n=2;n<=10;n++){
  assert(L.finito);assert.equal(L.turno,2);
  for(const o of L.om.values()){assert.equal(o.punti.length,2);assert.equal(o.tot,o.punti[0]+o.punti[1])}
 }
-{ // Puzzetta: due tocchi veloci nel calcio; un tasto solo sul tronco, dopo la tregua iniziale.
-  const puzza = G => G.eventi.some(e => e[0] === 'puzza'), g = gente(2), C = T.crea('calcio', g, [[g[0]], [g[1]]]); for (let i = 0; i < 200; i++) C.passo(DT); C.eventi = []; C.giu('g0'); C.passo(DT); C.su('g0'); C.passo(DT); C.giu('g0'); C.passo(DT); assert(puzza(C));
+{ // Puzzetta: un tasto solo, sul tronco dopo la tregua iniziale.
+  const puzza = G => G.eventi.some(e => e[0] === 'puzza'), g = gente(2), C = T.crea('calcio', g, [[g[0]], [g[1]]]); for (let i = 0; i < 200; i++) C.passo(DT); C.eventi = []; C.giu('g0'); C.passo(DT); assert(puzza(C));
   const G = T.crea('tronco', gente(2)); G.passo(DT); G.giu('g0'); G.passo(DT); assert(!puzza(G)); for (let i = 0; i < 200; i++) G.passo(DT); G.giu('g0'); G.passo(DT); assert(puzza(G)); }
+{ // Calcio: la rotella muove, la puzzetta tira più lontano della corsa, il campo cresce fino a 10.
+  let prima = 0; for (let n = 2; n <= 10; n++) { const g = gente(n), sq = [g.filter((_, i) => i % 2), g.filter((_, i) => !(i % 2))], G = T.crea('calcio', g, sq); const w = G.x1 - G.x0; assert(w >= prima); prima = w; for (const o of G.om.values()) assert(o.x > G.x0 && o.x < G.x1 && o.y > G.y0 && o.y < G.y1); }
+  const tiro = p => { const g = gente(2), G = T.crea('calcio', g, [[g[0]], [g[1]]]), o = G.om.get('g0'); Object.assign(G.om.get('g1'), { x: 640, y: G.y0 + 40 }); Object.assign(o, { x: 330, y: 540, aria: 1 }); Object.assign(G.palla, { x: 390, y: 540, vx: 0, vy: 0 }); G.leva('g0', 1, 0); if (p) G.giu('g0'); G.passo(DT); if (p) G.leva('g0', 0, 0); for (let i = 0; i < 40; i++) G.passo(DT); return G.palla.x - 390; };
+  assert(tiro(true) > tiro(false) * 1.15, 'tiro ' + tiro(true) + ' corsa ' + tiro(false)); }
+// Ruba la ghianda: 1, 2 o 3 ghiande; campo e rami crescono; nessuno parte dentro un ramo verticale.
+{ let larg = 0, rami = 0; for (let n = 2; n <= 10; n++) { const G = T.crea('ruba', gente(n)); assert.equal(G.ori.length, n < 5 ? 1 : n < 10 ? 2 : 3); assert(G.X > larg || n < 4); assert(G.rami.length >= rami); larg = G.X; rami = G.rami.length;
+  for (const [x, , w] of G.rami) assert(Math.abs(x) + w < G.X, 'ramo fuori campo'); for (const [x, y] of G.pali) { assert(Math.abs(x) < G.X); if (y) assert(G.rami.some(r => r[1] === y && Math.abs(r[0] - x) < r[2])); } for (const r of G.ori) assert(G.rami.some(q => q[1] === 7.6 && Math.abs(q[0] - r.x) < .01));
+  for (const o of G.om.values()) assert(Math.abs(o.x) < G.X - .4 && G.pali.every(([x, y]) => y || Math.abs(o.x - x) > .5)); } }
+{ // Biscotti: il verde parte largo, si stringe ogni 10 punti e resta possibile. Il bersaglio sta sempre prima del bruciato.
+  const V = T.verdeForno; assert(V(0) > .16 && V(9) === V(0) && V(10) < V(9) && V(20) < V(10) && V(400) === .05);
+  const G = T.crea('forno', gente(2)), o = G.om.get('g0'); G.passo(DT); let largo = o.verde; for (let i = 0; !G.finito && i < 4000; i++) { if (!o.down && !o.lock) G.giu('g0'); if (o.down && Math.abs(o.val - o.target) < o.verde * .6) G.su('g0'); G.passo(DT); assert(o.verde <= largo && o.target + o.verde < .96 && o.target - o.verde > .1); largo = o.verde; } assert(o.pts >= 40 && largo < .1, 'biscotti ' + o.pts); }
 // Tabellone
 for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }
 { let turni = [], x; for (const l of ['corto', 'medio', 'lungo']) for (let k = 0; k < 200; k++) { const n = 2 + k % 9, st = B.nuovo(l, gente(n).map(p => p.id)); for (x = 0; !st.vincitori && x < 200; x++) { const s = T.ghiande(T.mesc(Object.keys(st.pos)).map(i => [i]), false); B.avanza(st, s); if (!st.vincitori) for (const id of Object.keys(st.pos)) B.speciale(st, id, st.pos[id]); if (!st.vincitori) for (const id of B.ultimi(st)) B.muovi(st, id, 1 + Math.floor(Math.random() * 4)); B.controlla(st); } assert(st.vincitori && st.vincitori.length >= 1); turni.push([l, x]); }
@@ -55,12 +66,17 @@ for(const modo of [0,1]){
  const r=T.crea('raccolta',g,null,modo);
  r.rand=()=>.8;while(r.phase<1.53)r.passo(DT);
  r.giu('g0');assert.equal(r.om.get('g0').pts,2);
- const small=g.slice(0,6),v=T.crea('volley',small,T.squadre(small),modo);
- for(let i=0;i<60*45;i++){
-   if(!v.ferma&&v.volo-v.f<.34)v.giu(v.dest.p.id);
-   v.passo(DT);assert.equal(v.om.get(v.dest.p.id),v.dest);
+ for(const n of [2,4,6,8,10]){ // Volley: la ghianda resta in campo, passa sopra la rete e segna solo a terra
+   const z=g.slice(0,n),v=T.crea('volley',z,T.squadre(z),modo);assert.equal(v.palle.length,n>=8?2:1);let prima=0,tocchi=0;const px=[];
+   while(!v.finito){
+     for(const o of v.om.values()){const b=v.palle.find(b=>b.viva&&(b.tx<0)===(o.s===0));if(b){const dx=b.tx-o.x,dz=b.tz-o.z,m=Math.hypot(dx,dz)||1;v.leva(o.p.id,m<.3?0:dx/m,m<.3?0:dz/m);if(b.y<2.5&&Math.hypot(b.x-o.x,b.z-o.z)<2&&Math.random()<.12){v.leva(o.p.id,Math.cos(Math.random()*7),Math.sin(Math.random()*7));v.giu(o.p.id);tocchi++}}if(o.quando&&Math.random()<.1)v.giu(o.p.id)}
+     v.passo(DT);
+     for(const b of v.palle){if(b.viva){assert(Math.abs(b.x)<v.X&&Math.abs(b.z)<v.Z,'palla in campo');if(px[b.i]*b.x<0&&b.scambi)assert(b.y>v.alta+.4,'sopra la rete '+b.y)}px[b.i]=b.viva?b.x:0}
+     for(const o of v.om.values())assert(o.s?o.x>0:o.x<0,'ognuno nel suo campo');
+     const tot=v.gol[0]+v.gol[1];if(tot>prima){assert(v.palle.some(b=>!b.viva&&b.y===.45),'punto solo a terra');prima=tot}
+   }assert(tocchi>5);
  }
- assert(v.scambi>15);assert.deepEqual(v.gol,[0,0]);
+ { const z=g.slice(0,2),prova=due=>{const v=T.crea('volley',z,[[z[0]],[z[1]]],modo);while(!v.palle[0].viva)v.passo(DT);const o=v.om.get('g0'),b=v.palle[0];Object.assign(o,{x:-6,z:0});Object.assign(b,{x:-6,z:0,y:1.5,vx:0,vy:-1,vz:0});v.giu('g0');for(let i=0;i<8;i++)v.passo(DT);if(due)v.giu('g0');return b.tx};assert(prova(true)>prova(false)+3,'due puzzette vanno più lontano'); }
  const l=T.crea('lancio',g,null,modo),id=l.chi;l.giu(id);
  for(let i=0;i<50;i++)l.passo(DT);
  l.su(id);

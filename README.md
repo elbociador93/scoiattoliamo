@@ -16,7 +16,7 @@ Le stanze restano in memoria sul server. I giocatori automatici sono disponibili
 
 ## Regole
 
-Calcio, volley e miniera sono disponibili da 2 a 6 giocatori. Da 7 a 10 scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna alle 22 disponibili.
+Il volley si gioca solo in numero pari, la miniera al massimo in 6. Negli altri casi scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna a quelle disponibili.
 
 Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Per ciascun lancio hai quattro puzzette al 100%, 75%, 50% e 25% della potenza. Usale in discesa per riprendere quota. Esaurite le spinte puoi ancora rimbalzare sui funghi, che non le ricaricano. Il volo finisce a terra. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 1 metro per ogni ghianda.
 
@@ -24,9 +24,9 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 
 ## Catalogo
 
-1. **Calcio** — Spingi la ghianda nella porta degli avversari. Due tocchi veloci per una puzzetta.
+1. **Calcio** — Spingi la ghianda nella porta degli avversari. Rotella per muoversi, tasto Puzzetta per il tiro lungo. Il campo cresce con i giocatori, fino a 10.
 2. **Giù dal tronco** — Rotella per muoversi, tasto Puzzetta per spingere giù gli altri. Il tronco si restringe.
-3. **Volley** — Difendi la tua zona, fino a 3 contro 3. Tocca per saltare prima che arrivi la ghianda.
+3. **Volley** — Rotella per muoversi, Puzzetta per alzare la ghianda dove punti, due veloci per mandarla lontano. Si segna solo quando tocca terra. In 8 e 10 le ghiande sono due.
 4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
 5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici.
 6. **Salta i funghi** — Tocca poco prima del passaggio e aspetta di atterrare per saltare ancora.
@@ -38,12 +38,12 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 12. **Conta le lucciole** — Ricorda i lampi e ripetili con un tocco per lampo.
 13. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde. Attento ai falsi segnali.
 14. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
-15. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire.
+15. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
 16. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
 17. **Fulmine nel bosco** — Tocca appena appare VIA. Se anticipi perdi la prova in corso.
 18. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
 19. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
-20. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Da 7 giocatori le ghiande sono due.
+20. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Il campo cresce con i giocatori: una ghianda fino a 4, due da 5 a 9, tre in 10.
 21. **Rompi le pignatte** — Lanciati con la fionda. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia per 3 secondi.
 22. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano.
 23. **Passa l'alveare** — Chi lo tiene quando escono le api è fuori.

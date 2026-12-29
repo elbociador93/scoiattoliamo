@@ -87,8 +87,8 @@ const GIOCO = {
       [[-1, 0], [1, 1]].forEach(([s, i]) => { const c = mat(SQ[i]), X = s * 11.2; for (const z of [-1.95, 1.95]) { g.add(mesh(new T.CylinderGeometry(.13, .13, 2, 14), c, X, 1, z)); } const o = mesh(new T.CylinderGeometry(.13, .13, 4.1, 14), c, X, 2, 0); o.rotation.x = Math.PI / 2; g.add(o); const r1 = new T.Mesh(new T.PlaneGeometry(3.9, 2.2), mr); r1.position.set(X + s * 1.1, 1, 0); r1.rotation.y = Math.PI / 2; const r2 = new T.Mesh(new T.PlaneGeometry(1.1, 3.9), mr); r2.position.set(X + s * .55, 2, 0); r2.rotation.x = Math.PI / 2; g.add(r1, r2); for (const z of [-1.95, 1.95]) { const q = new T.Mesh(new T.PlaneGeometry(1.1, 2), mr); q.position.set(X + s * .55, 1, z); g.add(q); } });
       M.foresta(g, [...M.siepe(-9.5, -24, 24, 2.7, 1.05, 2), ...M.siepe(-16, -30, 30, 3.2, 1.4, 5), [-16, -2, .9], [16.5, -3, .95], [-17, 4, .8], [17.5, 3.5, .8]]); M.foglie(g, 260, 46, 26, .03, 11.6);  M.fungo(g, 13.8, 5.6, .8); M.sasso(g, -13.6, 5.4, .8); },
     cam: [[0, 18.6, 14.5], [0, 0, -.4], 40],
-    disegna(G, dt) { const b = G.palla, z = y => (y - 395) / 50, x = v => (v - 640) / 50, O = [...G.om.values()]; for (const o of O) { const X = x(o.x), Z = z(o.y); if (o.tieni) o.guarda = verso(o.a); else if (o.guarda === undefined) o.guarda = verso(o.a); const s = o.r / 27 * .82; M.freccia(X, 0, Z, o.a, SQ[o.s], o.tieni, o.r / 27); M.anello(X, 0, Z, o.r / 50 * 1.35, SQ[o.s], o.aria); M.scoiattolo(o.p, { x: X, z: Z, s, ang: o.guarda, t: G.t + o.p.colore, corre: o.tieni, um: o.urto > .1 ? 'ko' : G.ferma > 0 && G.ultimo === o.s ? 'felice' : G.ferma>0?'ko':'', colore: SQ[o.s] }); }
-       festa(G); M.pallone(x(b.x), b.r / 50, z(b.y), b.r / 50 * 1.05, b.vx / 50, b.vy / 50, G.ferma>0 ? 0 : dt); for (const n of G.nubi) M.nube(x(n.x), .4, z(n.y + 20), n.r / 50, n.v); const ball=M.punto(x(b.x),b.r/50,z(b.y));bordo(M.c,...ball,32,'#fff5b9',3);nomiLiberi(O.map(o=>({o,x:x(o.x),z:z(o.y),size:o.r/27,col:SQ[o.s]})),ball); P.punteggio(G.gol, G.oro ? 'GOL D’ORO' : null, G.dur, SQ); if (G.ferma > 0) P.grido('GOOOL!', SQ[G.ultimo], 1.8 - G.ferma); },
+    disegna(G, dt) { const b = G.palla, U = 50 * G.K, z = y => (y - 395) / U, x = v => (v - 640) / U, O = [...G.om.values()]; for (const o of O) { const X = x(o.x), Z = z(o.y); if (o.tieni) o.guarda = verso(o.a); else if (o.guarda === undefined) o.guarda = verso(o.a); const s = o.r / 27 * .82 / G.K; if (o.tieni) M.freccia(X, 0, Z, o.a, SQ[o.s], true, o.r / 27 / G.K); M.anello(X, 0, Z, o.r / U * 1.35, SQ[o.s], o.aria); M.scoiattolo(o.p, { x: X, z: Z, s, ang: o.guarda, t: G.t + o.p.colore, corre: o.tieni, um: o.urto > .1 ? 'ko' : G.ferma > 0 && G.ultimo === o.s ? 'felice' : G.ferma>0?'ko':'', colore: SQ[o.s] }); }
+       festa(G); M.pallone(x(b.x), b.r / U, z(b.y), b.r / U * 1.05, b.vx / U, b.vy / U, G.ferma>0 ? 0 : dt); for (const n of G.nubi) M.nube(x(n.x), .4, z(n.y + 20), n.r / U, n.v); const ball=M.punto(x(b.x),b.r/U,z(b.y));bordo(M.c,...ball,32/G.K,'#fff5b9',3);nomiLiberi(O.map(o=>({o,x:x(o.x),z:z(o.y),size:o.r/27/G.K,col:SQ[o.s]})),ball); P.punteggio(G.gol, G.oro ? 'GOL D’ORO' : null, G.dur, SQ); if (G.ferma > 0) P.grido('GOOOL!', SQ[G.ultimo], 1.8 - G.ferma); },
   },
   tronco: {
     scena(g) { base(g, { y: -11, cz: -40, ny: 6 }); const c = M.ceppo(1, 11, 64); c.position.y = -5.5; c.userData.vivo = 1; g.userData.c = c; g.add(c); const R = M.seme(3), a = []; for (let i = 0; i < 46; i++) { const w = i / 46 * TAU, q = 15 + R() * 13; if (Math.sin(w) < .55) a.push([Math.cos(w) * q * 1.2, Math.sin(w) * q - 3, 1.5 + R() * .9, -11]); } M.foresta(g, a, 9); M.foglie(g, 200, 50, 36, -10.9); },
@@ -149,36 +149,35 @@ const GIOCO = {
   },
 };
 GIOCO.volley={
- cam:[[0,13,17],[0,.8,0],41],
+ cam:[[0,12.3,15.4],[0,.35,.35],41],
  scena(g){
    base(g);M.foresta(g,M.siepe(-10,-23,23,3,1.26));tribune(g);
    legno(g,0,0,0,20,.08,10,'#edb974');
    for(const z of [-5,5]){
-     legno(g,0,.07,z,20,.05,.1,'#fff4d9');legno(g,0,1.14,z,.18,2.28,.18,'#763c1e');
+     legno(g,0,.07,z,20,.05,.1,'#fff4d9');legno(g,0,1.2,z,.42,2.4,.42,'#763c1e');
    }
    for(const x of [-10,10])legno(g,x,.07,0,.1,.05,10,'#fff4d9');
    for(let z=-5;z<=5;z+=.5)legno(g,0,1.32,z,.033,1.55,.033,'#38241c');
-   for(let i=0;i<=4;i++)legno(g,0,.55+i*.39,0,.054,.042,10,'#fff4d9');
+   for(let i=0;i<4;i++)legno(g,0,.55+i*.39,0,.054,.042,10,'#fff4d9');
+   legno(g,0,2.12,0,.34,.2,10.2,'#fff8e6');legno(g,0,.02,0,.16,.14,10,'#fff4d9'); // fascia larga: la rete si vede anche dall'alto
  },
  disegna(G,dt){
-   const X=x=>(x-640)/50,Z=y=>(y-390)/50;
-   const f=Math.min(1,G.f/G.volo),[a,b]=G.origine,[x,z]=G.bersaglio;
-   const xx=X(a+(x-a)*f),zz=Z(b+(z-b)*f);
-   const y=G.ferma>0?.6:1.55+3.45*Math.sin(f*Math.PI);
-   M.pallone(xx,y,zz,.73,3,1,dt);M.anello(xx,.05,zz,.47,'#704221',1);
-   for(const o of G.om.values()){
-     const u=X(o.x),v=Z(o.y),dest=o===G.dest&&!G.ferma;
-     const jump=Math.sin((o.jump||0)*Math.PI/.72);
-     M.anello(u,.06,v,dest?1.18:.78,dest?'#ffed51':SQ[o.s],1);
-     M.scoiattolo(o.p,{x:u,z:v,y:.08+jump*1.52,ang:o.s?-.96:.96,t:G.t+o.p.colore,s:o.gigante?1.2:1,um:jump>.1||G.ferma>0&&G.ultimo===o.s?'felice':'',colore:SQ[o.s]});
-
+   const k=1/G.K,u=v=>v*k,V=G.palle.filter(b=>b.viva);
+   for(const b of G.palle)if(b.viva||b.attesa>.9&&b.scambi!==undefined){
+     M.pallone(u(b.x),u(b.y),u(b.z),.6*k,b.viva?b.vx*k:0,b.viva?b.vz*k:0,b.viva?dt:0);
+     if(b.viva){const q=Math.max(0,Math.min(1,b.arrivo/1.8));M.anello(u(b.tx),.06,u(b.tz),(.75+q*1.3)*k,'#ffed51',1);M.anello(u(b.tx),.06,u(b.tz),.7*k,b.tx<0?SQ[0]:SQ[1],1);M.anello(u(b.x),.05,u(b.z),.4*k,'#704221',1)}
    }
-   const ball=M.punto(xx,y,zz);bordo(M.c,...ball,36,'#fff5b9',3);
-   nomiLiberi([...G.om.values()].map(o=>({o,x:X(o.x),z:Z(o.y),size:o.gigante?1.2:1,col:SQ[o.s]})),ball);
+   for(const o of G.om.values()){
+     const x=u(o.x),z=u(o.z),y=Math.sin(o.salto*Math.PI/.5)*.8*k;if(o.tieni)o.guarda=verso(o.a);else o.guarda=o.s?-.96:.96;
+     M.anello(x,.06,z,.78*k,SQ[o.s],1);
+     M.scoiattolo(o.p,{x,z,y:.08+y,ang:o.guarda,t:G.t+o.p.colore,s:.95*k,corre:o.tieni&&!o.salto,um:o.salto||G.t-(G.festa??-9)<1.2&&G.ultimo===o.s?'felice':G.t-(G.festa??-9)<1.2?'ko':'',colore:SQ[o.s]});
+   }
+   for(const n of G.nubi)M.nube(u(n.x),u(n.y),u(n.z),n.r*k,n.v);
+   const palle=V.map(b=>M.punto(u(b.x),u(b.y),u(b.z)));for(const q of palle)bordo(M.c,...q,30*k,'#fff5b9',3);
+   nomiLiberi([...G.om.values()].map(o=>({o,x:u(o.x),z:u(o.z),size:.95*k,col:SQ[o.s]})),palle[0]||[-99,-99]);
+   for(const q of G.pezzi){const v=(G.t-q.t)/.9,[a,b]=M.punto(u(q.x),u(q.y),u(q.z));M.c.globalAlpha=1-v*v;P.testo(q.testo,a,b-v*50,34,'#ffe14d');M.c.globalAlpha=1}
    P.punteggio(G.gol,null,G.dur,SQ);
-   if(G.ferma>0)P.grido('PUNTO!',SQ[G.ultimo],1.35-G.ferma);
-   else P.etichetta(640,660,G.dest.p.nome+(G.volo-G.f<.63?' · SALTA!':' · preparati'),SQ[G.lato],26);
-   
+   if(G.t-(G.festa??-9)<1.2)P.etichetta(640,128,G.ultimo?'Punto ai Blu!':'Punto ai Rossi!',SQ[G.ultimo],28);
  }
 };
 const coloriPiste={pesca:['#3789ae','#42adc2'],slalom:['#3284b7','#5bbbd7'],miniera:['#7c6373','#966f69'],forno:['#c98050','#e4a462'],razzo:['#6d8bc5','#92bad9'],memoria:['#383e6d','#4e5984'],ritmo:['#774886','#946499'],sprint:['#b76040','#cb7350']};
@@ -302,7 +301,7 @@ const pista={
    }
  }
 };
-for(const id of ['ostacoli','raccolta','razzo','sprint','mira','ritmo','memoria','equilibrio','forno','lampi'])GIOCO[id]=pista;
+for(const id of ['ostacoli','raccolta','razzo','sprint','mira','ritmo','memoria','equilibrio','lampi'])GIOCO[id]=pista;
 
 // ---- Sette giochi nuovi
 const LATO = [[0, 5.6, 22], [0, 4.75, 0], 40];
@@ -311,11 +310,14 @@ const fila3 = i => (i % 5 - 2) * .3;
 function tabella(G, val) { // punti in basso, uguali per tutti i giochi nuovi
   const c = M.c, O = [...G.om.values()].sort((a, b) => a.p.colore - b.p.colore), n = O.length, w = Math.min(190, 1240 / n); O.forEach((o, i) => { const x = 640 + (i - (n - 1) / 2) * w, v = val(o); box(c, x, 688, w - 8, 48, 15, o.vivo === false ? '#4a4f55ee' : '#102e38ee'); box(c, x, 667, (w - 8) * .7, 5, 2, C(o.p)); scrivi(c, o.p.nome, x - 18, 692, n > 7 ? 16 : 20, '#fff8da', w - 62); scrivi(c, v, x + w / 2 - 30, 692, 22, '#ffe178', 44); }); }
 const voci = (G, X = q => q.x) => { for (const q of G.pezzi) { const v = (G.t - q.t) / .9, [a, b] = M.punto(X(q), q.y, 0); M.c.globalAlpha = 1 - v * v; P.testo(q.testo, a, b - v * 50, 40, q.testo[0] === '−' || q.testo[0] === '-' ? '#ff8f77' : '#ffe14d'); M.c.globalAlpha = 1; } };
-GIOCO.ruba = { cam: LATO, scena: scenaLato(), disegna(G) {
-  for (const [x, y, w] of G.rami) M.ramo(x, y, w); for (const [x, y, h] of G.pali) { M.corda(x, y - .3, 0, x, y + h, 0, .26, '#b5672f'); M.corda(x, y + h - .35, .05, x + Math.sign(x) * .5, y + h + .25, .05, .1, '#8a4a22'); M.anello(x, y, 0, .6, '#ffc62e', 1); } const O = [...G.om.values()];
-  for (const o of O) { const z = fila3(o.i), d = o.oro >= 0; M.scoiattolo(o.p, { x: o.x, y: o.y, z, s: .92, ang: o.dir * 1.25, t: G.t + o.i, corre: o.terra && !o.fermo, um: o.fermo ? 'ko' : d ? 'felice' : '' }); if (d) M.nube(o.x, o.y - 9, z, .01, .9); }
-  for (const r of G.ori) { const y = r.chi ? r.y + 2.35 : r.y + .9 + Math.sin(G.t * 4) * .12, [a, b] = M.punto(r.x, y, .4), k = 48 + Math.sin(G.t * 7) * 6; M.c.save(); M.c.globalAlpha = .38; P.disco(a, b, k, k, '#fff3a0'); M.c.restore(); M.ghianda(r.x, y, .4, .72, G.t * 3, true); }
-  for (const o of O) M.nome(o.p, o.x, o.y, fila3(o.i), 14, 15); P.orologio(G.dur); const k = G.ori.map(r => r.chi).filter(Boolean); P.cartello(k.length ? k.map(o => o.p.nome).join(' e ') + (k.length > 1 ? ' scappano!' : ' scappa!') : 'Prendi la ghianda d’oro!'); tabella(G, o => Math.round(o.pts)); } };
+GIOCO.ruba = { cam: LATO, scena: scenaLato(g => { // due grossi tronchi segnano la fine del campo
+  const s = legno(g, 0, .02, 0, 27.6, .03, 4.4, '#dcb679'); s.castShadow = false;
+  for (const d of [-1, 1]) { const X = d * 13.45; g.add(mesh(new T.CylinderGeometry(.5, .62, 13, 18), mat('#7d4b2c'), X, 6.4, 0)); for (let y = 1.2; y < 12; y += 2.1) { const a = mesh(new T.CylinderGeometry(.6, .62, .42, 18), mat(y % 4.2 < 2.1 ? '#e8433a' : '#fff1cf'), X, y, 0); g.add(a); } } }), disegna(G) {
+  const k = 1 / G.K, O = [...G.om.values()], u = v => v * k; for (const [x, y, w] of G.rami) M.ramo(u(x), u(y), u(w));
+  for (const [x, y, h] of G.pali) { const X = u(x), Y = u(y), H = u(y + h), d = Math.sign(x) || 1; M.corda(X, Y - (y ? .3 : 0), 0, X, H, 0, .26 * k, '#b5672f'); M.corda(X, H - .35 * k, .05, X + d * .5 * k, H + .25 * k, .05, .1 * k, '#8a4a22'); M.anello(X, Y, 0, .6 * k, '#ffc62e', 1); }
+  for (const o of O) { const z = fila3(o.i), d = o.oro >= 0; M.scoiattolo(o.p, { x: u(o.x), y: u(o.y), z, s: .92 * k, ang: o.dir * 1.25, t: G.t + o.i, corre: o.terra && !o.fermo, um: o.fermo ? 'ko' : d ? 'felice' : '' }); }
+  for (const r of G.ori) { const x = u(r.x), y = u(r.chi ? r.y + 2.35 : r.y + .9 + Math.sin(G.t * 4) * .12), [a, b] = M.punto(x, y, .4), l = (48 + Math.sin(G.t * 7) * 6) * k; M.c.save(); M.c.globalAlpha = .38; P.disco(a, b, l, l, '#fff3a0'); M.c.restore(); M.ghianda(x, y, .4, .72 * k, G.t * 3, true); }
+  for (const o of O) M.nome(o.p, u(o.x), u(o.y), fila3(o.i), 14, O.length > 7 ? 14 : 15); P.orologio(G.dur); const c = G.ori.map(r => r.chi).filter(Boolean).map(o => o.p.nome), n = G.ori.length; P.cartello(c.length > 2 ? 'Rubate le ghiande d’oro!' : c.length ? c.join(' e ') + (c.length > 1 ? ' scappano!' : ' scappa!') : n > 1 ? `Prendi una delle ${n} ghiande d’oro!` : 'Prendi la ghianda d’oro!'); tabella(G, o => Math.round(o.pts)); } };
 function voli(G) { const O = [...G.om.values()]; for (const x of G.tamburi) M.tamburo(x, 0);
   for (const o of O) { const vola = o.st === 'vola', z = fila3(o.i), d = Math.cos(o.a) < 0 ? -1 : 1; M.scoiattolo(o.p, { x: o.x, y: o.y, z, s: .92, ang: vola ? (o.vx < 0 ? -1.2 : 1.2) : d * .6, rx: vola ? .5 : 0, t: G.t + o.i, gonfio: o.st === 'carica' ? o.forza * .8 : 0, um: o.male ? 'ko' : o.st === 'carica' ? 'sforzo' : vola ? 'felice' : '' }); if (o.noce) M.chicco(o.x, o.y + 2.05, z, .75, G.t * 3, true); }
   for (const o of O) { if (o.st !== 'vola' && !o.male) M.frecciaPiatta(o.x, o.y + .8, o.a, C(o.p), o.st === 'carica' ? o.forza : 0); if (o.doppio) { const q = M.punto(o.x, o.y + 2.6, 0); bordo(M.c, q[0], q[1], 25, '#ffe14d', 6, o.doppio / 3); P.testo('×2', q[0], q[1], 26, '#ffe14d'); } if (o.st === 'carica') { const v = 6.5 + 11.5 * o.forza; for (let i = 1; i < 13; i++) { const t = i * .1, y = o.y + Math.sin(o.a) * v * t - 7.5 * t * t; if (y < 0) break; const q = M.punto(o.x + Math.cos(o.a) * v * t, y + .7, 0); P.disco(q[0], q[1], 7 - i * .3, 7 - i * .3, '#3a2118'); P.disco(q[0], q[1], 5 - i * .25, 5 - i * .25, '#fff'); } } M.nome(o.p, o.x, o.y, fila3(o.i), 14, 15); }
@@ -359,6 +361,26 @@ GIOCO.pesca = { cam: [[0, 3.5, 21.6], [0, 3.05, 0], 40], scena(g) { base(g, { y:
     const lato = (o.i + G.turn) % 2 ? 1 : -1; let d = f < .5 ? 1.7 - f * 1.6 : finta ? .62 + Math.abs(Math.sin(f * 21)) * .3 : f < G.signal ? .95 : via ? .5 : .5 + (f - fin) * 2.2; if (o.used && !preso) d = .8 + (f - 1) * .8; if (!o.down && !preso && !o.used) d = 1.25; if (preso) { const q = M.pesce(px, ly - .55, 1.05, .95 * k, G.t * 2, 1, CP[(o.i + G.turn) % 5]); q.rotation.z = Math.PI / 2; } else if (d < gap * .62) M.pesce(hx + lato * d * k, -2 + Math.sin(G.t * 2 + o.i) * .1, 1.05, .95 * k, G.t * (morde ? 3 : 1), -lato, CP[(o.i + G.turn) % 5]);
     const [a, b] = M.punto(px, 5.75, 1); if (morde) { P.disco(a, b, 27, 27, '#1c5a34'); P.disco(a, b, 23, 23, '#7dff9b'); P.testo('!', a, b + 1, 34, '#fff'); } else if (finta && o.down && !o.used) { P.disco(a, b, 19, 19, '#7a4a10'); P.disco(a, b, 16, 16, '#ffc94d'); scrivi(M.c, '?', a, b + 2, 25, '#3a2118', 30); } else if (preso) P.testo('+3', a, b, 38, '#ffe14d'); }
   for (const o of O) M.nome(o.p, (o.i - (n - 1) / 2) * gap, 2.6, 1.2, 0, n > 7 ? 15 : 18); P.orologio(G.dur); P.cartello(via ? 'LASCIA!' : finta ? 'È una finta…' : 'Tieni giù la lenza', via ? '#2ea55a' : finta ? '#ffc62e' : '#fff4d9'); tabella(G, o => o.pts); } };
+// Biscotti: ognuno dietro al suo fornello, con il biscotto grande davanti e la barra di cottura sotto.
+GIOCO.forno = { cam: [[0, 4.9, 17.6], [0, 2.35, 0], 38], scena(g) { base(g); M.foresta(g, [...M.siepe(-9, -26, 26, 2.7, 1.2, 131), ...M.siepe(-16, -32, 32, 3.3, 1.6, 133)]); M.foglie(g, 160, 40, 12);
+  legno(g, 0, .75, .9, 27, 1.5, 2.6, '#9a6038'); legno(g, 0, 1.56, .9, 27.4, .16, 2.9, '#e2b272'); for (let i = 0; i < 28; i++) legno(g, -13.5 + i, .75, 2.21, .05, 1.4, .04, '#6f4124');
+  const u = g.userData; u.post = Array.from({ length: 10 }, () => { const q = new T.Group(), b = new T.Group(), m = new T.MeshStandardMaterial({ roughness: .85 }), chip = mat('#4a2412'); q.userData.vivo = 1;
+    const teglia = mesh(new T.CylinderGeometry(1.12, 1, .14, 32), mat('#4b555c'), 0, 1.72, 1); const fuoco = mesh(new T.CylinderGeometry(1.05, 1.05, .05, 32), new T.MeshBasicMaterial({ color: '#ff7a1f' }), 0, 1.66, 1); teglia.scale.setScalar(1);
+    b.add(mesh(new T.CylinderGeometry(.92, .98, .3, 36), m, 0, 0, 0)); const top = new T.Mesh(new T.SphereGeometry(.93, 28, 12, 0, TAU, 0, Math.PI / 2), m); top.scale.y = .2; top.position.y = .14; b.add(top); [[0, -.1], [.45, .25], [-.42, .3], [.38, -.42], [-.45, -.32], [.02, .58], [0, -.62]].forEach(([x, z], k) => b.add(palla(chip, x, .3 - Math.hypot(x, z) * .1, z, .13, .09, .13)));
+    q.add(teglia, fuoco, b); q.traverse(o => { o.userData.vivo = 1; }); g.add(q); return { q, b, m, fuoco }; }); }, disegna(G) {
+  const O = [...G.om.values()], n = O.length, gap = Math.min(5, 21 / n), s = Math.min(1.5, gap / 2.05), k = Math.min(1.25, gap / 2.35), u = M.gruppo.userData, X = o => (o.i - (n - 1) / 2) * gap, c = M.c, cot = (u.col = u.col || [['#f6dfae', 0], ['#f0c67c', .4], ['#d9913f', .7], ['#a3581f', .88], ['#2b1a14', 1]].map(([h, v]) => [new T.Color(h), v]));
+  u.post.forEach((w, i) => { w.q.visible = i < n; });
+  for (const o of O) { const w = u.post[o.i], x = X(o), serve = o.lock > 0, v = serve ? o.cotto || 0 : o.val, bene = serve && o.delta > 0, dur = v >= 1 ? .9 : .45, a = serve ? 1 - o.lock / dur : 0;
+    let j = 1; while (j < 4 && v > cot[j][1]) j++; const q = (v - cot[j - 1][1]) / (cot[j][1] - cot[j - 1][1]); w.m.color.copy(cot[j - 1][0]).lerp(cot[j][0], Math.max(0, Math.min(1, q)));
+    w.q.position.x = x; w.q.scale.set(k, 1, k); w.b.scale.set(1, k, 1); w.fuoco.visible = o.down && !serve; w.b.position.set(0, 1.95 + (serve ? Math.sin(Math.min(1, a) * Math.PI) * (bene ? 1.1 : .35) : o.down ? Math.sin(G.t * 38) * .012 : 0), 1.02); w.b.rotation.set(serve && bene ? .55 + a * TAU : .55, 0, 0);
+    M.scoiattolo(o.p, { x, y: .35, z: -1.35, s: s * 1.05, ang: 0, t: G.t + o.i, um: serve ? bene ? 'felice' : 'ko' : o.down ? 'sforzo' : '' });
+    if (v > .3 && !serve) for (let e = 0; e < 2; e++) { const y = (G.t * .9 + e * .5 + o.i * .17) % 1; c.globalAlpha = (1 - y) * .55 * v; const [px, py] = M.punto(x + Math.sin(y * 7 + e) * .22, 2.4 + y * 1.3, 1.2); P.disco(px, py, 7 + y * 9, 7 + y * 9, v > .9 ? '#4b4040' : '#fffaf0'); c.globalAlpha = 1; }
+    if (serve) { const [a0, b0] = M.punto(x, 3.5 + a * .7, 1.2); P.testo(bene ? '+3' : v >= 1 ? 'Bruciato!' : 'Mancato', a0, b0, bene ? 40 : Math.min(26, gap * 9), bene ? '#ffe14d' : '#ff8f77'); }
+    // barra di cottura, dal crudo al bruciato
+    const [cx, cy] = M.punto(x, .75, 2.3), W0 = Math.min(230, (M.punto(gap, 0, 2.3)[0] - 640) * .86), h = 30, sx = cx - W0 / 2, zona = o.verde || .17, da = Math.max(0, o.target - zona), al = Math.min(1, o.target + zona), nel = Math.abs(o.val - o.target) < zona && o.down;
+    box(c, cx, cy, W0 + 12, h + 12, 15, nel ? '#fff4d9' : '#2a1712'); box(c, cx, cy, W0, h, 10, '#7c5a45'); c.fillStyle = '#c9452e'; c.beginPath(); c.roundRect(sx + W0 * .97, cy - h / 2, W0 * .03, h, [0, 10, 10, 0]); c.fill(); c.fillStyle = nel ? '#7dff9b' : '#3fc566'; c.fillRect(sx + W0 * da, cy - h / 2, W0 * (al - da), h); const mx = sx + W0 * Math.min(1, serve ? v : o.val); box(c, mx, cy, 9, h + 16, 4, '#2a1712'); box(c, mx, cy, 5, h + 12, 2, '#ffffff');
+    P.etichetta(cx, cy + 42, o.p.nome, C(o.p), n > 7 ? 15 : 18); }
+  P.orologio(G.dur); P.cartello('Lascia quando è nel verde'); tabella(G, o => o.pts); } };
 // Slalom: scoiattoli in cima, la corrente sale verso di loro.
 GIOCO.slalom = { cam: [[0, 16.6, 8.4], [0, 0, -.8], 44], scena(g) { base(g, { y: -.5, cz: -44 }); M.foresta(g, [...M.siepe(-12, -28, 28, 2.8, 1.2, 101), [-15.4, -4, 1], [15.6, -4.4, 1.1], [-15.8, 2, .9], [15.8, 2.4, .9]]); const t = M.tela(256, 256, x => { x.fillStyle = '#3aa3cf'; x.fillRect(0, 0, 256, 256); x.strokeStyle = 'rgba(255,255,255,.42)'; x.lineWidth = 5; x.lineCap = 'round'; const R = M.seme(23); for (let i = 0; i < 15; i++) { const a = R() * 220, b = R() * 250; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 12, b - 9, a + 24, b); x.quadraticCurveTo(a + 36, b + 9, a + 48, b); x.stroke(); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 5); const w = new T.Mesh(new T.PlaneGeometry(1, 30), new T.MeshStandardMaterial({ map: t, roughness: .35 })); w.rotation.x = -Math.PI / 2; w.position.y = -.12; w.receiveShadow = true; w.userData.vivo = 1; g.add(w); const r1 = [-1, 1].map(() => { const o = legno(g, 0, -.2, 0, 1.1, .5, 30, '#d9b873'); o.userData.vivo = 1; return o; }); g.userData = { t, w, r1 }; }, disegna(G) {
   const O = [...G.om.values()], n = O.length, gap = Math.min(5.2, 23.4 / n), u = M.gruppo.userData, X = o => (o.i - (n - 1) / 2) * gap, Z0 = -4.1, s = Math.min(1.25, gap / 2.7); u.w.scale.x = n * gap; u.t.repeat.x = n * gap / 6; u.t.offset.y = -G.S / 6 % 1; u.r1.forEach((o, i) => { o.position.x = (i ? 1 : -1) * (n * gap / 2 + .5); });
