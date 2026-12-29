@@ -125,7 +125,7 @@ function bots(dt){
      case 'razzo':case 'equilibrio':hold=o.val+o.v*.28<o.target+(rand-.5)*.49;break;
      case 'sprint':tap=o.val<.75&&rand<.45;break;
      case 'mira':tap=Math.abs(o.val-o.target)<.16&&rand<.65;break;
-     case 'pesca':hold=f<game.signal+o.i*.083;break;
+     case 'pesca':if(o.tp!==game.turn){o.tp=game.turn;o.rit=.14+Math.random()*.42;o.sbaglia=Math.random()<.12}hold=f<(o.sbaglia?.7:game.signal+o.rit);break;
      case 'forno':hold=o.val<o.target+(rand-.45)*.12;break;
      case 'lampi':tap=f>game.signal&&rand<.36;break;
    }

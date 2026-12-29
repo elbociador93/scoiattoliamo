@@ -234,7 +234,7 @@ const prove={
  sprint:['Scatto nel bosco','Corri senza surriscaldarti.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
  mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando il cursore passa sul bersaglio','Più sei vicino al centro, più punti fai','Lancia'],
  memoria:['Conta le lucciole','Conta solo i lampi della tua lucciola!','Guarda la lucciola sopra il tuo scoiattolo','Al segnale, un tocco per ogni lampo. Cinque turni','Ripeti'],
- pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde. Attento ai falsi segnali','Pesca'],
+ pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde: chi tira prima prende di più. Sulla finta perdi un punto','Pesca'],
  equilibrio:['Sul filo','Resta in equilibrio con il vento.','Tieni per inclinarti a destra','Lascia per inclinarti a sinistra. Resta al centro','Bilancia'],
  forno:['Biscotti di ghianda','Cuoci ogni biscotto al punto giusto.','Tieni premuto fino alla zona verde','Rilascia per servire. Ogni 10 punti il verde si stringe','Cuoci'],
  lampi:['Semaforo','Vince chi reagisce prima al verde.','Tocca appena diventa verde','Se anticipi perdi la prova in corso','Scatta']
@@ -270,7 +270,12 @@ class Piste extends Base{
  su(id){
    const o=this.om.get(id);if(!o||!o.down||this.finito)return;o.down=false;
    if(this.id==='pesca'&&!o.used&&this.t-o.last>.25){
-     o.used=true;o.tirata=this.t;this.premio(o,this.phase>=this.signal&&this.phase<this.signal+(this.variante?.41:.63)?3:0)
+     o.used=true;o.tirata=this.t;
+     // il primo che tira prende 5, il secondo 4, gli altri 3; il pesce d'oro vale doppio; chi tira prima perde 1
+     if(this.turnoPesca!==this.turn){this.turnoPesca=this.turn;this.presi=0}
+     const f=this.phase,bene=f>=this.signal&&f<this.signal+(this.variante?.41:.63);
+     if(bene){o.arrivo=++this.presi;this.premio(o,([5,4][o.arrivo-1]||3)*(this.pesceOro?2:1))}else{o.arrivo=0;this.premio(o,f<this.signal&&f>.4?-1:0)}
+
    }
    if(this.id==='forno'&&o.val>0){o.cotto=o.val;const bene=Math.abs(o.val-o.target)<o.verde;this.premio(o,bene?3:0);o.val=0;o.lock=.45;o.verde=verdeForno(o.pts);o.target=.44+(.95-o.verde-.44)*this.rand(++o.tries)}
  }
@@ -287,7 +292,7 @@ class Piste extends Base{
      this.tipo=c[this.turn];
    }
    const f=this.phase,r=this.rand(this.turn);
-   this.ape=this.tipo==='ape';this.numero=2+Math.floor(r*(fast?5:4));this.signal=1.15+1.6*r;
+   this.ape=this.tipo==='ape';this.numero=2+Math.floor(r*(fast?5:4));this.signal=1.15+1.6*r;this.pesceOro=id==='pesca'&&this.turn>0&&this.rand(this.turn+60)>.74;
    this.side=r>.5?1:-1;
    for(const o of this.om.values()){
      if(o.turn!==this.turn){
@@ -654,23 +659,23 @@ class Miniera extends Base {
 }
 
 // Bersaglio gigante a destra: ci si lancia, ci si aggrappa ai pioli, si sfruttano soffi e tamburo. Conta quanto si finisce vicino al centro.
-const RAGGI = [[.95, 5], [2.15, 3], [3.55, 1]];
+const RAGGI = [[1.15, 5], [2.6, 3], [4.2, 1]];
 class Centra extends Fionda {
   constructor(g) {
-    super(g, [[-12.6, -5.1, 0], [2, 7.2, 0]], [-6.1, -8.7, -11.3, -7.4, -10, -12.1].map(x => [x, 0])); this.tamburi = [{ x: 3.1, y: 0, verso: 1, spinta: 3.9 }];
+    super(g, [[-12.6, -5.1, 0], [2, 7.2, 0]], [-6.1, -8.7, -11.3, -7.4, -10, -12.1].map(x => [x, 0])); this.tamburi = [{ x: 3.1, y: 0, verso: 1, spinta: 4.5 }];
     this.pioli = []; for (let gr = 0; gr < this.gruppi; gr++) [[-9.4, 6.5], [-4.6, 4.7], [-1.8, 7], [.5, 3.9], [2.2, 7.9]].forEach(([x, y], i) => this.pioli.push({ i, gr, x0: x, y0: y, x, y, chi: null }));
-    this.soffi = [{ x: -6.6, y: 10.6, dx: .5, dy: -.866, l: 5.2, f: 0 }, { x: 6.6, y: .4, dx: -.36, dy: .933, l: 4.6, f: 2.4 }]; this.mira = { x: 9.7, y: 5.1 };
+    this.soffi = [{ x: -6.6, y: 10.6, dx: .5, dy: -.866, l: 5.2, f: 0 }, { x: 6.6, y: .4, dx: -.36, dy: .933, l: 4.6, f: 2.4 }]; this.mira = { x: 10.6, y: 5.2 };
   }
   soffia(q) { return (this.t + q.f) % 4.8 < 3; }
   aggiorna(dt) {
-    const k = this.variante ? 1.5 : 1; this.mira.y = 5.1 + Math.sin(this.t * .7 * k) * .9 * Math.min(1, this.t / 8);
+    const k = this.variante ? 1.5 : 1; this.mira.y = 5.2 + Math.sin(this.t * .7 * k) * .9 * Math.min(1, this.t / 8);
     for (const q of this.pioli) { q.x = q.x0 + Math.sin(this.t * .8 * k + q.i * 2) * .35; q.y = q.y0 + Math.sin(this.t * .6 * k + q.i * 1.7) * .4; const o = q.chi; if (!o) continue; if (o.piolo !== q || o.st === 'vola') { q.chi = null; o.lascia = this.t; continue; } o.x = q.x; o.y = q.y - 1.35; if ((o.appeso -= dt) <= 0) { q.chi = null; o.st = 'vola'; o.vx = 0; o.vy = -1; o.gas = 1; o.lascia = this.t; } }
     for (const o of this.om.values()) if (o.st === 'preso') { o.y = this.mira.y + o.dy - .75; if ((o.resta -= dt) <= 0) { o.piolo = null; this.ritorna(o); } }
   }
   volo(o) {
     for (const q of this.soffi) if (this.soffia(q)) { const a = o.x - q.x, b = o.y + .7 - q.y, l = a * q.dx + b * q.dy; if (l > 0 && l < q.l && Math.abs(a * q.dy - b * q.dx) < .95) { o.vx += q.dx * .85; o.vy += q.dy * (q.dy > 0 ? .95 : .5); const v = Math.hypot(o.vx, o.vy); if (v > 15) { o.vx *= 15 / v; o.vy *= 15 / v; } } }
     // il bersaglio: ci si attacca nel punto della traiettoria più vicino al centro
-    const m = this.mira, dx = o.x - m.x, dy = o.y + .75 - m.y, d = Math.hypot(dx, dy);
+    const m = this.mira, dx = (o.x - m.x) * 1.15, dy = o.y + .75 - m.y, d = Math.hypot(dx, dy);
     if (d < RAGGI[2][0] && dx * o.vx + dy * o.vy >= 0) { const n = RAGGI.find(q => d < q[0])[1]; this.premio(o, n * (o.doppio ? 2 : 1)); if (n === 5) this.ev('gol'); o.st = 'preso'; o.resta = .95; o.dy = dy; o.doppio = 0; o.valore = n; o.vx = o.vy = 0; o.piolo = null; o.torna = 0; return; }
     for (const q of this.pioli) if (q.gr === o.gr && !q.chi && !(o.piolo === q && this.t - o.lascia < .7) && Math.hypot(q.x - o.x, q.y - o.y - 1.1) < .95) { q.chi = o; o.piolo = q; o.appeso = 6; o.st = 'mira'; o.vx = o.vy = 0; o.gas = 0; o.a = q.x < m.x ? 1 : 2; o.va = 1; this.ev('noce'); return; }
   }
