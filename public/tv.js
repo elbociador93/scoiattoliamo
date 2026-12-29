@@ -82,7 +82,7 @@ function intro(id) {
       vai(campo(id, gioco, g, sq));
     },
     entra() { SUONI.fx('via'); const round = partita.modo === 'scelta' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
-      sopra(`<div class="scheda intro"><span style="font-size:24px">${round} · ${cfg.livello?'Sprint':'Classica'}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p><div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
+      sopra(`<div class="scheda intro"><span style="font-size:24px">${round} · ${cfg.livello?'Sprint':'Classica'}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p>${gioco.campi ? `<p style="font-size:24px;margin:10px 0 0"><b>${gioco.coppia ? 'Siete in tanti: due partite insieme, schermo diviso' : 'Siete in tanti: due turni, ' + gioco.campi.map(q => q.om.size).join(' + ')}. Classifica unica.</b></p>` : ''}<div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
     ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p) }),
     disegna() { V.sfondo(id); S.velo(.3); }, passo() { if (this.t > DUR) this.avanti(); } };
 }
@@ -92,7 +92,8 @@ function campo(id, gioco, g, sq) {
   return { piano: true, inGioco: true, zitta: !!D.ritmo,
     ui(p){
       if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
-      if(D.turni&&gioco.chi!==p.id)return {f:'attesa',titolo:!gioco.ora?'Classifica':gioco.ora.p.id===p.id?'Guarda la TV':'Tocca a '+gioco.ora.p.nome,testo:'Turno '+gioco.turno+' di '+(gioco.turni||2)+' · Guarda lo schermo'};
+      const q=gioco.coppia?gioco.di(p.id):gioco;
+      if(D.turni&&q&&q.chi!==p.id)return {f:'attesa',titolo:!q.ora?'Classifica':q.ora.p.id===p.id?'Guarda la TV':'Tocca a '+q.ora.p.nome,testo:'Turno '+q.turno+' di '+(q.turni||2)+' · Guarda lo schermo'};
       const sqName=sq?(sq[0].includes(p)?'Rossi':'Blu'):null;
       const info=conto>.6?{testo:String(Math.ceil(conto-.6)),sub:'Preparati · Guarda la TV',stato:'attesa',leva:!!D.leva}:G.comando(id,gioco,p.id);
       return {f:'btn',gioco:id,sq:sqName,...info};
@@ -105,7 +106,7 @@ function campo(id, gioco, g, sq) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }
       acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; gioco.passo(1 / 60); }
       if(D.turni){
-        if(gioco.fase==='pronti'&&!per(gioco.chi)?.on)gioco.f=8;
+        for(const q of gioco.campi||[gioco])if(q.fase==='pronti'&&!per(q.chi)?.on)q.f=8;
         if(chi!==gioco.chi){chi=gioco.chi;aggiorna()}
       }
       // Invia solo le variazioni di fase. Pressioni e rilasci passano subito.

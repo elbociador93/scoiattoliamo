@@ -16,7 +16,7 @@ Le stanze restano in memoria sul server. I giocatori automatici sono disponibili
 
 ## Regole
 
-Calcio e volley si giocano solo in numero pari, la miniera al massimo in 6. Negli altri casi scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna a quelle disponibili.
+Calcio e volley si giocano solo in numero pari; se siete dispari scompaiono dalla selezione e dal sorteggio. In tanti cambia il formato, con classifica unica: da 7 a 10 giocatori quasi tutti i giochi si fanno in due turni a tutto schermo (Ruba la ghianda già da 6); Bowling da 6 e Lancio da 7 diventano due partite insieme con lo schermo diviso; Cardioscoiattolo da 6 e Scoiattocanestro da 7 dividono lo schermo in due.
 
 Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Per ciascun lancio hai quattro puzzette al 100%, 75%, 50% e 25% della potenza. Usale in discesa per riprendere quota. Esaurite le spinte puoi ancora rimbalzare sui funghi, che non le ricaricano. Il volo finisce a terra. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 1 metro per ogni ghianda.
 
@@ -40,16 +40,16 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 14. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde: il primo prende 5, il secondo 4, gli altri 3. Pesce d'oro doppio, finta -1.
 15. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
 16. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
-17. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
+17. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6 per turno. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
 18. **Semaforo** — Tocca appena diventa verde. Se anticipi perdi la prova in corso.
 19. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
 20. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
-21. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Il campo cresce con i giocatori: una ghianda fino a 4, due da 5 a 9, tre in 10.
+21. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Una sola ghianda, massimo 5 per turno.
 22. **Rompi le pignatte** — Lanciati con la fionda sopra il ruscello, senza caderci. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia per 3 secondi.
-23. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano. Da 7 giocatori, qui e nelle pignatte, si gioca in due campi contemporaneamente con classifica unica.
+23. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano. Da 7 giocatori si gioca in due campi contemporaneamente con classifica unica.
 24. **Passa l'alveare** — Rotella per correre: passa da solo appena tocchi qualcuno. Tasto Puzzetta per uno scatto. Chi lo tiene quando escono le api è fuori.
 25. **Cardioscoiattolo** — Corsa in prospettiva, una corsia a testa (da 6 in su lo schermo si divide in due): ostacolo giallo un salto, rosso doppio salto, con le ghiande sopra. Chi resta fino alla fine prende 5 punti.
-26. **Centrascoiattolo** — Lanciati verso il bersaglio gigante: 5, 3 o 1 punto a seconda di quanto arrivi vicino al centro. Ci si aggrappa ai pioli, il tamburo raddoppia. Da 7 giocatori due campi.
+26. **Centrascoiattolo** — Lanciati verso il bersaglio gigante: 5, 3 o 1 punto a seconda di quanto arrivi vicino al centro. Ci si aggrappa ai pioli, il tamburo raddoppia.
 
 ## Sviluppo
 

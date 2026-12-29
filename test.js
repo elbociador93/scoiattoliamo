@@ -16,13 +16,13 @@ for (const id of Object.keys(T.GIOCHI)) { const g = gente(T.GIOCHI[id].pari ? 4 
 assert.equal(Object.keys(T.GIOCHI).length,26);
 for(let n=2;n<=10;n++){
  const g=gente(n);
- assert.equal(T.disponibili(n).length,26-(n>6)-2*(n%2));
+ assert.equal(T.disponibili(n).length,26-2*(n%2));
  for(const id of ['miniera','volley','calcio']){
-   const si=id==='miniera'?n<=6:n%2===0;assert.equal(T.disponibili(n).includes(id),si);
+   const si=id==='miniera'||n%2===0;assert.equal(T.disponibili(n).includes(id),si);
    if(!si)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
  }
- if(n>6&&n%2)assert.deepEqual(T.selezione(n,['miniera','volley']),T.disponibili(n));
- const L=T.crea('lancio',g);
+ if(n>6&&n%2)assert.deepEqual(T.selezione(n,['calcio','volley']),T.disponibili(n));
+ const L=T.crea('lancio',g,null,0,true);
  for(let i=0;i<30000&&!L.finito;i++){
    const pid=L.chi;
    if(pid&&L.fase==='pronti'){
@@ -41,15 +41,15 @@ for(let n=2;n<=10;n++){
   let prima = 0; for (let n = 2; n <= 10; n += 2) { const g = gente(n), sq = [g.filter((_, i) => i % 2), g.filter((_, i) => !(i % 2))], G = T.crea('calcio', g, sq); const w = G.x1 - G.x0; assert(w >= prima); prima = w; for (const o of G.om.values()) assert(o.x > G.x0 && o.x < G.x1 && o.y > G.y0 && o.y < G.y1); }
   const tiro = p => { const g = gente(2), G = T.crea('calcio', g, [[g[0]], [g[1]]]), o = G.om.get('g0'); Object.assign(G.om.get('g1'), { x: 640, y: G.y0 + 40 }); Object.assign(o, { x: 330, y: 540, aria: 1 }); Object.assign(G.palla, { x: 390, y: 540, vx: 0, vy: 0 }); G.leva('g0', 1, 0); if (p) G.giu('g0'); G.passo(DT); if (p) G.leva('g0', 0, 0); for (let i = 0; i < 40; i++) G.passo(DT); return G.palla.x - 390; };
   assert(tiro(true) > tiro(false) * 1.15, 'tiro ' + tiro(true) + ' corsa ' + tiro(false)); }
-// Ruba la ghianda: 1, 2 o 3 ghiande; campo e rami crescono; nessuno parte dentro un ramo verticale.
-{ let larg = 0, rami = 0; for (let n = 2; n <= 10; n++) { const G = T.crea('ruba', gente(n)); assert.equal(G.ori.length, n < 5 ? 1 : n < 10 ? 2 : 3); assert(G.X > larg || n < 4); assert(G.rami.length >= rami); larg = G.X; rami = G.rami.length;
+// Ruba la ghianda: fino a 5 una ghianda sola; campo e rami crescono; nessuno parte dentro un ramo verticale.
+{ let larg = 0, rami = 0; for (let n = 2; n <= 5; n++) { const G = T.crea('ruba', gente(n)); assert.equal(G.ori.length, 1); assert(G.X >= larg); assert(G.rami.length >= rami); larg = G.X; rami = G.rami.length;
   for (const [x, , w] of G.rami) assert(Math.abs(x) + w < G.X, 'ramo fuori campo'); for (const [x, y] of G.pali) { assert(Math.abs(x) < G.X); if (y) assert(G.rami.some(r => r[1] === y && Math.abs(r[0] - x) < r[2])); } for (const r of G.ori) assert(G.rami.some(q => q[1] === 7.6 && Math.abs(q[0] - r.x) < .01));
   for (const o of G.om.values()) assert(Math.abs(o.x) < G.X - .4 && G.pali.every(([x, y]) => y || Math.abs(o.x - x) > .5)); } }
 { // Biscotti: il verde parte largo, si stringe ogni 10 punti e resta possibile. Il bersaglio sta sempre prima del bruciato.
   const V = T.verdeForno; assert(V(0) > .16 && V(9) === V(0) && V(10) < V(9) && V(20) < V(10) && V(400) === .05);
   const G = T.crea('forno', gente(2)), o = G.om.get('g0'); G.passo(DT); let largo = o.verde; for (let i = 0; !G.finito && i < 4000; i++) { if (!o.down && !o.lock) G.giu('g0'); if (o.down && Math.abs(o.val - o.target) < o.verde * .6) G.su('g0'); G.passo(DT); assert(o.verde <= largo && o.target + o.verde < .96 && o.target - o.verde > .1); largo = o.verde; } assert(o.pts >= 40 && largo < .1, 'biscotti ' + o.pts); }
 for (const n of [2, 5, 10]) for (const m of [0, 1]) { // Lucciole: numeri diversi nel turno, totale e punti possibili uguali per tutti.
-  const G = T.crea('memoria', gente(n), null, m), O = [...G.om.values()], visti = new Map(O.map(o => [o, 0])), acc = new Map(); let turni = -1, diversi = 0;
+  const G = T.crea('memoria', gente(n), null, m, true), O = [...G.om.values()], visti = new Map(O.map(o => [o, 0])), acc = new Map(); let turni = -1, diversi = 0;
   while (!G.finito) { G.passo(DT); if (G.turno !== turni) { turni = G.turno; if (new Set(O.map(o => o.n)).size > 1) diversi++; } for (const o of O) { const a = G.acceso(o); if (a && !acc.get(o)) visti.set(o, visti.get(o) + 1); acc.set(o, a); if (G.fase === 'ripeti' && o.tocchi < o.n) G.giu(o.p.id); } }
   assert.equal(new Set(O.map(o => o.tot)).size, 1, 'stesso totale'); assert.equal(diversi, 5); for (const o of O) { assert.equal(o.pts, 25); assert.equal(visti.get(o), o.tot, 'ogni lampo si vede staccato'); } }
 for (const m of [0, 1]) for (let k = 0; k < 30; k++) { // Raccolto: accelera, e gli oggetti sono sempre mescolati.
@@ -77,17 +77,23 @@ for (const m of [0, 1]) { for (let k = 0; k < 6; k++) {
   Object.assign(o, { st: 'vola', x: -8, y: 5, vx: 0, vy: -3, gas: 1 }); for (let i = 0; i < 9; i++) { C.giu('g0'); C.su('g0'); for (let k = 0; k < 12; k++) C.passo(DT); } assert(o.st === 'vola' && o.gas === 1, 'puzzette infinite in volo');
   for (const q of [0, 1]) { const D = T.crea('canestro', gente(2)), a = D.om.get('g0'), t = D.tamburi[q]; Object.assign(a, { st: 'vola', x: t.x, y: 1.15, vx: 0, vy: -4 }); for (let i = 0; i < 150 && !a.pts; i++) D.passo(DT); assert(a.pts >= 2, 'il tamburo lancia nel canestro ' + q); }
   const P = T.crea('pignatte', gente(2)), p = P.om.get('g0'), b = P.bers[0]; Object.assign(p, { st: 'vola', x: 3.2, y: 1.15, vx: 0, vy: -4, gas: 0 }); P.passo(DT); assert(p.doppio > 2.9); p.pts = 0; for (const q of P.bers) q.viva = q === b; Object.assign(b, { tipo: 'pignatta', nata: -9 }); Object.assign(p, { st: 'vola', x: P.bx(b), y: b.y - .7, vx: 0, vy: 0 }); P.passo(DT); assert.equal(p.pts, 2); for (let i = 0; i < 185; i++) P.passo(DT); assert.equal(p.doppio, 0);
-  for (const id of ['canestro', 'pignatte']) for (let n = 2; n <= 10; n++) { const G = T.crea(id, gente(n)); assert.equal(G.gruppi, n > 6 ? 2 : 1); if (n > 6) { assert(Math.abs(G.quanti(0) - G.quanti(1)) <= 1); assert(G.quanti(0) <= 5); } for (const o of G.om.values()) assert(G.piani.some(([a, z, y]) => y === o.y && o.x > a && o.x < z), 'parte su un piano'); assert.equal(new Set([...G.om.values()].map(o => o.gr + ':' + o.x)).size, n); assert.equal(G.classifica().flat().length, n); }
-  const G = T.crea('pignatte', gente(8)), O = [...G.om.values()], q = G.bers.find(b => b.gr === 0), z = O.find(o => o.gr === 1); for (const b of G.bers) if (b !== q) { b.viva = false; b.rotta = 99; } q.nata = -9; Object.assign(z, { st: 'vola', x: G.bx(q), y: q.y - .7, vx: 0, vy: 0 }); G.passo(DT); assert(q.viva && !z.pts, 'i due campi non si toccano'); }
+  for (const id of ['canestro']) for (let n = 2; n <= 10; n++) { const G = T.crea(id, gente(n)); assert.equal(G.gruppi, n > 6 ? 2 : 1); if (n > 6) { assert(Math.abs(G.quanti(0) - G.quanti(1)) <= 1); assert(G.quanti(0) <= 5); } for (const o of G.om.values()) assert(G.piani.some(([a, z, y]) => y === o.y && o.x > a && o.x < z), 'parte su un piano'); assert.equal(new Set([...G.om.values()].map(o => o.gr + ':' + o.x)).size, n); assert.equal(G.classifica().flat().length, n); }
+  const G = T.crea('pignatte', gente(8), null, 0, true), O = [...G.om.values()], q = G.bers.find(b => b.gr === 0), z = O.find(o => o.gr === 1); for (const b of G.bers) if (b !== q) { b.viva = false; b.rotta = 99; } q.nata = -9; Object.assign(z, { st: 'vola', x: G.bx(q), y: q.y - .7, vx: 0, vy: 0 }); G.passo(DT); assert(q.viva && !z.pts, 'i due campi non si toccano'); }
 { // Centrascoiattolo: punti per distanza dal centro, pioli, tamburo, soffi, due campi.
-  const nuovo = n => { const G = T.crea('centra', gente(n)); G.passo(DT); return [G, G.om.get('g0')]; };
-  for (const [e, n] of [[.3, 5], [1.9, 3], [3.6, 1]]) { const [G, o] = nuovo(2); Object.assign(o, { st: 'vola', x: 5, y: G.mira.y - .75 + e, vx: 60, vy: 0 }); for (let i = 0; i < 20 && o.st === 'vola'; i++) { o.vy = 0; G.passo(DT); } assert.equal(o.st, 'preso'); assert.equal(o.pts, n, 'a ' + e); for (let i = 0; i < 70; i++) G.passo(DT); assert.deepEqual([o.x, o.y], o.casa); }
+  const nuovo = n => { const G = T.crea('centra', gente(n), null, 0, true); G.passo(DT); return [G, G.om.get('g0')]; };
+  for (const [e, n] of [[.3, 5], [1.9, 3], [3.6, 1]]) { const [G, o] = nuovo(2); Object.assign(o, { st: 'vola', x: 5, y: G.mira.y - .75 + e, vx: 14, vy: 0 }); G.soffia = () => false; for (let i = 0; i < 60 && o.st === 'vola'; i++) { o.vy = 0; o.y = G.mira.y - .75 + e; G.passo(DT); } assert.equal(o.st, 'preso'); assert.equal(o.pts, n, 'a ' + e); for (let i = 0; i < 70; i++) G.passo(DT); assert.deepEqual([o.x, o.y], o.casa); }
   { const [G, o] = nuovo(2), z = G.om.get('g1'), q = G.pioli[3]; Object.assign(o, { st: 'vola', x: q.x, y: q.y - 1, vx: 0, vy: -1 }); G.passo(DT); G.passo(DT); assert(q.chi === o && o.st === 'mira'); Object.assign(z, { st: 'vola', x: q.x, y: q.y - 1, vx: 0, vy: -1 }); G.passo(DT); assert(q.chi === o && z.st === 'vola', 'uno per piolo'); G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); G.su('g0'); G.passo(DT); G.passo(DT); assert(o.st === 'vola' && !q.chi, 'dal piolo si riparte'); }
   { const [G, o] = nuovo(2), q = G.pioli[0]; Object.assign(o, { st: 'vola', x: q.x, y: q.y - 1, vx: 0, vy: -1 }); for (let i = 0; i < 400; i++) G.passo(DT); assert(!q.chi, 'dopo un po’ si molla'); }
   { const [G, o] = nuovo(2); Object.assign(o, { st: 'vola', x: 3.1, y: 1.15, vx: 0, vy: -4 }); for (let i = 0; i < 160 && !o.pts; i++) G.passo(DT); assert(o.pts >= 2 && o.pts % 2 === 0, 'il tamburo lancia sul bersaglio e raddoppia'); }
   for (let n = 2; n <= 10; n++) { const [G] = nuovo(n); assert.equal(G.gruppi, n > 6 ? 2 : 1); assert.equal(new Set([...G.om.values()].map(o => o.gr + ':' + o.x)).size, n); for (const o of G.om.values()) assert(o.x > -12.6 && o.x < -5); } }
 { // Pesca: chi tira prima prende di più, sulla finta si perde un punto, il pesce d'oro raddoppia.
   let oro = 0, prove = 0; for (let k = 0; k < 12; k++) { const g = gente(4), G = T.crea('pesca', g); for (const p of g) G.om.get(p.id).pts = 50; let u = -1, prima, visto; while (!G.finito) { G.passo(DT); if (G.turn !== u) { u = G.turn; visto = false; prima = g.map(p => G.om.get(p.id).pts); for (const p of g) { G.su(p.id); } prima = g.map(p => G.om.get(p.id).pts); for (const p of g) { G.om.get(p.id).used = false; G.giu(p.id); } if (G.pesceOro) oro++; } const x = G.phase - G.signal; if (G.phase > .7) G.su('g3'); if (x > .05) G.su('g0'); if (x > .15) G.su('g1'); if (x > .25) G.su('g2'); if (x > .3 && !visto) { visto = true; prove++; const m = G.pesceOro ? 2 : 1; assert.deepEqual(g.map((p, i) => G.om.get(p.id).pts - prima[i]), [5 * m, 4 * m, 3 * m, -1]); } } } assert(oro > 5 && prove > 60, 'pesci d’oro ' + oro + ' prove ' + prove); }
+{ // In tanti: due turni a tutto schermo o due partite insieme, e una classifica sola.
+  const uno = ['alveare', 'pesca', 'forno', 'memoria', 'banda', 'eco', 'tamburo', 'raccolta', 'lampi', 'orso', 'centra', 'pignatte', 'miniera'], a6 = [...uno, 'lancio'];
+  for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) { if (!T.disponibili(n).includes(id)) continue; const g = gente(n), G = T.crea(id, g, T.squadre(g)), lim = a6.includes(id) ? 6 : ['ruba', 'bowling'].includes(id) ? 5 : 99; assert.equal(!!G.campi, n > lim, id + n); if (!G.campi) continue; assert.equal(!!G.coppia, ['bowling', 'lancio'].includes(id)); assert.equal(G.om.size, n); assert(Math.abs(G.campi[0].om.size - G.campi[1].om.size) <= 1 && G.campi[0].om.size <= 5); }
+  const G = T.crea('pesca', gente(8)), A = [...G.campi[0].om.keys()][0], B = [...G.campi[1].om.keys()][0]; G.passo(DT); assert.equal(T.comando('pesca', G, A).stato, 'attesa'); while (G.stato !== 'gioca') G.passo(DT); assert.equal(T.comando('pesca', G, B).testo, 'Aspetta'); G.giu(B); G.giu(A); assert(G.campi[0].om.get(A).down && !G.campi[1].om.get(B).down); while (G.n < 1 || G.stato !== 'gioca') G.passo(DT); assert.equal(T.comando('pesca', G, A).testo, 'Fatto!'); G.giu(B); assert(G.campi[1].om.get(B).down); while (!G.finito) G.passo(DT); G.om.get(A).pts = 99; G.om.get(B).pts = 98; assert.deepEqual(G.classifica().slice(0, 2), [[A], [B]]);
+  const E = T.crea('alveare', gente(9)); while (!E.finito) E.passo(DT); assert.equal(E.classifica()[0].length, 2, 'un vincitore per turno'); assert.equal(E.classifica().flat().length, 9);
+  const W = T.crea('bowling', gente(8)), c = W.chi.split(','); assert.equal(c.length, 2); assert.equal(W.campi[0].turni, 3); for (let i = 0; i < 40; i++) W.passo(DT); for (const id of c) { assert.equal(T.comando('bowling', W, id).testo, 'Mira'); W.giu(id); } assert(W.campi.every(q => q.fase === 'carica'), 'si tira insieme'); }
 // Tabellone
 for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }
 { let turni = [], x; for (const l of ['corto', 'medio', 'lungo']) for (let k = 0; k < 200; k++) { const n = 2 + k % 9, st = B.nuovo(l, gente(n).map(p => p.id)); for (x = 0; !st.vincitori && x < 200; x++) { const s = T.ghiande(T.mesc(Object.keys(st.pos)).map(i => [i]), false); B.avanza(st, s); if (!st.vincitori) for (const id of Object.keys(st.pos)) B.speciale(st, id, st.pos[id]); if (!st.vincitori) for (const id of B.ultimi(st)) B.muovi(st, id, 1 + Math.floor(Math.random() * 4)); B.controlla(st); } assert(st.vincitori && st.vincitori.length >= 1); turni.push([l, x]); }
@@ -103,7 +109,7 @@ for (const f of require('fs').readdirSync(__dirname + '/public').filter(f => f.e
 // Controlli delle finestre di contatto, cambio e rilascio
 for(const modo of [0,1]){
  const g=gente(10);
- const r=T.crea('raccolta',g,null,modo);
+ const r=T.crea('raccolta',g,null,modo,true);
  r.rand=()=>.8;while(r.phase<1.53)r.passo(DT);
  r.giu('g0');assert.equal(r.om.get('g0').pts,2);
  for(const n of [2,4,6,8,10]){ // Volley: la ghianda resta in campo, passa sopra la rete e segna solo a terra
@@ -117,7 +123,7 @@ for(const modo of [0,1]){
    }assert(tocchi>5);
  }
  { const z=g.slice(0,2),prova=due=>{const v=T.crea('volley',z,[[z[0]],[z[1]]],modo);while(!v.palle[0].viva)v.passo(DT);const o=v.om.get('g0'),b=v.palle[0];Object.assign(o,{x:-6,z:0});Object.assign(b,{x:-6,z:0,y:1.5,vx:0,vy:-1,vz:0});v.giu('g0');for(let i=0;i<8;i++)v.passo(DT);if(due)v.giu('g0');return b.tx};assert(prova(true)>prova(false)+3,'due puzzette vanno più lontano'); }
- const l=T.crea('lancio',g,null,modo),id=l.chi;l.giu(id);
+ const l=T.crea('lancio',g,null,modo,true),id=l.chi;l.giu(id);
  for(let i=0;i<50;i++)l.passo(DT);
  l.su(id);
  for(let j=0;j<4;j++){
@@ -151,7 +157,7 @@ for(const n of [2,3,6,7,10])for(const livello of [0,1]){
    if(i%11===0)for(const p of g){
     const a=T.comando(id,G,p.id);
     assert(a.testo&&a.sub,id);
-    if(id==='lancio'&&p.id!==G.chi)assert.equal(a.stato,'attesa');
+    if(id==='lancio'&&!String(G.chi).split(',').includes(p.id))assert.equal(a.stato,'attesa');
     if(a.stato!=='attesa')G.giu(p.id);
    }
    if(i%11===5)for(const p of g)G.su(p.id);
