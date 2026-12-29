@@ -69,9 +69,10 @@ function bots(dt){
    const pid=o.p.id;if(pid==='p0')continue;
    const rand=Math.random(),f=game.phase,t=game.t;
    if(id==='ruba'){const r=[...game.ori].sort((a,b)=>Math.abs(a.x-o.x)-Math.abs(b.x-o.x))[0],su=game.rami.some(([x,y,w])=>y>o.y+1&&y<o.y+3.2&&Math.abs(o.x+o.dir-x)<w+.4);if(o.oro>=0?rand<.1:r.y>o.y+1?(su&&rand<.3)||rand<.02:rand<.04)game.giu(pid);continue}
-   if(id==='alveare'){const p=game.porta;if(!p){game.su(pid);continue}
-     let q=p;if(o===p)q=[...game.om.values()].filter(x=>x!==o&&x.vivo).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!q||!o.vivo)continue;
-     o.a=o===p?Math.atan2(q.y-o.y,q.x-o.x):Math.atan2(o.y-p.y-o.y*.9,o.x-p.x-o.x*.9)+Math.sin(t+o.p.colore)*.6;o.tieni=rand>(o===p?.2:.35);continue}
+   if(id==='alveare'){const p=game.porta;if(!o.vivo)continue;if(!p){game.leva(pid,Math.cos(t+o.p.colore)*.4,Math.sin(t+o.p.colore)*.4);continue}
+     const q=[...game.om.values()].filter(x=>x!==o&&x.vivo).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!q)continue;
+     const d=o===p?Math.hypot(q.x-o.x,q.y-o.y):Math.hypot(p.x-o.x,p.y-o.y),lato=Math.sin(t*.7+o.p.colore*2)*.9,a=o===p?Math.atan2(q.y-o.y,q.x-o.x):Math.atan2((o.y-p.y)/d-o.y/game.R*1.25,(o.x-p.x)/d-o.x/game.R*1.25)+lato;
+     game.leva(pid,Math.cos(a)*.95,Math.sin(a)*.95);if(o.aria===1&&(o===p?d<190&&rand<.12:d<120&&rand<.16))game.giu(pid);continue}
    if(id==='cardio'||id==='miniera'){const cor=id==='cardio',v=cor?game.vel:o.v,q=game.cose.find(q=>q.t!=='ghianda'&&(cor?q.d-game.S-o.x:q.d-o.S)>.5);if(!q)continue;const s=(cor?q.d-game.S-o.x:q.d-o.S)/v,sbaglia=(q.i*7+o.i*13)%9<2;if(sbaglia&&q.t==='alto')continue;if(q.t==='alto'?(!o.salti&&s<.62)||(o.salti===1&&o.vy<2&&s<.42):!o.salti&&s<.36-(sbaglia?.2:0))game.giu(pid);continue}
    if(id==='slalom'){const q=game.cose.find(q=>q.t==='ghianda'&&q.d-game.S>-.4);if(q){const l=(q.i*5+o.i*11)%7<1?-q.l:q.l;l>0?game.giu(pid):game.su(pid)}continue}
    if(id==='centra'){if(o.st==='vola'){if(o.gas&&o.vy<-1&&rand<.3)game.giu(pid)}else if(o.st==='liana'){if(!o.pompa){if(rand<.2)game.giu(pid)}else if(o.amp>.72+(game.centro-4)*.08&&o.th>.25&&o.th<.75&&Math.cos(o.fase)>0&&rand<.5)game.su(pid)}continue}
