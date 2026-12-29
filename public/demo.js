@@ -1,5 +1,5 @@
 (()=>{
-const NUOVI=['volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno','memoria'];
+const NUOVI=['volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno','memoria','raccolta'];
 for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{SUONI.accendi();SUONI.piano(true)});
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
 let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
@@ -97,7 +97,7 @@ function bots(dt){
    let hold=false,tap=false;
    switch(id){
      case 'ostacoli':tap=f>1.05&&f<1.38&&rand<.66;break;
-     case 'raccolta':tap=f>1.42&&!game.ape&&rand<.49;break;
+     case 'raccolta':tap=f>1.4&&(!game.ape||rand<.03)&&rand<.55;break;
      case 'razzo':case 'equilibrio':hold=o.val+o.v*.28<o.target+(rand-.5)*.49;break;
      case 'sprint':tap=o.val<.75&&rand<.45;break;
      case 'mira':tap=Math.abs(o.val-o.target)<.16&&rand<.65;break;

@@ -30,7 +30,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
 5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici.
 6. **Salta i funghi** — Tocca poco prima del passaggio e aspetta di atterrare per saltare ancora.
-7. **Il raccolto** — Prendi le ghiande nel cerchio ed evita le api.
+7. **Il raccolto** — Prendi le ghiande nel cerchio (+2, d'oro +5) ed evita le api. Accelera fino alla fine.
 8. **Tra le nuvole** — Resta nella fascia verde. Tieni premuto per salire e lascia per scendere.
 9. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
 10. **Tiro al centro** — Tocca quando i due indicatori coincidono.

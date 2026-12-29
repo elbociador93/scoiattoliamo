@@ -248,7 +248,7 @@ const pista={
      });
    }
    const via=f>=G.signal;
-   let label=({ostacoli:'Salta nel verde',raccolta:G.ape?'Ape! Non toccare':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',ritmo:Math.abs(f-.8)<.145?'BATTI!':'Segui il cerchio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
+   let label=({ostacoli:'Salta nel verde',raccolta:G.ape?'Ape! Non toccare':G.tipo==='oro'?'Ghianda d’oro: +5!':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',ritmo:Math.abs(f-.8)<.145?'BATTI!':'Segui il cerchio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
    box(c,640,52,705,72,29,'#142d35ee');scrivi(c,label,640,55,36,id==='raccolta'&&G.ape?'#ffa28a':label.endsWith('!')?'#8affaa':'#fff3ca',660);
    P.orologio(G.dur);
    if(id==='memoria'){
@@ -263,8 +263,8 @@ const pista={
      if(id==='raccolta'&&!o.used){
        // Gli oggetti entrano sotto gli indicatori e arrivano sul cerchio al segnale.
        const zz=z+(f-1.56)*2.36;
-       M.anello(x,.07,z,Math.min(.46*gap,1.25),G.ape?'#ff634d':'#8aff99',1);
-       if(G.ape)M.ape(x,.88,zz,t);else M.ghianda(x,.88,zz,.91,t,true);
+       M.anello(x,.07,z,Math.min(.46*gap,1.25),G.ape?'#ff634d':G.tipo==='oro'?'#ffe14d':'#8aff99',1);
+       if(G.ape)M.ape(x,.88,zz,t);else if(G.tipo==='oro')M.ghianda(x,.95+Math.sin(t*9)*.12,zz,1.15,t*4,true);else M.chicco(x,.88,zz,Math.min(1.05,gap*.36),t*3);
      }
      if(id==='ritmo')M.anello(x,.06,z,Math.min(gap*.46,.74+Math.abs(.8-f)*1.24),'#ffe85e',1);
      if(id==='slalom'){
