@@ -108,7 +108,7 @@ const GIOCO = {
     cam: [[4, 5.2, 19], [4, 4.6, 0], 40],
     disegna(G, dt, R) {
       const u = M.gruppo.userData, v = G.v, vola = G.fase === 'vola' || G.fase === 'fermo', o = G.ora, cx = Math.max(0, v.x - 1), X = x => x - cx; u.scorre.position.x = -(cx % 40); u.scorre.updateMatrix(); u.prato.offset.x = cx * 14 / 220 % 1; u.leva.position.x = X(0); u.leva.visible = cx < 25; u.leva.updateMatrix(); const pc = v.p * (G.fase === 'carica' ? 1 : 0);
-      if (R) M.camera([11.5, 5.9, 30], [11.7, 4.95, 0], 22.5); else M.camera([6.6 + (vola ? Math.min(1, G.f) * .6 : 0), 7.3, 26], [6.8, 7.2, 0], 41); // più lontano e spostato avanti: si vede cosa arriva
+      if (R) M.camera([12.6, 6.5, 30], [12.8, 5.6, 0], 24.8); else M.camera([6.6 + (vola ? Math.min(1, G.f) * .6 : 0), 7.3, 26], [6.8, 7.2, 0], 41); // più lontano e spostato avanti: si vede cosa arriva
       if (cx < 25) M.fungone(X(0), 1, 0, .95, 1 - pc * .45);
       for (const q of G.pista) { const x = X(q.x); if (x < -17 || x > (R ? 40 : 26)) continue; if (q.t === 'tronco') M.palo(x, q.h, q.r); if (q.t === 'fungo') M.fungone(x, 0, 0, 1.65, 1-.34*Math.exp(-8*(G.t-q.urto))*Math.cos(24*(G.t-q.urto))); if (q.t === 'ape') M.ape(x, q.y + Math.sin(G.t * 2 + q.f) * .8, 0, G.t); if (q.t === 'cerchio') M.cerchio(x, q.y, 0, G.t); if (q.t === 'ghianda' && !q.preso) M.ghianda(x, q.y, 0, .74, G.t * 2.5 + q.x, true); }
       const c = M.c;
