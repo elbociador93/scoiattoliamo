@@ -74,7 +74,12 @@ function intro(id) {
   const gig = sq && g.length<7 && sq[0].length !== sq[1].length ? sq[sq[0].length < sq[1].length ? 0 : 1][0] : null;
   return { piano: true, avanti() {
       if(this.t<=1)return;
-      if(sq && attivi().length>6){partita.giro--;prossimo();return}
+      // Se durante le regole qualcuno entra o esce, le squadre si rifanno; se la prova non va più bene se ne sceglie un'altra.
+      if(sq){
+        const ora=attivi();
+        if(!G.disponibili(ora.length,[id]).length){partita.giro--;prossimo();return}
+        if(ora.length!==g.length||ora.some(p=>!g.includes(p))){vai(intro(id));return}
+      }
       vai(campo(id, gioco, g, sq));
     },
     entra() { SUONI.fx('via'); const round = partita.modo === 'scelta' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
