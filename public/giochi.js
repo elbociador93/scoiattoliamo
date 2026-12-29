@@ -664,7 +664,7 @@ class Centra extends Fionda {
   constructor(g) {
     super(g, [[-12.6, -5.1, 0], [2, 7.2, 0]], [-6.1, -8.7, -11.3, -7.4, -10, -12.1].map(x => [x, 0])); this.tamburi = [{ x: 3.1, y: 0, verso: 1, spinta: 4.5 }];
     this.pioli = []; for (let gr = 0; gr < this.gruppi; gr++) [[-9.4, 6.5], [-4.6, 4.7], [-1.8, 7], [.5, 3.9], [2.2, 7.9]].forEach(([x, y], i) => this.pioli.push({ i, gr, x0: x, y0: y, x, y, chi: null }));
-    this.soffi = [{ x: -6.6, y: 10.6, dx: .5, dy: -.866, l: 5.2, f: 0 }, { x: 6.6, y: .4, dx: -.36, dy: .933, l: 4.6, f: 2.4 }]; this.mira = { x: 10.6, y: 5.2 };
+    this.soffi = [{ x: 6.6, y: .4, dx: -.36, dy: .933, l: 4.6, f: 2.4 }]; this.mira = { x: 10.6, y: 5.2 };
   }
   soffia(q) { return (this.t + q.f) % 4.8 < 3; }
   aggiorna(dt) {
