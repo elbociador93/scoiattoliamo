@@ -49,7 +49,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 23. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano. Da 7 giocatori, qui e nelle pignatte, si gioca in due campi contemporaneamente con classifica unica.
 24. **Passa l'alveare** — Rotella per correre: passa da solo appena tocchi qualcuno. Tasto Puzzetta per uno scatto. Chi lo tiene quando escono le api è fuori.
 25. **Cardioscoiattolo** — Corsa in prospettiva, una corsia a testa (da 6 in su lo schermo si divide in due): ostacolo giallo un salto, rosso doppio salto, con le ghiande sopra. Chi resta fino alla fine prende 5 punti.
-26. **Centrascoiattolo** — Dondola sulla liana e vola sul bersaglio: 3, 2 o 1 punto. La ghianda in aria raddoppia.
+26. **Centrascoiattolo** — Lanciati verso il bersaglio gigante: 5, 3 o 1 punto a seconda di quanto arrivi vicino al centro. Ci si aggrappa ai pioli, il tamburo raddoppia. Da 7 giocatori due campi.
 
 ## Sviluppo
 

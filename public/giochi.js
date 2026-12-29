@@ -492,7 +492,7 @@ class Fionda extends Base {
       const y0 = o.y, x0 = o.x; o.vy -= G_FIONDA * dt; o.x += o.vx * dt; o.y += o.vy * dt;
       if (Math.abs(o.x) > 12.6) { o.x = Math.sign(o.x) * 12.6; o.vx *= -.7; this.ev('urto'); } if (o.y > this.tetto) { o.y = this.tetto; o.vy = Math.min(0, o.vy); }
       for (const q of this.tamburi) if (o.vy < 0 && o.y < q.y + 1.1 && y0 >= q.y + .8 && Math.abs(q.x - o.x) < 1.05) { o.y = q.y + 1.1; o.vy = 14.5; o.vx = q.verso * q.spinta; o.doppio = 3; o.gas = 1; q.colpo = q.colpo || []; q.colpo[o.gr] = this.t; this.ev('molla'); }
-      this.volo(o, y0, x0); if (o.torna) continue;
+      this.volo(o, y0, x0); if (o.torna || o.st !== 'vola') continue;
       for (const [a, b, y] of this.piani) { if (o.vy <= 0 && y0 >= y - .001 && o.y <= y && o.x > a - .2 && o.x < b + .2) { o.y = y; o.vx = o.vy = 0; o.st = 'mira'; break; } if (o.y < y - .5 && o.y > y - 6 && o.x > a && o.x < b && (x0 <= a || x0 >= b)) { o.x = x0 <= a ? a - .02 : b + .02; o.vx *= -.45; this.ev('urto'); } }
       if (o.y < -3) { this.ev('cade'); this.ritorna(o); o.male = .6; } // chi cade nel vuoto riparte da casa
     }
@@ -653,28 +653,28 @@ class Miniera extends Base {
   classifica() { return pos([...this.om.values()], o => this.val(o)); }
 }
 
-// Dondola sulla liana e vola sul bersaglio: blu 1, bianco 2, rosso 3. Cinque manche, tutti insieme.
-class Centra extends Base {
-  constructor(g) { super(g); this.manche = 5; this.n = 0; g.forEach((p, i) => { const o = { p, i, pts: 0, x: 0, delta: 0, esito: 0 }; o.giu = () => { if (o.st === 'liana' && !o.pompa) o.pompa = true; else if (o.st === 'vola' && o.gas) { o.gas = 0; o.vy = Math.max(0, o.vy) + 4.6; this.ev('puzza', o.p); this.nubi.push({ x: o.x, y: o.y, i: o.i, r: .8, v: 0 }); } }; o.su = () => { if (o.st === 'liana' && o.pompa) this.stacca(o); }; this.om.set(p.id, o); }); this.nuova(); }
-  get ritmo() { return this.variante ? 2.5 : 2.05; }
-  nuova() { this.n++; this.f = 0; this.fine = 0; this.centro = caso(4.4, 8.8); this.oro = this.dove(); this.nubi = []; for (const o of this.om.values()) Object.assign(o, { st: 'liana', pompa: false, amp: .35, fase: 0, gas: 0, preso: null, noce: false }); this.pendolo(0); }
-  // La ghianda sta su un volo che arriva davvero al centro: si può prendere e fare punti.
-  dove() {
-    let meglio = null; for (let k = 0; k < 400; k++) { const amp = caso(.75, 1.2), f = caso(.2, .9), th = amp * Math.sin(f), w = amp * Math.cos(f) * this.ritmo * 5.2, tp = caso(.35, .9); let x = -7.4 + Math.sin(th) * 5.2, y = 6.3 - Math.cos(th) * 5.2, vx = Math.cos(th) * w, vy = Math.sin(th) * w, t = 0, P = []; while (y > 0) { vy -= 14 / 60; if (t < tp && t + 1 / 60 >= tp) vy = Math.max(0, vy) + 4.6; x += vx / 60; y += vy / 60; t += 1 / 60; P.push([x, y]); } const d = Math.abs(x - this.centro), q = P[Math.floor(P.length * .55)]; if (q[1] > 1.6 && (!meglio || d < meglio.d)) meglio = { d, x: q[0], y: q[1] + .7 }; if (d < .3 && q[1] > 1.6) break; }
-    return meglio;
+// Bersaglio gigante a destra: ci si lancia, ci si aggrappa ai pioli, si sfruttano soffi e tamburo. Conta quanto si finisce vicino al centro.
+const RAGGI = [[.95, 5], [2.15, 3], [3.55, 1]];
+class Centra extends Fionda {
+  constructor(g) {
+    super(g, [[-12.6, -5.1, 0], [2, 7.2, 0]], [-6.1, -8.7, -11.3, -7.4, -10, -12.1].map(x => [x, 0])); this.tamburi = [{ x: 3.1, y: 0, verso: 1, spinta: 3.9 }];
+    this.pioli = []; for (let gr = 0; gr < this.gruppi; gr++) [[-9.4, 6.5], [-4.6, 4.7], [-1.8, 7], [.5, 3.9], [2.2, 7.9]].forEach(([x, y], i) => this.pioli.push({ i, gr, x0: x, y0: y, x, y, chi: null }));
+    this.soffi = [{ x: -6.6, y: 10.6, dx: .5, dy: -.866, l: 5.2, f: 0 }, { x: 6.6, y: .4, dx: -.36, dy: .933, l: 4.6, f: 2.4 }]; this.mira = { x: 9.7, y: 5.1 };
   }
-  pendolo(dt) { for (const o of this.om.values()) if (o.st === 'liana') { if (o.pompa) o.amp = Math.min(1.2, o.amp + dt * .46); o.fase += dt * this.ritmo; o.th = o.amp * Math.sin(o.fase); o.x = -7.4 + Math.sin(o.th) * 5.2; o.y = 7 - Math.cos(o.th) * 5.2 - .7; } }
-  stacca(o) { const w = o.amp * Math.cos(o.fase) * this.ritmo * 5.2; o.st = 'vola'; o.gas = 1; o.vx = Math.cos(o.th) * w; o.vy = Math.sin(o.th) * w; this.ev('folata'); }
-  passo(dt) {
-    if (this.finito) return; this.tempo(dt); this.f += dt; this.pendolo(dt); const O = [...this.om.values()];
-    for (const o of O) {
-      if (o.st === 'liana' && this.f > 10) { if (o.pompa) this.stacca(o); else { o.st = 'terra'; o.preso = 0; } } if (o.st !== 'vola') continue; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
-      if (!o.noce && Math.hypot(o.x - this.oro.x, o.y + .7 - this.oro.y) < 1.15) { o.noce = true; this.ev('noce'); }
-      if (o.y <= 0) { o.y = 0; o.st = 'terra'; const d = Math.abs(o.x - this.centro); o.preso = (d < .6 ? 3 : d < 1.6 ? 2 : d < 2.8 ? 1 : 0) * (o.noce ? 2 : 1); o.pts += o.preso; o.delta = o.preso; o.esito++; this.ev(o.preso ? 'ghianda' : 'urto'); }
-    }
-    if (O.every(o => o.st === 'terra')) { this.fine += dt; if (this.fine > 1.5) { if (this.n >= this.manche) this.finito = true; else this.nuova(); } }
+  soffia(q) { return (this.t + q.f) % 4.8 < 3; }
+  aggiorna(dt) {
+    const k = this.variante ? 1.5 : 1; this.mira.y = 5.1 + Math.sin(this.t * .7 * k) * .9 * Math.min(1, this.t / 8);
+    for (const q of this.pioli) { q.x = q.x0 + Math.sin(this.t * .8 * k + q.i * 2) * .35; q.y = q.y0 + Math.sin(this.t * .6 * k + q.i * 1.7) * .4; const o = q.chi; if (!o) continue; if (o.piolo !== q || o.st === 'vola') { q.chi = null; o.lascia = this.t; continue; } o.x = q.x; o.y = q.y - 1.35; if ((o.appeso -= dt) <= 0) { q.chi = null; o.st = 'vola'; o.vx = 0; o.vy = -1; o.gas = 1; o.lascia = this.t; } }
+    for (const o of this.om.values()) if (o.st === 'preso') { o.y = this.mira.y + o.dy - .75; if ((o.resta -= dt) <= 0) { o.piolo = null; this.ritorna(o); } }
   }
-  classifica() { return pos([...this.om.values()], o => o.pts); }
+  volo(o) {
+    for (const q of this.soffi) if (this.soffia(q)) { const a = o.x - q.x, b = o.y + .7 - q.y, l = a * q.dx + b * q.dy; if (l > 0 && l < q.l && Math.abs(a * q.dy - b * q.dx) < .95) { o.vx += q.dx * .85; o.vy += q.dy * (q.dy > 0 ? .95 : .5); const v = Math.hypot(o.vx, o.vy); if (v > 15) { o.vx *= 15 / v; o.vy *= 15 / v; } } }
+    // il bersaglio: ci si attacca nel punto della traiettoria più vicino al centro
+    const m = this.mira, dx = o.x - m.x, dy = o.y + .75 - m.y, d = Math.hypot(dx, dy);
+    if (d < RAGGI[2][0] && dx * o.vx + dy * o.vy >= 0) { const n = RAGGI.find(q => d < q[0])[1]; this.premio(o, n * (o.doppio ? 2 : 1)); if (n === 5) this.ev('gol'); o.st = 'preso'; o.resta = .95; o.dy = dy; o.doppio = 0; o.valore = n; o.vx = o.vy = 0; o.piolo = null; o.torna = 0; return; }
+    for (const q of this.pioli) if (q.gr === o.gr && !q.chi && !(o.piolo === q && this.t - o.lascia < .7) && Math.hypot(q.x - o.x, q.y - o.y - 1.1) < .95) { q.chi = o; o.piolo = q; o.appeso = 6; o.st = 'mira'; o.vx = o.vy = 0; o.gas = 0; o.a = q.x < m.x ? 1 : 2; o.va = 1; this.ev('noce'); return; }
+  }
+  esce(id) { const o = this.om.get(id); if (o && o.piolo) { o.piolo.chi = null; o.piolo = null; } }
 }
 const NUOVI = {
   banda: { nome: 'La banda del bosco', C: Banda, ritmo: true, regola: 'Batti il tamburo quando arriva la ghianda. Attento alle api!', comandi: ['Ghianda: un tocco. Doppia: due tocchi veloci. Lunga: tieni premuto', 'Dieci giuste di fila: punti doppi. Nel finale valgono il doppio per tutti'], tasto: ['Batti', 'Un tocco sul tamburo'] },
@@ -688,7 +688,7 @@ const NUOVI = {
   cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Chi resta sul nastro fino alla fine prende 5 punti.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Ostacolo basso: un salto. Ostacolo alto: doppio salto'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
   miniera: { nome: 'Miniera dorata', C: Miniera, max: 6, regola: 'Giù per i binari della miniera: vince chi arriva in fondo per primo.', comandi: ['Un tocco salta gli ostacoli bassi, due tocchi quelli alti', 'Le ghiande danno velocità, gli urti la tolgono'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
   slalom: { nome: 'Slalom sul fiume', C: Slalom, regola: 'Prendi le ghiande (+2) ed evita i coccodrilli (−1).', comandi: ['Tieni premuto per andare a destra', 'Lascia per andare a sinistra'], tasto: ['Destra', 'Lascia per andare a sinistra'] },
-  centra: { nome: 'Centrascoiattolo', C: Centra, regola: 'Vola sul bersaglio: rosso 3, bianco 2, blu 1. La ghianda in aria raddoppia.', comandi: ['Tieni premuto per dondolare più forte, lascia per volare', 'In volo tocca per la puzzetta'], tasto: ['Dondola', 'Tieni premuto, lascia per volare'] },
+  centra: { nome: 'Centrascoiattolo', C: Centra, regola: 'Vola più vicino che puoi al centro del bersaglio: 5, 3 o 1 punto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti. In volo: una puzzetta', 'Tocca un piolo per aggrapparti e ripartire. Il tamburo raddoppia'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
 };
 function comandoNuovi(id, G, pid, o, hint) {
   if (id === 'banda') return o.lungo ? hint('Tieni!', 'Rullo: non lasciare', 'via') : hint('Batti', G.finale ? 'Finale: tutto vale doppio!' : o.fila >= 10 ? 'Punti doppi!' : 'Doppia: due tocchi · Ape: fermo', 'via');
@@ -700,7 +700,7 @@ function comandoNuovi(id, G, pid, o, hint) {
   if (id === 'slalom') return hint(o.tieni ? 'Destra' : 'Sinistra', o.tieni ? 'Lascia per andare a sinistra' : 'Tieni premuto per andare a destra', o.male ? 'stop' : '');
   if (id === 'miniera') return o.arrivo ? hint('Arrivato!', G.posto(o) + '° posto', 'attesa') : hint('Salta', G.posto(o) + '° posto · Due tocchi: doppio salto', o.male ? 'stop' : '');
   if (id === 'cardio') return o.vivo ? hint('Salta', 'Due tocchi: doppio salto') : hint('Caduto', 'Guarda la TV', 'attesa');
-  if (id === 'centra') return o.st === 'liana' ? o.pompa ? hint('Lascia!', 'Vola verso il bersaglio', 'via') : hint('Dondola', 'Tieni premuto') : o.st === 'vola' && o.gas ? hint('Puzzetta!', 'Un tocco per restare in volo', 'via') : hint(o.st === 'vola' ? 'In volo' : o.preso ? '+' + o.preso : 'Fuori', 'Guarda la TV', 'attesa');
+  if (id === 'centra') return o.st === 'preso' ? hint('+' + o.delta, o.valore === 5 ? 'Centro perfetto!' : 'Si riparte…', 'attesa') : o.st === 'carica' ? hint('Lascia!', 'Più tieni, più voli lontano', 'via') : o.st === 'mira' ? hint('Mira', o.piolo ? 'Sei sul piolo: tieni premuto e riparti' : 'Tieni premuto quando la freccia è giusta', o.male ? 'attesa' : '') : hint(o.gas ? 'Puzzetta!' : 'In volo', o.gas ? 'Una sola, per risalire' : 'Guarda la TV', o.gas ? 'via' : 'attesa');
   return o.st === 'carica' ? hint('Lascia!', 'Vola!', 'via') : o.st === 'vola' ? o.gas ? hint('Puzzetta!', G.libere ? 'Tocca quante volte vuoi' : 'Un tocco per risalire', 'via') : hint('In volo', 'Aspetta di atterrare', 'attesa') : o.male ? hint('Ahi!', 'Le api ti hanno punto', 'attesa') : hint('Mira', 'Tieni premuto quando la freccia è giusta');
 }
 
@@ -765,7 +765,7 @@ function comando(id,G,pid){
  }
  return hint(t.tasto[0],t.comandi[0]);
 }
-W.GIOCHI = { Miniera, verdeForno, comando,disponibili,selezione,GIOCHI, squadre, ghiande, mesc, crea: (id,g,sq,livello=0)=>{
+W.GIOCHI = { RAGGI, Miniera, verdeForno, comando,disponibili,selezione,GIOCHI, squadre, ghiande, mesc, crea: (id,g,sq,livello=0)=>{
  if(!disponibili(g.length,[id]).length)throw new RangeError('Prova non disponibile per questo gruppo');
  const game=new GIOCHI[id].C(g,sq);
  game.variante=livello?1:0;

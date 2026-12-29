@@ -92,7 +92,10 @@ function bots(dt){
      game.leva(pid,Math.cos(a)*.95,Math.sin(a)*.95);if(o.aria===1&&(o===p?d<190&&rand<.12:d<120&&rand<.16))game.giu(pid);continue}
    if(id==='cardio'||id==='miniera'){const cor=id==='cardio',v=cor?game.vel:o.v,q=game.cose.find(q=>q.t!=='ghianda'&&(cor?q.d-game.S-o.x:q.d-o.S)>.5);if(!q)continue;const s=(cor?q.d-game.S-o.x:q.d-o.S)/v,sbaglia=(q.i*7+o.i*13)%9<2;if(sbaglia&&q.t==='alto')continue;if(q.t==='alto'?(!o.salti&&s<.62)||(o.salti===1&&o.vy<2&&s<.42):!o.salti&&s<.36-(sbaglia?.2:0))game.giu(pid);continue}
    if(id==='slalom'){const q=game.cose.find(q=>q.t==='ghianda'&&q.d-game.S>-.4);if(q){const l=(q.i*5+o.i*11)%7<1?-q.l:q.l;l>0?game.giu(pid):game.su(pid)}continue}
-   if(id==='centra'){if(o.st==='vola'){if(o.gas&&o.vy<-1&&rand<.3)game.giu(pid)}else if(o.st==='liana'){if(!o.pompa){if(rand<.2)game.giu(pid)}else if(o.amp>.72+(game.centro-4)*.08&&o.th>.25&&o.th<.75&&Math.cos(o.fase)>0&&rand<.5)game.su(pid)}continue}
+   if(id==='centra'){const m=game.mira,dx=m.x-o.x,dy=m.y-.75-o.y,lungo=dx>14;
+     if(o.st==='mira'){if(o.a>(lungo?.72:.62)&&o.a<(lungo?1:1.15)&&rand<.55)game.giu(pid)}
+     else if(o.st==='carica'){const k=Math.cos(o.a),q=2*k*k*(dx*Math.tan(o.a)-dy),v=q>0?Math.sqrt(15*dx*dx/q):18;if(o.forza>=Math.min(.96,(v-6.5)/11.5)-(o.i%3)*.03&&o.f<1.05||o.f>1.7)game.su(pid)}
+     else if(o.gas&&o.vy<-1&&dx>1&&dx<9&&o.y<m.y+.3&&rand<.4)game.giu(pid);continue}
    if(id==='canestro'){const c=game.ceste[o.gr],dx=c.x-o.x,dy=c.y+.6-o.y;
      if(o.st==='mira'){if((dx>0?o.a>.8&&o.a<1.2:o.a>1.95&&o.a<2.4)&&rand<.5)game.giu(pid)}
      else if(o.st==='carica'){const k=Math.cos(o.a),q=2*k*k*(dx*Math.tan(o.a)-dy),v=q>0?Math.sqrt(15*dx*dx/q):17;if(o.forza>=Math.min(.97,(v-6.5)/11.5)-(o.i%4)*.05&&o.f<1.1||o.f>1.6)game.su(pid)}
