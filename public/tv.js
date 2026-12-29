@@ -27,7 +27,7 @@ function collega() {
       else if (!stessa) { partita = null; vai(lobby); } else if (scena === lobby) lobby.entra(); salva(); aggiorna(); }
     if (o.t === 'g') { if(!o.g.on&&scena?.inGioco)scena.su(o.g.id); giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'uscito') { if (scena.su) scena.su(o.id); P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
-    if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id) : scena.su && scena.su(o.id); }
+    if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id, o.l) : scena.su && scena.su(o.id); }
     if (o.t === 'cmd') comando(o);
     if (o.t === 'err' && o.via) { ws.onclose = null; vela('Partita aperta altrove', o.m); } };
   ws.onclose = () => { collegata = false; vela('Collegamento perso', 'Riprovo da solo. La partita riprende da qui.'); setTimeout(collega, 1500); };
@@ -35,7 +35,7 @@ function collega() {
 function vela(t, s) { $('vela') && $('vela').remove(); const d = document.createElement('div'); d.className = 'vela'; d.id = 'vela'; d.innerHTML = `<h2>${esc(t)}</h2><p>${esc(s)}</p>`; $('palco').append(d); }
 function comando(o) {
   const p = per(o.id); if (!p || p !== capo()) return; SUONI.accendi();
-  if (o.c === 'cfg') { if(o.k==='livello'&&[0,1].includes(o.v))cfg.livello=o.v; if(o.k==='tutti')cfg.giochi=G.disponibili(attivi().length); if(o.k==='solo'&&G.disponibili(attivi().length).includes(o.v)){cfg.giochi=[o.v];cfg.round=1} if (o.k === 'modo' && ['tabellone', 'scelta'].includes(o.v)) cfg.modo = o.v; if (o.k === 'lunghezza' && ['corto', 'medio', 'lungo'].includes(o.v)) cfg.lunghezza = o.v; if (o.k === 'round' && [1, 3, 5, 8, 12, 16, 18].includes(o.v)) cfg.round = o.v; if (o.k === 'musica') SUONI.musica(cfg.musica = !!o.v);
+  if (o.c === 'cfg') { if(o.k==='livello'&&[0,1].includes(o.v))cfg.livello=o.v; if(o.k==='tutti')cfg.giochi=G.disponibili(attivi().length); if(o.k==='solo'&&G.disponibili(attivi().length).includes(o.v)){cfg.giochi=[o.v];cfg.round=1} if (o.k === 'modo' && ['tabellone', 'scelta'].includes(o.v)) cfg.modo = o.v; if (o.k === 'lunghezza' && ['corto', 'medio', 'lungo'].includes(o.v)) cfg.lunghezza = o.v; if (o.k === 'round' && [1, 3, 5, 8, 12, G.disponibili(attivi().length).length].includes(o.v)) cfg.round = o.v; if (o.k === 'musica') SUONI.musica(cfg.musica = !!o.v);
     if (o.k === 'gioco' && G.disponibili(attivi().length).includes(o.v)) { cfg.giochi=filtro().giochi; const i = cfg.giochi.indexOf(o.v); if (i < 0) cfg.giochi.push(o.v); else if (cfg.giochi.length > 1) cfg.giochi.splice(i, 1); } salva(); if (scena === lobby) lobby.testo(); return aggiorna(); }
   if (o.c === 'fuori' && scena === lobby && per(o.v)) return ws.send(JSON.stringify({ t: 'fuori', id: o.v }));
   if (o.c === 'menu') { partita = null; salva(); return vai(lobby); }
@@ -45,7 +45,7 @@ function comando(o) {
 // ---- Partita
 function filtro(){
  const n=attivi().length;
- return {...cfg,giochi:G.selezione(n,cfg.giochi),round:n>6&&cfg.round===18?16:cfg.round};
+ return {...cfg,giochi:G.selezione(n,cfg.giochi),round:cfg.round>12?G.disponibili(n).length:cfg.round};
 }
 function inizia() { const ids = attivi().map(p => p.id); partita = { modo: cfg.modo, st: T.nuovo(cfg.lunghezza, ids), giro: 0, tot: filtro().round, giochi: cfg.modo === 'scelta' ? cfg.giochi.slice() : Object.keys(G.GIOCHI), mazzo: [], ultimo: null }; SUONI.fx('festa'); partita.modo === 'tabellone' ? vai(tabellone(null)) : prossimo(); }
 function iscrivi() { for (const p of attivi()) if (!(p.id in partita.st.pos)) { const v = Object.values(partita.st.pos); partita.st.pos[p.id] = v.length ? Math.min(...v) : 0; partita.st.tot[p.id] = 0; } }
@@ -87,12 +87,12 @@ function campo(id, gioco, g, sq) {
   return { piano: true, inGioco: true,
     ui(p){
       if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
-      if(D.turni&&gioco.chi!==p.id)return {f:'attesa',titolo:gioco.ora?'Tocca a '+gioco.ora.p.nome:'Classifica',testo:'Turno '+gioco.turno+' di 2 · Guarda lo schermo'};
+      if(D.turni&&gioco.chi!==p.id)return {f:'attesa',titolo:!gioco.ora?'Classifica':gioco.ora.p.id===p.id?'Guarda la TV':'Tocca a '+gioco.ora.p.nome,testo:'Turno '+gioco.turno+' di '+(gioco.turni||2)+' · Guarda lo schermo'};
       const sqName=sq?(sq[0].includes(p)?'Rossi':'Blu'):null;
       const info=conto>.6?{testo:String(Math.ceil(conto-.6)),sub:'Preparati · Guarda la TV',stato:'attesa'}:G.comando(id,gioco,p.id);
       return {f:'btn',gioco:id,sq:sqName,...info};
     },
-    giu(i){if(conto<=.6){gioco.giu(i);if(per(i))mandaUI(per(i))}},
+    giu(i,lato){if(conto<=.6){gioco.giu(i,lato);if(per(i))mandaUI(per(i))}},
     su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }

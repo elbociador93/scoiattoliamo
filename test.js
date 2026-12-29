@@ -13,10 +13,10 @@ for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k
 for (const id of Object.keys(T.GIOCHI)) { const g = gente(5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
 { // Orso: chi si muove da sveglio scappa, chi sta fermo no.
   const g = gente(2), G = T.crea('orso', g); G.stato = 'sveglio'; G.su0 = 0; G.f = 5; for (const o of G.om.values()) o.x = 400; G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); assert(G.om.get('g0').x < 400); assert.equal(G.om.get('g1').x, 400); }
-assert.equal(Object.keys(T.GIOCHI).length,18);
+assert.equal(Object.keys(T.GIOCHI).length,25);
 for(let n=2;n<=10;n++){
  const g=gente(n);
- assert.equal(T.disponibili(n).length,n>6?16:18);
+ assert.equal(T.disponibili(n).length,n>6?23:25);
  for(const id of ['calcio','volley']){
    assert.equal(T.disponibili(n).includes(id),n<=6);
    if(n>6)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
@@ -106,4 +106,13 @@ for(const n of [2,3,6,7,10])for(const livello of [0,1]){
   }
  }
 }
-console.log('18 prove completate, limiti e lanci verificati.');
+// ---- I sette giochi nuovi
+{ const g=gente(3),G=T.crea('bowling',g);while(G.fase==='pronti'&&G.f<.3)G.passo(DT);const id=G.chi;G.giu(g.find(p=>p.id!==id).id);assert.equal(G.fase,'pronti');G.giu(id);G.passo(DT);G.su(id);assert.equal(G.fase,'rotola');
+  assert(T.comando('bowling',G,id).doppio);assert(!T.comando('bowling',G,g.find(p=>p.id!==id).id).doppio);G.giu(id);assert.equal(G.gas,1,'senza lato non parte');const v=G.palla.vx;G.giu(id,1);assert(G.palla.vx>v+1);const w=G.palla.vx;G.giu(id,-1);assert.equal(G.palla.vx,w,'una sola puzzetta');assert(!T.comando('bowling',G,id).doppio); }
+{ let strike=0,tot=0,canali=0;for(let k=0;k<400;k++){const G=T.crea('bowling',gente(2)),id=G.chi;G.fase='carica';G.p=.6;G.ang=0;G.curva=0;G.premuto=true;G.palla.x=(k%20-9.5)*.05;G.tira();while(G.fase==='rotola')G.passo(DT);tot+=G.presi;if(G.presi===10)strike++}console.log('Bowling: tiro dritto, media '+(tot/400).toFixed(1)+' birilli, strike '+Math.round(strike/4)+'%');assert(tot/400>4&&strike<300); }
+{ const g=gente(2),G=T.crea('ruba',g),[a,b]=[...G.om.values()];Object.assign(a,{x:0,y:7.1});G.passo(DT);assert.equal(a.oro,0);Object.assign(b,{x:a.x,y:a.y});G.passo(DT);assert.equal(b.oro,-1,'appena presa non si ruba');a.scudo=0;Object.assign(b,{x:a.x,y:a.y});G.passo(DT);assert.equal(b.oro,0);assert.equal(a.oro,-1);assert(b.pts>=0); }
+{ const G=T.crea('canestro',gente(2)),o=G.om.get('g0'),c=G.ceste[0];Object.assign(o,{st:'vola',x:c.x,y:c.y+.05,vx:0,vy:-6,noce:true,tamb:true});G.passo(DT);assert.equal(o.pts,4);Object.assign(o,{st:'vola',x:c.x,y:c.y-.05,vy:8});G.passo(DT);assert.equal(o.pts,4,'da sotto non vale'); }
+{ const G=T.crea('alveare',gente(4));while(!G.porta)G.passo(DT);const p=G.porta;for(let i=0;i<30;i++)G.passo(DT);const altro=[...G.om.values()].find(o=>o!==G.porta),ora=G.porta;Object.assign(altro,{x:ora.x+20,y:ora.y});G.passo(DT);assert.equal(G.porta,altro); }
+{ const G=T.crea('centra',gente(2)),o=G.om.get('g0');Object.assign(o,{st:'vola',x:G.centro,y:.01,vx:0,vy:-3});G.passo(DT);assert.equal(o.pts,3); }
+for(const id of ['bowling','ruba','pignatte','canestro','alveare','cardio','centra'])for(const n of [2,10]){let s=0;for(let q=0;q<6;q++){const g=gente(n),G=T.crea(id,g);let t=0,k=0;while(!G.finito){if(++k%6===0)for(const p of g){const c=T.comando(id,G,p.id);if(Math.random()<.25)G.giu(p.id,c.doppio?1:undefined);else if(Math.random()<.3)G.su(p.id)}G.passo(DT);G.eventi.length=0;t+=DT}s+=t}console.log(`${id} in ${n}: ${Math.round(s/6)} secondi`)}
+console.log('25 prove completate, limiti e lanci verificati.');

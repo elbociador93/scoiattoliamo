@@ -46,7 +46,7 @@ function apri(ws) {
       return;
     }
     if (!r.g.includes(p)) return;
-    if (m.t === 'b') return allaTv(r, { t: 'b', id: p.id, d: m.d ? 1 : 0 });
+    if (m.t === 'b') return allaTv(r, m.d && (m.l === 1 || m.l === -1) ? { t: 'b', id: p.id, d: 1, l: m.l } : { t: 'b', id: p.id, d: m.d ? 1 : 0 });
     if (m.t === 'aspetto') {
       if (CAPPELLI.includes(m.cappello)) p.cappello = m.cappello;
       if (m.foto === null) p.foto = null; else if (fotoOk(m.foto)) p.foto = m.foto;

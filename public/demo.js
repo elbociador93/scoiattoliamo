@@ -1,4 +1,6 @@
 (()=>{
+const NUOVI=['bowling','ruba','pignatte','canestro','alveare','cardio','centra'];
+for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{SUONI.accendi();SUONI.piano(true)});
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
 let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
 const players=['Chicco','Pino','Pip','Moka','Nina','Teo','Mirtillo','Rosa','Lampo','Ricky'].map((nome,i)=>({nome,id:'p'+i,on:true,colore:i,cappello:Object.keys(SCOIATTOLO.CAPPELLI)[i%8]}));
@@ -11,6 +13,7 @@ function choose(next){
  id=next;const n=+$('count').value,g=players.slice(0,n),sq=D[id].squadre?[g.filter((_,i)=>!(i%2)),g.filter((_,i)=>i%2)]:null;
  if(!T.disponibili(n).includes(id))return;
  game=T.crea(id,g,sq,+$('speed').value);playing=false;acc=botClock=0;
+ if(id==='bowling'){game.ordine.sort((a,b)=>a.i-b.i);game.k=-1;game.prossimo()}
  if(id==='lancio'){game.ordine.sort((a,b)=>a.i-b.i);game.k=-1;game.prossimo()}
  $('menu').hidden=true;$('hud').hidden=false;$('intro').hidden=false;
  $('heading').textContent=D[id].nome;
@@ -26,11 +29,13 @@ for(const s of ['pointerup','pointercancel','lostpointercapture'])$('action')['o
 addEventListener('blur',()=>{touch=null;release()});
 addEventListener('keydown',e=>{if(e.code==='Escape')$('back').click();if(e.code==='Space'&&game){e.preventDefault();if(!e.repeat){if(playing)press();else start()}}});
 addEventListener('keyup',e=>{if(e.code==='Space')release()});
+for(const b of $('lati').children)b.onpointerdown=e=>{e.preventDefault();if(playing)game.giu('p0',+b.dataset.l)};
+addEventListener('keydown',e=>{const l=e.code==='ArrowLeft'?-1:e.code==='ArrowRight'?1:0;if(l&&playing){e.preventDefault();if(!e.repeat)game.giu('p0',l)}});
 function catalogo(){
  const n=+$('count').value,validi=T.disponibili(n);
  $('catalog').replaceChildren();
  $('summary').textContent=validi.length+' prove · '+(n>6?'Sei Chicco. Calcio e volley esclusi oltre 6 giocatori':'Sei Chicco, lo scoiattolo rosso. Gli altri giocano in automatico.');
- for(const key of validi){const d=D[key];
+ for(const key of [...validi].sort((a,b)=>NUOVI.includes(b)-NUOVI.includes(a))){const d=D[key];
  const b=document.createElement('button');b.textContent=d.nome;b.onclick=()=>choose(key);$('catalog').appendChild(b);
 }
 }
@@ -45,9 +50,23 @@ function bots(dt){
    else if(game.fase==='vola'&&game.v.vy < -2&&game.v.y<3.6&&Math.random()<.16){game.giu(pid);game.su(pid)}
    return;
  }
+ if(id==='bowling'){
+   const pid=game.chi;if(!pid||pid==='p0')return;
+   if(game.fase==='pronti'&&game.f>1&&Math.abs(game.ang+game.curva*.05)<.05)game.giu(pid);
+   else if(game.fase==='carica'&&game.f>.5+Math.random())game.su(pid);
+   else if(game.fase==='rotola'&&game.gas&&game.palla.z<-6&&Math.abs(game.palla.x)>.7&&Math.random()<.5)game.giu(pid,-Math.sign(game.palla.x));
+   return;
+ }
  for(const o of game.om.values()){
    const pid=o.p.id;if(pid==='p0')continue;
    const rand=Math.random(),f=game.phase,t=game.t;
+   if(id==='ruba'){const r=game.ori[0];if(rand<(r.y>o.y+1||o.oro>=0?.16:.05))game.giu(pid);continue}
+   if(id==='alveare'){const p=game.porta;if(!p){game.su(pid);continue}
+     let q=p;if(o===p)q=[...game.om.values()].filter(x=>x!==o&&x.vivo).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!q||!o.vivo)continue;
+     o.a=o===p?Math.atan2(q.y-o.y,q.x-o.x):Math.atan2(o.y-p.y-o.y*.9,o.x-p.x-o.x*.9)+Math.sin(t+o.p.colore)*.6;o.tieni=rand>(o===p?.2:.35);continue}
+   if(id==='cardio'){const q=game.cose.find(q=>q.t!=='ghianda'&&q.d-game.S>o.x-.2);const d=q&&q.d-game.S-o.x;if(q&&q.t!=='ape'&&d<2.4&&d>.9&&!o.salti&&rand<.55)game.giu(pid);continue}
+   if(id==='centra'){if(o.st==='liana'){if(!o.pompa){if(rand<.2)game.giu(pid)}else if(o.amp>.55+(game.centro+1)*.07&&o.th>.25&&o.th<.75&&Math.cos(o.fase)>0&&rand<.5)game.su(pid)}continue}
+   if(id==='pignatte'||id==='canestro'){if(o.st==='mira'){const c=game.ceste?game.ceste[o.i%game.ceste.length]:null,sopra=c?(o.x<c.x?o.a>1&&o.a<1.45:o.a>1.7&&o.a<2.15):o.a>.8&&o.a<2.3;if(sopra&&rand<.35)game.giu(pid)}else if(o.st==='carica'){if(o.forza>.62&&rand<.5)game.su(pid)}else if(o.gas&&o.vy<0&&rand<.12)game.giu(pid);continue}
    if(id==='calcio'||id==='tronco'){
      const x=id==='calcio'?game.palla.x:0,y=id==='calcio'?game.palla.y:0;
      o.a=Math.atan2(y-o.y,x-o.x)+Math.sin(t*2+o.p.colore*3)*.84;
@@ -81,9 +100,10 @@ function step(now){
  else{
    if(playing){
      acc+=dt;while(acc>=1/60&&!game.finito){bots(1/60);game.passo(1/60);acc-=1/60}
-     game.eventi.length=0;
+     for(const [n,x] of game.eventi.splice(0))n==='puzza'?SUONI.puzzetta(x.colore):SUONI.fx(n);
      const info=T.comando(id,game,'p0'),action=$('action');
      if(action.textContent!==info.testo)action.textContent=info.testo;
+     action.hidden=!!info.doppio;$('lati').hidden=!info.doppio;
      action.style.background=({via:'#95f798',stop:'#ff936f',attesa:'#dde1cf'})[info.stato]||'#ffcb41';
      if($('hint').textContent!==info.sub)$('hint').textContent=info.sub;
      if(game.finito){

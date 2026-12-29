@@ -1,4 +1,4 @@
-# Scoiattoliamo • 18 prove
+# Scoiattoliamo • 25 prove
 
 Gioco da festa in 3D per 2–10 persone con uno schermo condiviso e un telefono per giocatore.
 
@@ -16,7 +16,7 @@ Le stanze restano in memoria sul server. I giocatori automatici sono disponibili
 
 ## Regole
 
-Calcio e volley sono disponibili da 2 a 6 giocatori. Da 7 a 10 scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna alle 16 disponibili.
+Calcio e volley sono disponibili da 2 a 6 giocatori. Da 7 a 10 scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna alle 23 disponibili.
 
 Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Per ciascun lancio hai quattro puzzette al 100%, 75%, 50% e 25% della potenza. Usale in discesa per riprendere quota. Esaurite le spinte puoi ancora rimbalzare sui funghi, che non le ricaricano. Il volo finisce a terra. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 10 punti per ogni ghianda.
 
@@ -42,6 +42,13 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 16. **Miniera dorata** — Tocca fino al verde e fermati per mezzo secondo per salvare il cristallo.
 17. **Fulmine nel bosco** — Tocca appena appare VIA. Se anticipi perdi la prova in corso.
 18. **Slalom sul fiume** — Tieni per spostarti a destra e lascia per andare a sinistra. Segui la freccia.
+19. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
+20. **Ruba la ghianda d'oro** — Salta tra i rami e tieni la ghianda più a lungo. Da 7 giocatori le ghiande sono due.
+21. **Rompi le pignatte** — Lanciati con la fionda. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia.
+22. **Scoiattocanestro** — Entra nel canestro dall'alto. Noce e tamburo raddoppiano i punti.
+23. **Passa l'alveare** — Chi lo tiene quando escono le api è fuori.
+24. **Cardioscoiattolo** — Corsa sul nastro tra tronchi, sassi e api. Chi resta fino alla fine prende 5 punti.
+25. **Centrascoiattolo** — Dondola sulla liana e vola sul bersaglio: 3, 2 o 1 punto.
 
 ## Sviluppo
 
