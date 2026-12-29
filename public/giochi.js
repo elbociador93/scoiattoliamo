@@ -61,13 +61,21 @@ class Calcio extends Base {
 }
 
 // ---- 2. Giù dal tronco
+// Spallata: chi corre addosso a un altro lo fa volare via, lui quasi non si sposta.
+function spallate(G, V) {
+  for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
+    const a = V[i], b = V[j]; let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || .01, R = a.r + b.r + 6; if (d >= R) continue; dx /= d; dy /= d; const s = (R - d) / 2; a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s;
+    for (const [q, z, k] of [[a, b, 1], [b, a, -1]]) if (q.tieni && !z.colpito && (Math.cos(q.a) * dx + Math.sin(q.a) * dy) * k > .25) { z.kx += dx * k * 460; z.ky += dy * k * 460; q.kx -= dx * k * 70; q.ky -= dy * k * 70; z.colpito = .35; z.urto = .4; G.ev('calcio'); }
+  }
+  for (const o of V) o.colpito = Math.max(0, (o.colpito || 0) - 1 / 60);
+}
 class Tronco extends Base {
-  constructor(g) { super(g); this.R0 = 300 + g.length * 9; this.R = this.R0; this.r = g.length > 6 ? 26 : 30; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .68, Math.sin(a) * this.R * .68, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; this.om.set(p.id, o); }); this.dur = 55; }
+  constructor(g) { super(g); this.R0 = 262 + g.length * 11; this.R = this.R0; this.r = g.length > 6 ? 27 : 32; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .68, Math.sin(a) * this.R * .68, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; this.om.set(p.id, o); }); this.dur = 55; }
   passo(dt) {
     this.tempo(dt); const O = [...this.om.values()]; for (const o of O) if (!o.vivo) o.cade = (o.cade || 0) + dt; if (this.finito) return;
-    this.dur -= dt; this.R = this.R0 * clamp(1 - Math.max(0, this.t - 6) / (this.variante?29:46), .16, 1);
-    const V = O.filter(o => o.vivo); for (const o of V) o.muovi(dt, 235); scontri(this, V, 1.05);
-    for (const o of V) if (o.puzza) { o.puzza = false; this.nubi.push({ x: o.x, y: o.y, r: 115, v: 0 }); this.ev('puzza', o.p); for (const q of V) { if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < 125 + o.r) { q.kx += dx / d * 560; q.ky += dy / d * 560; q.urto = .6; } } }
+    this.dur -= dt; this.R = this.R0 * clamp(1 - Math.max(0, this.t - 5) / (this.variante?27:42), .2, 1);
+    const V = O.filter(o => o.vivo); for (const o of V) { o.muovi(dt, 250); const d = Math.hypot(o.x, o.y), m = this.R - 5; if (d > m && Math.hypot(o.kx, o.ky) < 110) { o.x *= m / d; o.y *= m / d; } } spallate(this, V); // da soli non si cade: serve una spinta
+    for (const o of V) if (o.puzza) { o.puzza = false; this.nubi.push({ x: o.x, y: o.y, r: 115, v: 0 }); this.ev('puzza', o.p); for (const q of V) { if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < 150 + o.r) { q.kx += dx / d * 800; q.ky += dy / d * 800; q.urto = .6; } } }
     const giu = V.filter(o => Math.hypot(o.x, o.y) > this.R + 6); for (const o of giu) { o.vivo = false; o.via = this.t; o.tieni = false; this.ev('cade'); }
     const restano = V.length - giu.length; if (restano <= 1 || this.dur <= 0) { this.finito = true; }
   }
@@ -167,7 +175,7 @@ class Lancio extends Base {
   }
   atterra(){
     const o=this.ora,v=this.v;
-    v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+10*v.gh;
+    v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+v.gh;
     o.punti.push(v.tot);o.tot+=v.tot;this.fase='fermo';this.f=0;this.ev('fischio');
   }
   classifica(){return pos([...this.om.values()],o=>o.tot)}
@@ -213,9 +221,7 @@ const prove={
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde. Attento ai falsi segnali','Pesca'],
  equilibrio:['Sul filo','Resta in equilibrio con il vento.','Tieni per inclinarti a destra','Lascia per inclinarti a sinistra. Resta al centro','Bilancia'],
  forno:['Biscotti di ghianda','Cuoci ogni biscotto al punto giusto.','Tieni premuto fino alla zona verde','Rilascia per servire. Se brucia perdi tempo','Cuoci'],
- miniera:['Miniera dorata','Rompi la roccia e salva il cristallo.','Tocca finché la barra arriva nel verde','Fermati per mezzo secondo o il cristallo si rompe','Scava'],
- lampi:['Fulmine nel bosco','Vince chi reagisce prima al verde.','Tocca appena appare VIA','Se anticipi perdi la prova in corso','Scatta'],
- slalom:['Slalom sul fiume','Attraversa le porte dalla parte giusta.','Tieni per spostarti a destra','Lascia per andare a sinistra. Segui la freccia','Sterza']
+ lampi:['Fulmine nel bosco','Vince chi reagisce prima al verde.','Tocca appena appare VIA','Se anticipi perdi la prova in corso','Scatta']
 };
 class Piste extends Base{
  constructor(g,id){
@@ -242,14 +248,13 @@ class Piste extends Base{
     case 'mira':this.premio(o,d<.05?5:d<.14?2:0);o.lock=.55;break;
     case 'ritmo':if(!o.used){o.used=true;this.premio(o,Math.abs(this.phase-.8)<.145?2:0)}break;
     case 'memoria':if(this.phase>=3.5)o.tries++;break;
-    case 'miniera':o.val+=.1;if(o.val>o.target+.045){o.lock=.85;o.val=0;this.premio(o,0)}break;
     case 'lampi':if(!o.used){o.used=true;this.premio(o,this.phase>=this.signal?Math.max(1,10-Math.round((this.variante?21:13)*(this.phase-this.signal))):0)}break;
    }
  }
  su(id){
    const o=this.om.get(id);if(!o||!o.down||this.finito)return;o.down=false;
    if(this.id==='pesca'&&!o.used&&this.t-o.last>.25){
-     o.used=true;this.premio(o,this.phase>=this.signal&&this.phase<this.signal+(this.variante?.41:.63)?3:0)
+     o.used=true;o.tirata=this.t;this.premio(o,this.phase>=this.signal&&this.phase<this.signal+(this.variante?.41:.63)?3:0)
    }
    if(this.id==='forno'&&o.val>0){this.premio(o,Math.abs(o.val-o.target)<.105?3:0);o.val=0;o.lock=.35;o.target=.45+.4*this.rand(++o.tries)}
  }
@@ -257,10 +262,9 @@ class Piste extends Base{
    if(this.finito)return;
    this.tempo(dt);this.dur=Math.max(0,this.totale-this.t);
    const id=this.id,fast=this.variante, t=Math.min(this.t,this.totale-.00001);
-   const period=id==='memoria'?7:id==='pesca'||id==='lampi'?3.75:id==='ritmo'?1:id==='slalom'?(fast?1.8:2.5):id==='ostacoli'||id==='raccolta'?(fast?1.56:2):2;
+   const period=id==='memoria'?7:id==='pesca'||id==='lampi'?3.75:id==='ritmo'?1:id==='ostacoli'||id==='raccolta'?(fast?1.56:2):2;
    const time=id==='ritmo'?t*(.86+.012*t+fast*.12):t;
    this.turn=Math.floor(time/period);this.phase=time%period;
-   if(id==='slalom')this.phase*=2.5/period;
    if(id==='ostacoli'||id==='raccolta')this.phase*=2/period;
    const f=this.phase,r=this.rand(this.turn);
    this.ape=r<(fast?.49:.32);this.numero=2+Math.floor(r*(fast?5:4));this.signal=1.15+1.6*r;
@@ -289,12 +293,6 @@ class Piste extends Base{
        case 'forno':
         if(t===0)o.target=.7;
         if(o.down&&!o.lock){o.val+=dt*(.52+fast*.12);if(o.val>=1){o.val=0;o.down=false;o.lock=.9;this.premio(o,0)}}break;
-       case 'miniera':
-        o.target=(4+Math.floor(this.rand(o.tries)*(fast?6:4)))/10;
-        if(Math.abs(o.val-o.target)<.045&&this.t-o.last>.5){this.premio(o,3);o.val=0;o.tries++}break;
-       case 'slalom':
-        o.dir=clamp(o.dir+dt*(o.down?2:-2),-1,1);
-        if(f>=2&&!o.judged){o.judged=true;this.premio(o,o.dir*this.side>.45?2:0)}break;
      }
      if(!this.dur&&id==='memoria')this.premio(o,o.tries===o.prev?5:0);
    }
@@ -318,44 +316,45 @@ class Orso extends Base {
 // ---- Sette giochi: ghianda d'oro, pignatte, canestro, alveare, bowling, corsa, bersaglio. Misure in unità del mondo 3D.
 
 // Piattaforme: si corre da soli, un tocco salta, un secondo tocco salta ancora.
-const RAMI = [[-6.6, 2.4, 2.5], [6.6, 2.4, 2.5], [0, 3.7, 2.7], [-7, 5.6, 2.3], [7, 5.6, 2.3], [0, 7.1, 2.5]];
+const RAMI = [[-6.5, 2.4, 3], [6.5, 2.4, 3], [0, 4.9, 4.9], [0, 7.6, 2.3]]; // x, altezza, mezza larghezza
+const PALI = [[-4.6, 4.9, 1.35], [4.6, 4.9, 1.35]]; // rami verticali del secondo piano: toccandoli si torna indietro, ma si possono saltare
 class Ruba extends Base {
   constructor(g) {
-    super(g); this.rami = RAMI; this.dur = 45;
-    mesc(g).forEach((p, i) => { const o = { p, i, x: (i - (g.length - 1) / 2) * Math.min(2.2, 19 / g.length), y: 0, vy: 0, dir: i % 2 ? 1 : -1, salti: 0, terra: true, pts: 0, fermo: 0, oro: -1, scudo: 0 }; o.giu = () => this.salta(o); o.su = () => {}; this.om.set(p.id, o); });
-    this.ori = (g.length > 6 ? [[-7, 5.6], [7, 5.6]] : [[0, 7.1]]).map(([x, y]) => ({ x, y, chi: null }));
+    super(g); this.rami = RAMI; this.pali = PALI; this.dur = 45;
+    mesc(g).forEach((p, i) => { const o = { p, i, x: (i - (g.length - 1) / 2) * Math.min(2.2, 19 / g.length), y: 0, vy: 0, dir: i % 2 ? 1 : -1, salti: 0, terra: true, pts: 0, fermo: 0, oro: -1, scudo: 0, giro: 0 }; o.giu = () => this.salta(o); o.su = () => {}; this.om.set(p.id, o); });
+    this.ori = (g.length > 6 ? [[-1.3, 7.6], [1.3, 7.6]] : [[0, 7.6]]).map(([x, y]) => ({ x, y, chi: null }));
   }
   salta(o) { if (o.fermo > 0 || o.salti > 1) return; o.vy = o.salti ? 10 : 11; o.salti++; o.terra = false; this.ev('passo'); }
   prende(o, k) { o.oro = k; o.scudo = 1.1; this.ori[k].chi = o; this.ev('ghianda'); }
   passo(dt) {
-    if (this.finito) return; this.tempo(dt); this.dur -= dt; const O = [...this.om.values()], v0 = this.variante ? 6.6 : 5.4;
+    if (this.finito) return; this.tempo(dt); this.dur -= dt; const O = [...this.om.values()], v0 = this.variante ? 6.4 : 5;
     for (const o of O) {
-      o.fermo = Math.max(0, o.fermo - dt); o.scudo = Math.max(0, o.scudo - dt); const y0 = o.y;
+      o.fermo = Math.max(0, o.fermo - dt); o.scudo = Math.max(0, o.scudo - dt); o.giro = Math.max(0, o.giro - dt); const y0 = o.y, x0 = o.x;
       if (!o.fermo) o.x += o.dir * (o.oro < 0 ? v0 : v0 * .9) * dt;
       if (o.x > 10.6) { o.x = 10.6; o.dir = -1; } if (o.x < -10.6) { o.x = -10.6; o.dir = 1; }
+      for (const [x, y, h] of this.pali) if (o.y > y - .2 && o.y < y + h && (x0 - x) * (o.x - x) <= .42 * Math.abs(x0 - x) && Math.abs(o.x - x) < .42 && Math.sign(x - x0) === o.dir) { o.x = x - o.dir * .43; o.dir *= -1; }
       o.vy -= 26 * dt; o.y += o.vy * dt; o.terra = false;
       if (o.vy <= 0) { if (o.y <= 0) { o.y = 0; o.terra = true; } else for (const [x, y, w] of this.rami) if (y0 >= y - .001 && o.y <= y && Math.abs(o.x - x) < w + .2) { o.y = y; o.terra = true; break; } }
       if (o.terra) { o.vy = 0; o.salti = 0; } else if (!o.salti && o.vy < -2) o.salti = 1;
       if (o.oro >= 0) o.pts += 10 * dt;
     }
-    this.ori.forEach((r, k) => {
-      if (r.chi) { r.x = r.chi.x; r.y = r.chi.y; }
-      const da = r.chi; if (da && da.scudo) return;
-      const q = O.find(o => o !== da && o.oro < 0 && !o.fermo && Math.abs(o.x - r.x) < (da ? .85 : 1) && Math.abs(o.y - r.y) < 1.25);
-      if (q) { if (da) { da.oro = -1; da.fermo = .6; this.ev('urto'); } this.prende(q, k); }
-    });
+    // Chi si scontra torna indietro, ognuno dalla sua parte.
+    for (let i = 0; i < O.length; i++) for (let j = i + 1; j < O.length; j++) { let a = O[i], b = O[j]; if (a.giro || b.giro || Math.abs(a.x - b.x) > .8 || Math.abs(a.y - b.y) > 1.1) continue; if (a.x > b.x) [a, b] = [b, a]; if (a.dir < 0 && b.dir > 0) continue; a.dir = -1; b.dir = 1; a.giro = b.giro = .3; this.ruba(a, b); this.ruba(b, a); this.ev('urto'); }
+    for (const r of this.ori) { const k = this.ori.indexOf(r); if (r.chi) { r.x = r.chi.x; r.y = r.chi.y; } const da = r.chi; if (da && da.scudo) continue; const q = O.find(o => o !== da && o.oro < 0 && !o.fermo && Math.abs(o.x - r.x) < (da ? .85 : 1) && Math.abs(o.y - r.y) < 1.25); if (q) da ? this.ruba(q, da) : this.prende(q, k); }
     if (this.dur <= 0) this.finito = true;
   }
+  ruba(ladro, da) { if (da.oro < 0 || da.scudo || ladro.oro >= 0 || ladro.fermo) return; const k = da.oro; da.oro = -1; da.fermo = .5; this.prende(ladro, k); this.ev('urto'); }
   classifica() { return pos([...this.om.values()], o => Math.round(o.pts)); }
 }
 
 // Fionda: la freccia gira da sola, tieni per la forza, lascia per volare. In aria una puzzetta per volo.
+const G_FIONDA = 15;
 class Fionda extends Base {
   constructor(g) {
     super(g); this.dur = 45; this.tamburi = [-9.4, 9.4]; this.pezzi = [];
-    mesc(g).forEach((p, i) => { const o = { p, i, x: (i - (g.length - 1) / 2) * Math.min(2.2, 16 / g.length), y: 0, vx: 0, vy: 0, st: 'mira', a: caso(.6, 2.5), va: i % 2 ? 1 : -1, forza: 0, f: 0, gas: 0, tamb: false, noce: false, pts: 0, male: 0, delta: 0, esito: 0 };
-      o.giu = () => { if (o.st === 'mira' && !o.male) { o.st = 'carica'; o.f = 0; } else if (o.st === 'vola' && o.gas) { o.gas = 0; o.vy = Math.max(0, o.vy) + 6; this.ev('puzza', o.p); this.nubi.push({ x: o.x, y: o.y, r: .9, v: 0 }); } };
-      o.su = () => { if (o.st !== 'carica') return; const v = 6.5 + 11.5 * o.forza; o.st = 'vola'; o.vx = Math.cos(o.a) * v; o.vy = Math.sin(o.a) * v; o.y = .02; o.gas = 1; o.tamb = false; this.ev('razzo'); };
+    mesc(g).forEach((p, i) => { const o = { p, i, x: (i - (g.length - 1) / 2) * Math.min(2.2, 16 / g.length), y: 0, vx: 0, vy: 0, st: 'mira', a: caso(.6, 2.5), va: i % 2 ? 1 : -1, forza: 0, f: 0, gas: 0, doppio: 0, noce: false, pts: 0, male: 0, delta: 0, esito: 0 };
+      o.giu = () => { if (o.st === 'mira' && !o.male) { o.st = 'carica'; o.f = 0; } else if (o.st === 'vola' && o.gas) { if (!this.libere) o.gas = 0; o.vy = this.libere ? Math.min(6.5, Math.max(o.vy, 0) + 3.6) : Math.max(0, o.vy) + 6; this.ev('puzza', o.p); this.nubi.push({ x: o.x, y: o.y, r: this.libere ? .6 : .9, v: 0 }); } };
+      o.su = () => { if (o.st !== 'carica') return; const v = 6.5 + 11.5 * o.forza; o.st = 'vola'; o.vx = Math.cos(o.a) * v; o.vy = Math.sin(o.a) * v; o.y = .02; o.gas = 1; this.ev('razzo'); };
       this.om.set(p.id, o); });
   }
   premio(o, n) { o.pts = Math.max(0, o.pts + n); o.delta = n; o.esito++; this.ev(n > 0 ? 'ghianda' : 'urto'); this.pezzi.push({ x: o.x, y: o.y + 1.6, t: this.t, testo: (n > 0 ? '+' : '') + n }); }
@@ -363,15 +362,15 @@ class Fionda extends Base {
   passo(dt) {
     if (this.finito) return; this.tempo(dt); this.dur -= dt; this.pezzi = this.pezzi.filter(q => this.t - q.t < .9); this.aggiorna(dt);
     for (const o of this.om.values()) {
-      o.male = Math.max(0, o.male - dt);
-      if (o.st === 'mira') { o.a += o.va * (this.variante ? 2.5 : 1.8) * dt; if (o.a > 2.85) { o.a = 2.85; o.va = -1; } if (o.a < .29) { o.a = .29; o.va = 1; } }
+      o.male = Math.max(0, o.male - dt); o.doppio = Math.max(0, o.doppio - dt);
+      if (o.st === 'mira') { o.a += o.va * (this.variante ? 2.5 : 1.8) * (this.libere ? .72 : 1) * dt; if (o.a > 2.85) { o.a = 2.85; o.va = -1; } if (o.a < .29) { o.a = .29; o.va = 1; } }
       if (o.st === 'carica') { o.f += dt; o.forza = .5 - .5 * Math.cos(o.f * 3.1); }
       if (o.st !== 'vola') continue;
-      const y0 = o.y; o.vy -= 15 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
+      const y0 = o.y; o.vy -= G_FIONDA * dt; o.x += o.vx * dt; o.y += o.vy * dt;
       if (Math.abs(o.x) > 10.8) { o.x = Math.sign(o.x) * 10.8; o.vx *= -.7; this.ev('urto'); } if (o.y > 11) { o.y = 11; o.vy = Math.min(0, o.vy); }
-      if (o.vy < 0 && o.y < 1.1 && y0 >= 1.1 - .3 && this.tamburi.some(x => Math.abs(x - o.x) < 1.15)) { o.y = 1.1; o.vy = 14.5; o.vx = -Math.sign(o.x) * Math.max(4, Math.abs(o.vx)); o.tamb = true; o.gas = 1; this.ev('molla'); }
+      if (o.vy < 0 && o.y < 1.1 && y0 >= 1.1 - .3 && this.tamburi.some(x => Math.abs(x - o.x) < 1.15)) { o.y = 1.1; o.vy = 14.5; o.vx = -Math.sign(o.x) * Math.max(4, Math.abs(o.vx)); o.doppio = 3; o.gas = 1; this.ev('molla'); }
       this.volo(o, y0);
-      if (o.y <= 0) { o.y = 0; o.vx = o.vy = 0; o.st = 'mira'; o.tamb = false; }
+      if (o.y <= 0) { o.y = 0; o.vx = o.vy = 0; o.st = 'mira'; }
     }
     if (this.dur <= 0) this.finito = true;
   }
@@ -382,15 +381,16 @@ class Pignatte extends Fionda {
   nuova(b) { const r = Math.random(); b.tipo = r < .2 ? 'alveare' : r < .34 ? 'oro' : 'pignatta'; b.nata = this.t; b.viva = true; b.col = Math.floor(Math.random() * 5); return b; }
   bx(b) { return b.x + Math.sin(this.t * (this.variante ? 2.2 : 1.3) + b.i * 1.7) * .4; }
   aggiorna() { for (const b of this.bers) if (!b.viva && this.t - b.rotta > 2.4) this.nuova(b); }
-  volo(o) { for (const b of this.bers) { if (!b.viva || this.t - b.nata < .3 || Math.hypot(this.bx(b) - o.x, b.y - o.y - .7) > 1.15) continue; b.viva = false; b.rotta = this.t; if (b.tipo === 'alveare') { o.vx *= .2; o.vy = Math.min(o.vy, 0); o.male = 1.4; this.premio(o, -2); } else { this.ev('scoppio'); this.premio(o, (b.tipo === 'oro' ? 3 : 1) * (o.tamb ? 2 : 1)); } } }
+  volo(o) { for (const b of this.bers) { if (!b.viva || this.t - b.nata < .3 || Math.hypot(this.bx(b) - o.x, b.y - o.y - .7) > 1.15) continue; b.viva = false; b.rotta = this.t; if (b.tipo === 'alveare') { o.vx *= .2; o.vy = Math.min(o.vy, 0); o.male = 1.4; this.premio(o, -2); } else { this.ev('scoppio'); this.premio(o, (b.tipo === 'oro' ? 3 : 1) * (o.doppio ? 2 : 1)); } } }
 }
 class Canestro extends Fionda {
-  constructor(g) { super(g); this.ceste = (g.length > 5 ? [-5, 5] : [0]).map((x, i) => ({ x0: x, x, y: 6, i })); this.noci = Array.from({ length: g.length > 5 ? 5 : 3 }, (_, i) => ({ i, x: 0, y: 0, via: 0 })); this.noci.forEach(n => this.posa(n)); }
-  posa(n) { n.x = caso(-8, 8); n.y = caso(1.2, 4); }
-  aggiorna(dt) { for (const c of this.ceste) c.x = c.x0 + Math.sin(this.t * (this.variante ? 1.3 : .8) + c.i * 2) * (this.ceste.length > 1 ? 2.2 : 4.5) * Math.min(1, this.t / 6); for (const n of this.noci) if (n.via > 0 && (n.via -= dt) <= 0) this.posa(n); }
+  constructor(g) { super(g); this.libere = true; this.dur = 50; this.ceste = (g.length > 5 ? [-5, 5] : [0]).map((x, i) => ({ x0: x, x, y: 5, i })); this.noci = Array.from({ length: g.length > 5 ? 5 : 3 }, (_, i) => ({ i, x: 0, y: 0, via: 0 })); this.noci.forEach(n => this.posa(n)); }
+  posa(n) { n.x = caso(-8, 8); n.y = caso(1.2, 3.6); }
+  aggiorna(dt) { for (const c of this.ceste) c.x = c.x0 + Math.sin(this.t * (this.variante ? 1 : .45) + c.i * 2) * (this.ceste.length > 1 ? 1.5 : 3) * Math.min(1, this.t / 10); for (const n of this.noci) if (n.via > 0 && (n.via -= dt) <= 0) this.posa(n); }
   volo(o, y0) {
     for (const n of this.noci) if (n.via <= 0 && !o.noce && Math.hypot(n.x - o.x, n.y - o.y - .7) < 1.1) { o.noce = true; n.via = 3; this.ev('noce'); }
-    for (const c of this.ceste) if (o.vy < 0 && y0 >= c.y && o.y < c.y && Math.abs(o.x - c.x) < 1.05) { this.premio(o, (o.noce ? 2 : 1) * (o.tamb ? 2 : 1)); this.ev('gol'); o.noce = false; o.vx *= .15; c.t = this.t; }
+    for (const c of this.ceste) { const d = c.x - o.x; if (o.y > c.y - .3 && o.y < c.y + 3.2 && Math.abs(d) < 2.6) { o.vx += (d * 3.2 - o.vx) * Math.min(1, 3.4 / 60); } // sopra il canestro una mano aiuta a centrarlo
+      if (o.vy < 0 && y0 >= c.y && o.y < c.y && Math.abs(d) < 1.45) { this.premio(o, (o.noce ? 2 : 1) * (o.doppio ? 2 : 1)); this.ev('gol'); o.noce = false; o.vx *= .15; o.gas = 0; c.t = this.t; } }
   }
 }
 
@@ -398,7 +398,7 @@ class Canestro extends Fionda {
 class Alveare extends Base {
   constructor(g) { super(g); this.R = 290 + g.length * 10; this.r = g.length > 6 ? 26 : 29; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .66, Math.sin(a) * this.R * .66, this.r); o.a = a + Math.PI; o.via = 999; this.om.set(p.id, o); }); this.pausa = 1.2; this.porta = null; }
   vivi() { return [...this.om.values()].filter(o => o.vivo); }
-  affida() { const V = this.vivi(), n = V.length, q = V[Math.floor(Math.random() * n)]; this.durata = (n > 7 ? caso(5, 7) : n > 4 ? caso(6, 9) : caso(8, 12)) * (this.variante ? .75 : 1); this.f = 0; this.passa(q, null); }
+  affida() { const V = this.vivi(), n = V.length, q = V[Math.floor(Math.random() * n)]; this.durata = (n > 7 ? caso(5, 7) : n > 4 ? caso(8, 11) : n > 2 ? caso(11, 15) : caso(13, 18)) * (this.variante ? .75 : 1); this.f = 0; this.passa(q, null); }
   passa(o, da) { this.porta = o; this.da = da; this.tocco = this.t; this.ev('orecchio'); }
   passo(dt) {
     this.tempo(dt); for (const o of this.om.values()) if (!o.vivo) o.cade = (o.cade || 0) + dt; if (this.finito) return; const V = this.vivi();
@@ -451,59 +451,116 @@ class Bowling extends Base {
 // Corsa sul nastro: si salta, si raccoglie, chi inciampa scivola indietro. Chi cade dal nastro smette di raccogliere.
 class Cardio extends Base {
   constructor(g) {
-    super(g); this.dur = 40; this.S = 0; this.cose = []; let d = 14, u = '';
-    while (d < 430) { let t = ['tronco', 'ape', 'tronco', 'sasso'][Math.floor(Math.random() * 4)]; if (t === 'ape' && u === 'ape') t = 'tronco'; u = t; this.cose.push({ t, d, y: t === 'ape' ? 2.05 : 0 }); const alto = Math.random() < .5, n = 2 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) this.cose.push({ t: 'ghianda', d: d + (t !== 'ape' && alto ? (i - (n - 1) / 2) * 1.1 : 3 + i * 1.1), y: t !== 'ape' && alto ? 2.1 : .65, i: this.cose.length }); d += caso(7.6, 11); }
-    g.forEach((p, i) => { const o = { p, i, x: 0, y: 0, vy: 0, salti: 0, pts: 0, male: 0, scudo: 0, vivo: true, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { if (o.vivo && !(o.male > .3) && o.salti < 2) { o.vy = o.salti ? 7.6 : 9.4; o.salti++; this.ev('passo'); } }; o.su = () => {}; this.om.set(p.id, o); });
+    super(g); this.dur = 36; this.S = 0; this.cose = []; let d = 15, u = 0; const met = (t, dd, y) => this.cose.push({ t, d: d + dd, y, i: this.cose.length });
+    // Tre figure, sempre leggibili: ostacolo basso, ostacolo alto (doppio salto), ghiande a terra.
+    while (d < 330) { const k = d < 40 ? 0 : [0, 1, 0, 2][Math.floor(Math.random() * 4)], f = k === 1 && u === 1 ? 0 : k; u = f; if (f === 0) { met('basso', 0, 0); met('ghianda', -.6, 2.15); met('ghianda', .6, 2.15); } if (f === 1) { met('alto', 0, 0); met('ghianda', -.6, 3.75); met('ghianda', .6, 3.75); } for (const e of f === 2 ? [0, 1.3, 2.6, 3.9] : [5.6, 6.9]) met('ghianda', e, .65); d += caso(12, 14.5); }
+    g.forEach((p, i) => { const o = { p, i, x: 0, y: 0, vy: 0, salti: 0, pts: 0, male: 0, scudo: 0, vivo: true, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { if (o.vivo && !(o.male > .3) && o.salti < 2) { o.vy = o.salti ? 9 : 9.6; o.salti++; this.ev('passo'); } }; o.su = () => {}; this.om.set(p.id, o); });
   }
-  get vel() { return (this.variante ? 9.2 : 7.4) + this.t * .1; }
+  get vel() { return (this.variante ? 8.4 : 6.4) + this.t * .055; }
   passo(dt) {
     if (this.finito) return; this.tempo(dt); this.dur -= dt; this.S += this.vel * dt; const O = [...this.om.values()];
     for (const o of O) {
       if (!o.vivo) { o.cade = (o.cade || 0) + dt; continue; }
-      o.male = Math.max(0, o.male - dt); o.scudo = Math.max(0, o.scudo - dt); o.x = Math.min(0, o.x + (o.male ? -4.4 : .45) * dt); o.vy -= 26 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.salti = 0; }
-      for (const q of this.cose) { const x = q.d - this.S; if (Math.abs(x - o.x) > .75 || o.fatte.has(q)) continue; if (q.t === 'ghianda') { if (Math.abs(o.y + .7 - q.y) < 1.05) { o.fatte.add(q); o.pts++; o.delta = 1; o.esito++; if (this.t - (this.suono || 0) > .1) { this.suono = this.t; this.ev('ghianda'); } } } else if (!o.scudo && (q.t === 'ape' ? o.y > .55 && o.y < 2.7 : o.y < .75)) { o.fatte.add(q); o.male = .55; o.scudo = 1.2; o.pts = Math.max(0, o.pts - 1); o.delta = -1; o.esito++; this.ev('urto'); } }
-      if (o.x < -7.6) { o.vivo = false; this.ev('cade'); }
+      o.male = Math.max(0, o.male - dt); o.scudo = Math.max(0, o.scudo - dt); o.x = Math.min(0, o.x + (o.male ? -3 : .5) * dt); o.vy -= 25 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.salti = 0; }
+      for (const q of this.cose) { const x = q.d - this.S; if (Math.abs(x - o.x) > .8 || o.fatte.has(q)) continue; if (q.t === 'ghianda') { if (Math.abs(o.y + .7 - q.y) < 1.05) { o.fatte.add(q); o.pts++; o.delta = 1; o.esito++; if (this.t - (this.suono || 0) > .1) { this.suono = this.t; this.ev('ghianda'); } } } else if (!o.scudo && Math.abs(x - o.x) < .6 && o.y < (q.t === 'alto' ? 1.75 : .7)) { o.fatte.add(q); o.male = .55; o.scudo = 1.2; o.delta = -1; o.esito++; this.ev('urto'); } }
+      if (o.x < -5) { o.vivo = false; this.ev('cade'); }
     }
     if (this.dur <= 0 || !O.some(o => o.vivo)) { this.finito = true; for (const o of O) if (o.vivo) o.pts += 5; }
   }
   classifica() { return pos([...this.om.values()], o => o.pts); }
 }
 
+// Slalom: la corrente porta ghiande (+2) e coccodrilli (-1). Tieni per andare a destra, lascia per andare a sinistra.
+class Slalom extends Base {
+  constructor(g) {
+    super(g); this.dur = 36; this.S = 0; this.cose = []; let d = 9, l = 1, uguali = 0; while (d < 330) { const cambia = uguali > 1 || Math.random() < .55; if (cambia) { l = -l; uguali = 0; } else uguali++; this.cose.push({ t: 'ghianda', d, l, i: this.cose.length }); if (Math.random() < .62) this.cose.push({ t: 'cocco', d, l: -l, i: this.cose.length }); d += cambia ? 6 : 4.6; }
+    g.forEach((p, i) => { const o = { p, i, x: 0, dir: 0, tieni: false, pts: 0, male: 0, bene: 0, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { o.tieni = true; }; o.su = () => { o.tieni = false; }; this.om.set(p.id, o); });
+  }
+  get vel() { return (this.variante ? 7 : 5.2) + this.t * .03; }
+  passo(dt) {
+    if (this.finito) return; this.tempo(dt); this.dur -= dt; this.S += this.vel * dt;
+    for (const o of this.om.values()) {
+      o.male = Math.max(0, o.male - dt); o.bene = Math.max(0, o.bene - dt); o.dir = clamp(o.dir + (o.tieni ? 1 : -1) * (this.variante ? 3.6 : 2.9) * dt, -1, 1); o.x = o.dir;
+      for (const q of this.cose) { const z = q.d - this.S; if (z > 1) break; if (z < -.7 || o.fatte.has(q) || Math.abs(z) > .6 || Math.abs(o.dir - q.l * .85) > .55) continue; o.fatte.add(q); const n = q.t === 'ghianda' ? 2 : -1; o.pts = Math.max(0, o.pts + n); o.delta = n; o.esito++; if (n > 0) o.bene = .35; else o.male = .6; this.ev(n > 0 ? 'ghianda' : 'urto'); }
+    }
+    if (this.dur <= 0) this.finito = true;
+  }
+  classifica() { return pos([...this.om.values()], o => o.pts); }
+}
+
+// Miniera: carrelli sui binari in discesa, fino a 6 giocatori, ognuno nel suo riquadro. Vince chi arriva in fondo per primo.
+class Miniera extends Base {
+  constructor(g) {
+    super(g); this.L = 460; this.dur = 70; this.cose = []; let d = 34, u = false; while (d < this.L - 16) { const alto = !u && d > 80 && Math.random() < .36; u = alto; this.cose.push({ t: alto ? 'alto' : 'basso', d, i: this.cose.length, forma: Math.floor(Math.random() * 3) }); for (const e of [-.8, .8]) this.cose.push({ t: 'ghianda', d: d + e, y: alto ? 3.1 : 1.9, i: this.cose.length }); if (Math.random() < .6) for (const e of [8, 9.8, 11.6]) this.cose.push({ t: 'ghianda', d: d + e, y: .7, i: this.cose.length }); d += caso(23, 28); }
+    g.forEach((p, i) => { const o = { p, i, x: 0, S: 0, v: 6, y: 0, vy: 0, salti: 0, male: 0, gh: 0, arrivo: 0, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { if (o.arrivo || o.salti > 1) return; o.vy = o.salti ? 8.6 : 9.4; o.salti++; this.ev('passo'); }; o.su = () => {}; this.om.set(p.id, o); });
+  }
+  static h(d) { return -d * .2 + 2.6 * Math.sin(d / 15) + 1.1 * Math.sin(d / 6.7 + 1); }
+  static c(d) { return 5.5 * Math.sin(d / 41) + 2.2 * Math.sin(d / 19 + 2); }
+  passo(dt) {
+    if (this.finito) return; this.tempo(dt); this.dur -= dt; const O = [...this.om.values()];
+    for (const o of O) {
+      if (o.arrivo) { o.v *= Math.exp(-2 * dt); o.S += o.v * dt; continue; }
+      const pen = (Miniera.h(o.S + 1) - Miniera.h(o.S - 1)) / 2, meta = (this.variante ? 15 : 12.2) - pen * 7; o.v += (meta - o.v) * Math.min(1, dt * (o.v > meta ? .5 : 1.5)); o.S += o.v * dt; o.x = o.S; o.male = Math.max(0, o.male - dt);
+      o.vy -= 25 * dt; o.y += o.vy * dt; if (o.y <= 0) { if (o.vy < -6) this.ev('calcio'); o.y = 0; o.vy = 0; o.salti = 0; }
+      for (const q of this.cose) { const x = q.d - o.S; if (x > 1.2) break; if (x < -1.2 || o.fatte.has(q)) continue; if (q.t === 'ghianda') { if (Math.abs(o.y + .8 - q.y) < 1.15) { o.fatte.add(q); o.gh++; o.v = Math.min(meta + 3.5, o.v + 1.1); o.delta = 1; o.esito++; this.ev('ghianda'); } } else if (Math.abs(x) < .8 && o.y < (q.t === 'alto' ? 1.7 : .65)) { o.fatte.add(q); o.v *= .3; o.male = .9; o.delta = -1; o.esito++; this.ev('scoppio'); } }
+      if (o.S >= this.L) { o.arrivo = this.t; this.primo = this.primo || this.t; this.ev('gol'); }
+    }
+    if (O.every(o => o.arrivo) || this.dur <= 0 || (this.primo && this.t - this.primo > 12)) { this.chiudi = (this.chiudi || 0) + dt; if (this.chiudi > 1.2) this.finito = true; }
+  }
+  posto(o) { return 1 + [...this.om.values()].filter(q => q !== o && this.val(q) > this.val(o)).length; }
+  val(o) { return o.arrivo ? 1e5 - o.arrivo : o.S; }
+  classifica() { return pos([...this.om.values()], o => this.val(o)); }
+}
+
 // Dondola sulla liana e vola sul bersaglio: blu 1, bianco 2, rosso 3. Cinque manche, tutti insieme.
 class Centra extends Base {
   constructor(g) { super(g); this.manche = 5; this.n = 0; g.forEach((p, i) => { const o = { p, i, pts: 0, x: 0, delta: 0, esito: 0 }; o.giu = () => { if (o.st === 'liana' && !o.pompa) o.pompa = true; else if (o.st === 'vola' && o.gas) { o.gas = 0; o.vy = Math.max(0, o.vy) + 4.6; this.ev('puzza', o.p); this.nubi.push({ x: o.x, y: o.y, i: o.i, r: .8, v: 0 }); } }; o.su = () => { if (o.st === 'liana' && o.pompa) this.stacca(o); }; this.om.set(p.id, o); }); this.nuova(); }
-  nuova() { this.n++; this.f = 0; this.fine = 0; this.centro = caso(.6, 7.2); this.nubi = []; for (const o of this.om.values()) Object.assign(o, { st: 'liana', pompa: false, amp: .35, fase: 0, gas: 0, preso: null }); this.pendolo(0); }
-  pendolo(dt) { for (const o of this.om.values()) if (o.st === 'liana') { if (o.pompa) o.amp = Math.min(1.2, o.amp + dt * .42); o.fase += dt * (this.variante ? 2.5 : 2.05); o.th = o.amp * Math.sin(o.fase); o.x = -7.4 + Math.sin(o.th) * 5.2; o.y = 7 - Math.cos(o.th) * 5.2 - .7; } }
-  stacca(o) { const w = o.amp * Math.cos(o.fase) * (this.variante ? 2.5 : 2.05) * 5.2; o.st = 'vola'; o.gas = 1; o.vx = Math.cos(o.th) * w; o.vy = Math.sin(o.th) * w; this.ev('folata'); }
+  get ritmo() { return this.variante ? 2.5 : 2.05; }
+  nuova() { this.n++; this.f = 0; this.fine = 0; this.centro = caso(4.4, 8.8); this.oro = this.dove(); this.nubi = []; for (const o of this.om.values()) Object.assign(o, { st: 'liana', pompa: false, amp: .35, fase: 0, gas: 0, preso: null, noce: false }); this.pendolo(0); }
+  // La ghianda sta su un volo che arriva davvero al centro: si può prendere e fare punti.
+  dove() {
+    let meglio = null; for (let k = 0; k < 400; k++) { const amp = caso(.75, 1.2), f = caso(.2, .9), th = amp * Math.sin(f), w = amp * Math.cos(f) * this.ritmo * 5.2, tp = caso(.35, .9); let x = -7.4 + Math.sin(th) * 5.2, y = 6.3 - Math.cos(th) * 5.2, vx = Math.cos(th) * w, vy = Math.sin(th) * w, t = 0, P = []; while (y > 0) { vy -= 14 / 60; if (t < tp && t + 1 / 60 >= tp) vy = Math.max(0, vy) + 4.6; x += vx / 60; y += vy / 60; t += 1 / 60; P.push([x, y]); } const d = Math.abs(x - this.centro), q = P[Math.floor(P.length * .55)]; if (q[1] > 1.6 && (!meglio || d < meglio.d)) meglio = { d, x: q[0], y: q[1] + .7 }; if (d < .3 && q[1] > 1.6) break; }
+    return meglio;
+  }
+  pendolo(dt) { for (const o of this.om.values()) if (o.st === 'liana') { if (o.pompa) o.amp = Math.min(1.2, o.amp + dt * .46); o.fase += dt * this.ritmo; o.th = o.amp * Math.sin(o.fase); o.x = -7.4 + Math.sin(o.th) * 5.2; o.y = 7 - Math.cos(o.th) * 5.2 - .7; } }
+  stacca(o) { const w = o.amp * Math.cos(o.fase) * this.ritmo * 5.2; o.st = 'vola'; o.gas = 1; o.vx = Math.cos(o.th) * w; o.vy = Math.sin(o.th) * w; this.ev('folata'); }
   passo(dt) {
     if (this.finito) return; this.tempo(dt); this.f += dt; this.pendolo(dt); const O = [...this.om.values()];
-    for (const o of O) { if (o.st === 'liana' && this.f > 9) { if (o.pompa) this.stacca(o); else { o.st = 'terra'; o.preso = 0; } } if (o.st !== 'vola') continue; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.st = 'terra'; const d = Math.abs(o.x - this.centro); o.preso = d < .55 ? 3 : d < 1.5 ? 2 : d < 2.7 ? 1 : 0; o.pts += o.preso; o.delta = o.preso; o.esito++; this.ev(o.preso ? 'ghianda' : 'urto'); } }
+    for (const o of O) {
+      if (o.st === 'liana' && this.f > 10) { if (o.pompa) this.stacca(o); else { o.st = 'terra'; o.preso = 0; } } if (o.st !== 'vola') continue; o.vy -= 14 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
+      if (!o.noce && Math.hypot(o.x - this.oro.x, o.y + .7 - this.oro.y) < 1.15) { o.noce = true; this.ev('noce'); }
+      if (o.y <= 0) { o.y = 0; o.st = 'terra'; const d = Math.abs(o.x - this.centro); o.preso = (d < .6 ? 3 : d < 1.6 ? 2 : d < 2.8 ? 1 : 0) * (o.noce ? 2 : 1); o.pts += o.preso; o.delta = o.preso; o.esito++; this.ev(o.preso ? 'ghianda' : 'urto'); }
+    }
     if (O.every(o => o.st === 'terra')) { this.fine += dt; if (this.fine > 1.5) { if (this.n >= this.manche) this.finito = true; else this.nuova(); } }
   }
   classifica() { return pos([...this.om.values()], o => o.pts); }
 }
 const NUOVI = {
   bowling: { nome: 'Bowling', C: Bowling, turni: true, regola: 'Butta giù i funghi. Spare vale 15, strike 20.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per tirare', 'Mentre rotola hai una puzzetta: tasto sinistra o destra'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
-  ruba: { nome: 'Ruba la ghianda d’oro', C: Ruba, regola: 'Tieni la ghianda d’oro più a lungo di tutti.', comandi: ['Corri da solo. Tocca per saltare, tocca ancora per il doppio salto', 'Vai addosso a chi ha la ghianda per rubarla'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
-  pignatte: { nome: 'Rompi le pignatte', C: Pignatte, regola: 'Rompi più pignatte che puoi. Quella d’oro vale 3, l’alveare toglie 2.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Sul tamburo i punti raddoppiano'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
-  canestro: { nome: 'Scoiattocanestro', C: Canestro, regola: 'Lanciati nel canestro dall’alto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Noce e tamburo raddoppiano i punti'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
+  ruba: { nome: 'Ruba la ghianda d’oro', C: Ruba, regola: 'Tieni la ghianda d’oro più a lungo di tutti.', comandi: ['Corri da solo. Tocca per saltare, tocca ancora per il doppio salto', 'Chi si scontra torna indietro. Vai addosso a chi ha la ghianda per rubarla'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
+  pignatte: { nome: 'Rompi le pignatte', C: Pignatte, regola: 'Rompi più pignatte che puoi. Quella d’oro vale 3, l’alveare toglie 2.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Il tamburo raddoppia i punti per 3 secondi'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
+  canestro: { nome: 'Scoiattocanestro', C: Canestro, regola: 'Lanciati nel canestro dall’alto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo ogni tocco è una puzzetta. Puoi farne quante vuoi! Noce e tamburo raddoppiano'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   alveare: { nome: 'Passa l’alveare', C: Alveare, regola: 'Non farti trovare con l’alveare in mano quando escono le api!', comandi: ['Tieni premuto: corri dove punta la freccia. Tocca un altro per passarlo', 'Due tocchi veloci: puzzetta che spinge via tutti'] },
-  cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Chi resta sul nastro fino alla fine prende 5 punti.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Salta tronchi e sassi. Sotto le api resta a terra'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
-  centra: { nome: 'Centrascoiattolo', C: Centra, regola: 'Vola sul bersaglio: rosso 3, bianco 2, blu 1. Cinque voli.', comandi: ['Tieni premuto per dondolare più forte, lascia per volare', 'In volo tocca per la puzzetta'], tasto: ['Dondola', 'Tieni premuto, lascia per volare'] },
+  cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Chi resta sul nastro fino alla fine prende 5 punti.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Ostacolo basso: un salto. Ostacolo alto: doppio salto'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
+  miniera: { nome: 'Miniera dorata', C: Miniera, max: 6, regola: 'Giù per i binari della miniera: vince chi arriva in fondo per primo.', comandi: ['Un tocco salta gli ostacoli bassi, due tocchi quelli alti', 'Le ghiande danno velocità, gli urti la tolgono'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
+  slalom: { nome: 'Slalom sul fiume', C: Slalom, regola: 'Prendi le ghiande (+2) ed evita i coccodrilli (−1).', comandi: ['Tieni premuto per andare a destra', 'Lascia per andare a sinistra'], tasto: ['Destra', 'Lascia per andare a sinistra'] },
+  centra: { nome: 'Centrascoiattolo', C: Centra, regola: 'Vola sul bersaglio: rosso 3, bianco 2, blu 1. La ghianda in aria raddoppia.', comandi: ['Tieni premuto per dondolare più forte, lascia per volare', 'In volo tocca per la puzzetta'], tasto: ['Dondola', 'Tieni premuto, lascia per volare'] },
 };
 function comandoNuovi(id, G, pid, o, hint) {
   if (id === 'bowling') { if (G.chi !== pid) return hint(G.ora ? 'Tira ' + G.ora.p.nome : 'Classifica', 'Guarda lo schermo', 'attesa'); if (G.fase === 'carica') return hint('Lascia!', 'Più tieni, più cambia la forza', 'via'); if (G.fase === 'pronti') return hint('Mira', (G.tiro ? 'Secondo tiro' : 'Primo tiro') + ' · Tieni premuto quando la freccia è giusta'); return G.gas && !G.palla.canale && G.palla.z > -12.6 ? { ...hint('Puzzetta!', 'Una sola: scegli da che parte spingere la ghianda', 'via'), doppio: true } : hint('Rotola…', 'Guarda la TV', 'attesa'); }
   if (id === 'ruba') return o.fermo ? hint('Rubata!', 'Riprenditela', 'attesa') : o.oro >= 0 ? hint('Scappa!', 'Hai la ghianda d’oro · Tocca per saltare', 'via') : hint('Salta', 'Vai addosso a chi ha la ghianda d’oro');
   if (id === 'alveare') return !o.vivo ? hint('Punto!', 'Le api ti hanno preso. Guarda la TV', 'attesa') : G.porta === o ? hint('Passalo!', 'Corri addosso a qualcuno', 'stop') : hint('Scappa', 'Tieni per correre · Due tocchi per la puzzetta');
+  if (id === 'slalom') return hint(o.tieni ? 'Destra' : 'Sinistra', o.tieni ? 'Lascia per andare a sinistra' : 'Tieni premuto per andare a destra', o.male ? 'stop' : '');
+  if (id === 'miniera') return o.arrivo ? hint('Arrivato!', G.posto(o) + '° posto', 'attesa') : hint('Salta', G.posto(o) + '° posto · Due tocchi: doppio salto', o.male ? 'stop' : '');
   if (id === 'cardio') return o.vivo ? hint('Salta', 'Due tocchi: doppio salto') : hint('Caduto', 'Guarda la TV', 'attesa');
   if (id === 'centra') return o.st === 'liana' ? o.pompa ? hint('Lascia!', 'Vola verso il bersaglio', 'via') : hint('Dondola', 'Tieni premuto') : o.st === 'vola' && o.gas ? hint('Puzzetta!', 'Un tocco per restare in volo', 'via') : hint(o.st === 'vola' ? 'In volo' : o.preso ? '+' + o.preso : 'Fuori', 'Guarda la TV', 'attesa');
-  return o.st === 'carica' ? hint('Lascia!', 'Vola!', 'via') : o.st === 'vola' ? o.gas ? hint('Puzzetta!', 'Un tocco per risalire', 'via') : hint('In volo', 'Aspetta di atterrare', 'attesa') : o.male ? hint('Ahi!', 'Le api ti hanno punto', 'attesa') : hint('Mira', 'Tieni premuto quando la freccia è giusta');
+  return o.st === 'carica' ? hint('Lascia!', 'Vola!', 'via') : o.st === 'vola' ? o.gas ? hint('Puzzetta!', G.libere ? 'Tocca quante volte vuoi' : 'Un tocco per risalire', 'via') : hint('In volo', 'Aspetta di atterrare', 'attesa') : o.male ? hint('Ahi!', 'Le api ti hanno punto', 'attesa') : hint('Mira', 'Tieni premuto quando la freccia è giusta');
 }
 
 const GIOCHI = {
-  lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Hai 4 puzzette per volo, sempre più deboli. Rimbalza sui funghi e raccogli le ghiande (+10).',comandi:['Tieni premuto e lascia nel verde','Tocca in discesa per risalire. I funghi non ricaricano le spinte.'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
+  lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Hai 4 puzzette per volo, sempre più deboli. Rimbalza sui funghi e raccogli le ghiande: ognuna vale 1 metro in più.',comandi:['Tieni premuto e lascia nel verde','Tocca in discesa per risalire. I funghi non ricaricano le spinte.'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
   calcio: { nome: 'Calcio', squadre: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge la ghianda e gli avversari'] },
-  tronco: { nome: 'Giù dal tronco', C: Tronco, regola: 'Spingi giù gli altri. Il tronco si restringe!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge via tutti'] },
+  tronco: { nome: 'Giù dal tronco', C: Tronco, regola: 'Corri addosso agli altri per buttarli giù. Da solo non cadi, ma il tronco si restringe!', comandi: ['Tieni premuto: corri dove punta la freccia. Chi colpisci vola via', 'Due tocchi veloci: puzzetta che spinge via tutti'] },
   volley:{nome:'Volley',C:Volley,squadre:true,regola:'Difendi la tua zona. Massimo 3 contro 3.',comandi:['Il cerchio indica chi riceve','Tocca per saltare poco prima che arrivi la ghianda'],tasto:['Salta','Tocca quando la ghianda scende nella tua zona']},
   orso: { nome: 'Non svegliare l’orso', C: Orso, regola: 'Arriva al traguardo senza farti vedere.', comandi: ['Tieni premuto: cammini', 'Lascia appena apre gli occhi, o scappi indietro'] },
 };
@@ -515,7 +572,7 @@ function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Mat
 // Ghiande: primo terzo 3, secondo 2, ultimo 1. A squadre e in due: chi vince 3, chi perde 1, pari 2.
 function ghiande(gruppi, aSquadre) { const n = gruppi.reduce((s, g) => s + g.length, 0), r = {}; let i = 0; for (const g of gruppi) { for (const id of g) r[id] = aSquadre || n === 2 ? (gruppi.length === 1 ? 2 : i === 0 ? 3 : 1) : i < Math.ceil(n / 3) ? 3 : i < Math.ceil(2 * n / 3) ? 2 : 1; i += g.length; } return r; }
 function disponibili(n,lista=Object.keys(GIOCHI)){
-  return lista.filter(id=>Object.hasOwn(GIOCHI,id)&&(!GIOCHI[id].squadre||n<=6));
+  return lista.filter(id=>Object.hasOwn(GIOCHI,id)&&n<=(GIOCHI[id].squadre?6:GIOCHI[id].max||10));
 }
 function selezione(n,lista){
   const validi=disponibili(n,lista);
@@ -556,16 +613,14 @@ function comando(id,G,pid){
   case 'pesca':return f>=G.signal&&f<G.signal+(G.variante?.41:.63)?hint('Lascia!','Il pesce ha abboccato','via'):hint('Tieni','Lascia quando abbocca');
   case 'ritmo':if(Math.abs(f-.8)<.145)return hint('Batti!','Un tocco','via');break;
   case 'sprint':return o.val>.79?hint('Rallenta','Lascia raffreddare','stop'):hint('Corri','Tocca a ripetizione');
-  case 'slalom':return G.side===1?hint('Destra','Tieni premuto','via'):hint('Sinistra','Lascia');
   case 'forno':if(Math.abs(o.val-o.target)<.105)return hint('Lascia!','Biscotto pronto','via');break;
-  case 'miniera':if(Math.abs(o.val-o.target)<.045)return hint('Fermo!','Aspetta mezzo secondo','stop');break;
   case 'mira':if(Math.abs(o.val-o.target)<.14)return hint('Lancia!','Centra il bersaglio','via');break;
   case 'razzo':return hint('Vola','Tieni per salire · Lascia per scendere');
   case 'equilibrio':return hint('Bilancia','Tieni per destra · Lascia per sinistra');
  }
  return hint(t.tasto[0],t.comandi[0]);
 }
-W.GIOCHI = { comando,disponibili,selezione,GIOCHI, squadre, ghiande, mesc, crea: (id,g,sq,livello=0)=>{
+W.GIOCHI = { Miniera, comando,disponibili,selezione,GIOCHI, squadre, ghiande, mesc, crea: (id,g,sq,livello=0)=>{
  if(!disponibili(g.length,[id]).length)throw new RangeError('Prova non disponibile per questo gruppo');
  const game=new GIOCHI[id].C(g,sq);
  game.variante=livello?1:0;

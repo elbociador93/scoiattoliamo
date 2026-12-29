@@ -1,5 +1,5 @@
 (()=>{
-const NUOVI=['bowling','ruba','pignatte','canestro','alveare','cardio','centra'];
+const NUOVI=['miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling'];
 for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{SUONI.accendi();SUONI.piano(true)});
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
 let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
@@ -34,7 +34,7 @@ addEventListener('keydown',e=>{const l=e.code==='ArrowLeft'?-1:e.code==='ArrowRi
 function catalogo(){
  const n=+$('count').value,validi=T.disponibili(n);
  $('catalog').replaceChildren();
- $('summary').textContent=validi.length+' prove · '+(n>6?'Sei Chicco. Calcio e volley esclusi oltre 6 giocatori':'Sei Chicco, lo scoiattolo rosso. Gli altri giocano in automatico.');
+ $('summary').textContent=validi.length+' prove · '+(n>6?'Sei Chicco. Calcio, volley e miniera: massimo 6 giocatori':'Sei Chicco, lo scoiattolo rosso. Gli altri giocano in automatico.');
  for(const key of [...validi].sort((a,b)=>NUOVI.includes(b)-NUOVI.includes(a))){const d=D[key];
  const b=document.createElement('button');b.textContent=d.nome;b.onclick=()=>choose(key);$('catalog').appendChild(b);
 }
@@ -64,9 +64,10 @@ function bots(dt){
    if(id==='alveare'){const p=game.porta;if(!p){game.su(pid);continue}
      let q=p;if(o===p)q=[...game.om.values()].filter(x=>x!==o&&x.vivo).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!q||!o.vivo)continue;
      o.a=o===p?Math.atan2(q.y-o.y,q.x-o.x):Math.atan2(o.y-p.y-o.y*.9,o.x-p.x-o.x*.9)+Math.sin(t+o.p.colore)*.6;o.tieni=rand>(o===p?.2:.35);continue}
-   if(id==='cardio'){const q=game.cose.find(q=>q.t!=='ghianda'&&q.d-game.S>o.x-.2);const d=q&&q.d-game.S-o.x;if(q&&q.t!=='ape'&&d<2.4&&d>.9&&!o.salti&&rand<.55)game.giu(pid);continue}
-   if(id==='centra'){if(o.st==='liana'){if(!o.pompa){if(rand<.2)game.giu(pid)}else if(o.amp>.55+(game.centro+1)*.07&&o.th>.25&&o.th<.75&&Math.cos(o.fase)>0&&rand<.5)game.su(pid)}continue}
-   if(id==='pignatte'||id==='canestro'){if(o.st==='mira'){const c=game.ceste?game.ceste[o.i%game.ceste.length]:null,sopra=c?(o.x<c.x?o.a>1&&o.a<1.45:o.a>1.7&&o.a<2.15):o.a>.8&&o.a<2.3;if(sopra&&rand<.35)game.giu(pid)}else if(o.st==='carica'){if(o.forza>.62&&rand<.5)game.su(pid)}else if(o.gas&&o.vy<0&&rand<.12)game.giu(pid);continue}
+   if(id==='cardio'||id==='miniera'){const cor=id==='cardio',v=cor?game.vel:o.v,q=game.cose.find(q=>q.t!=='ghianda'&&(cor?q.d-game.S-o.x:q.d-o.S)>.5);if(!q)continue;const s=(cor?q.d-game.S-o.x:q.d-o.S)/v,sbaglia=(q.i*7+o.i*13)%9<2;if(sbaglia&&q.t==='alto')continue;if(q.t==='alto'?(!o.salti&&s<.62)||(o.salti===1&&o.vy<2&&s<.42):!o.salti&&s<.36-(sbaglia?.2:0))game.giu(pid);continue}
+   if(id==='slalom'){const q=game.cose.find(q=>q.t==='ghianda'&&q.d-game.S>-.4);if(q){const l=(q.i*5+o.i*11)%7<1?-q.l:q.l;l>0?game.giu(pid):game.su(pid)}continue}
+   if(id==='centra'){if(o.st==='vola'){if(o.gas&&o.vy<-1&&rand<.3)game.giu(pid)}else if(o.st==='liana'){if(!o.pompa){if(rand<.2)game.giu(pid)}else if(o.amp>.72+(game.centro-4)*.08&&o.th>.25&&o.th<.75&&Math.cos(o.fase)>0&&rand<.5)game.su(pid)}continue}
+   if(id==='pignatte'||id==='canestro'){if(o.st==='mira'){const c=game.ceste?game.ceste[o.i%game.ceste.length]:null,sopra=c?(o.x<c.x?o.a>1&&o.a<1.45:o.a>1.7&&o.a<2.15):o.a>.8&&o.a<2.3;if(sopra&&rand<.35)game.giu(pid)}else if(o.st==='carica'){if(o.forza>.62&&rand<.5)game.su(pid)}else if(o.gas&&o.vy<(game.libere?-1:0)&&rand<(game.libere?(o.y<5.4?.34:.04):.12))game.giu(pid);continue}
    if(id==='calcio'||id==='tronco'){
      const x=id==='calcio'?game.palla.x:0,y=id==='calcio'?game.palla.y:0;
      o.a=Math.atan2(y-o.y,x-o.x)+Math.sin(t*2+o.p.colore*3)*.84;
@@ -80,14 +81,12 @@ function bots(dt){
      case 'ostacoli':tap=f>1.05&&f<1.38&&rand<.66;break;
      case 'raccolta':tap=f>1.42&&!game.ape&&rand<.49;break;
      case 'razzo':case 'equilibrio':hold=o.val+o.v*.28<o.target+(rand-.5)*.49;break;
-     case 'slalom':hold=game.side===1?rand>.2:rand<.2;break;
      case 'sprint':tap=o.val<.75&&rand<.45;break;
      case 'mira':tap=Math.abs(o.val-o.target)<.16&&rand<.65;break;
      case 'ritmo':tap=f>.69&&rand<.4;break;
      case 'memoria':tap=f>3.5&&o.tries<game.numero&&rand<.27;break;
      case 'pesca':hold=f<game.signal+o.i*.083;break;
      case 'forno':hold=o.val<o.target+(rand-.45)*.26;break;
-     case 'miniera':tap=o.val<o.target-.04&&rand<.64;break;
      case 'lampi':tap=f>game.signal&&rand<.36;break;
    }
    if(hold||tap)game.giu(pid);if(!hold)game.su(pid);
