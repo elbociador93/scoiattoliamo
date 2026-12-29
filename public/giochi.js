@@ -393,13 +393,13 @@ class Eco extends Base { // il gufo suona un ritmo, poi tutti lo ripetono insiem
 }
 class UltimoTamburo extends Base { // un colpo per battito, sempre più veloce. Tre vite, vince chi resta.
   constructor(g) { super(g); this.dur = 75; this.battiti = []; this.k0 = 0; g.forEach((p, i) => { const o = { p, i, vivo: true, vite: 3, bene: 0, fatti: new Set(), salvo: 0, colpo: -9, perso: -9, via: 9999 }; o.giu = () => this.batti(o); o.su = () => {}; this.om.set(p.id, o); }); }
-  larga(k) { return Math.max(.11, .22 - k * .0016); }
-  riempi() { const B = this.battiti, v = this.variante ? .82 : 1; if (!B.length) B.push({ t: 3.6, pausa: false }); while (B.at(-1).t < this.t + 6) { const k = B.length; B.push({ t: B.at(-1).t + Math.max(.33, .92 * v * .974 ** k), pausa: k > 9 && !B[k - 1].pausa && Math.random() < .17 }); } }
+  larga(k) { return Math.max(.17, .28 - k * .0025); }
+  riempi() { const B = this.battiti, v = this.variante ? .82 : 1; if (!B.length) B.push({ t: 3.6, pausa: false }); while (B.at(-1).t < this.t + 6) { const k = B.length; B.push({ t: B.at(-1).t + Math.max(.56 * v, 1.2 * v * .983 ** k), pausa: k > 7 && !B[k - 1].pausa && Math.random() < .17 }); } }
   perde(o, k, voto) { if (this.t < o.salvo) return; o.vite--; o.salvo = this.t + 1; o.perso = this.t; o.voto = voto; this.ev('stona'); if (!o.vite) { o.vivo = false; o.via = k; this.ev('cade'); } }
   batti(o) {
     if (this.finito || !o.vivo || !this.battiti.length) return; const x = this.t - RIT; o.colpo = this.t; let j = 0; this.battiti.forEach((b, k) => { if (Math.abs(b.t - x) < Math.abs(this.battiti[j].t - x)) j = k; }); const d = Math.abs(this.battiti[j].t - x);
     if (o.fatti.has(j) || (!j && x < this.battiti[0].t - .4)) return; o.fatti.add(j); const w = this.larga(j);
-    if (this.battiti[j].pausa) { if (d <= .24) this.perde(o, j, 'Era una pausa!'); return; }
+    if (this.battiti[j].pausa) { if (d <= .22) this.perde(o, j, 'Era rosso!'); return; }
     if (d <= w) { o.bene++; this.ev('tam'); } else this.perde(o, j, 'Fuori tempo');
   }
   passo(dt) {
@@ -658,7 +658,7 @@ class Centra extends Base {
 const NUOVI = {
   banda: { nome: 'La banda del bosco', C: Banda, ritmo: true, regola: 'Batti il tamburo quando arriva la ghianda. Attento alle api!', comandi: ['Ghianda: un tocco. Doppia: due tocchi veloci. Lunga: tieni premuto', 'Dieci giuste di fila: punti doppi. Nel finale valgono il doppio per tutti'], tasto: ['Batti', 'Un tocco sul tamburo'] },
   eco: { nome: 'Ripeti il ritmo', C: Eco, ritmo: true, regola: 'Ascolta il gufo e ripeti il suo ritmo tutti insieme.', comandi: ['Prima ascolta, poi batti gli stessi colpi al momento giusto', 'Nei primi due i colpi restano segnati sulla TV. Tutto giusto: 3 punti in più'], tasto: ['Batti', 'Ripeti il ritmo del gufo'] },
-  tamburo: { nome: 'L’ultimo tamburo', C: UltimoTamburo, ritmo: true, regola: 'Batti a tempo, sempre più veloce. Vince l’ultimo che resta!', comandi: ['Un tocco quando il cerchio si chiude', 'Cerchio rosso: non toccare! Hai tre vite'], tasto: ['Batti', 'Quando il cerchio si chiude'] },
+  tamburo: { nome: 'L’ultimo tamburo', C: UltimoTamburo, ritmo: true, regola: 'Batti a tempo, piano piano si accelera. Vince l’ultimo che resta!', comandi: ['Un tocco quando il colpo verde entra nel cerchio', 'Colpo rosso: non toccare! Hai tre vite'], tasto: ['Batti', 'Quando il verde entra nel cerchio'] },
   bowling: { nome: 'Bowling', C: Bowling, turni: true, regola: 'Butta giù i funghi. Spare vale 15, strike 20.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per tirare', 'Mentre rotola hai una puzzetta: tasto sinistra o destra'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   ruba: { nome: 'Ruba la ghianda d’oro', C: Ruba, regola: 'Tieni la ghianda d’oro più a lungo di tutti.', comandi: ['Corri da solo. Tocca per saltare, tocca ancora per il doppio salto', 'Chi si scontra torna indietro. Vai addosso a chi ha la ghianda per rubarla'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
   pignatte: { nome: 'Rompi le pignatte', C: Pignatte, regola: 'Rompi più pignatte che puoi. Quella d’oro vale 3, l’alveare toglie 2.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Il tamburo raddoppia i punti per 3 secondi'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
