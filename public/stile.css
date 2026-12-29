@@ -15,7 +15,6 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}h1,h2,.ch{f
 .intro{left:190px;top:104px;width:900px;padding:34px 48px 30px;text-align:center}.intro h2{font-size:64px;color:var(--rosso)}.intro>p{font-size:32px;margin:12px 0 20px}
 .comandi{display:flex;gap:18px;justify-content:center}.comandi div{flex:1;background:#fff;border:4px solid var(--ink);border-radius:18px;padding:16px;font-size:24px;line-height:1.2}
 .sq{display:flex;gap:18px;margin-top:18px}.sq div{flex:1;border-radius:18px;padding:12px 16px;color:#fff;font-size:24px;border:4px solid var(--ink);line-height:1.25}.sq .a{background:#cf3229}.sq .b{background:#2467c4}.sq strong{font:400 26px Chango;display:block}
-.barra{height:12px;border-radius:9px;background:rgba(58,33,24,.18);margin-top:22px;overflow:hidden}.barra i{display:block;height:100%;background:var(--rosso);transform-origin:0 0;animation:cala linear forwards}@keyframes cala{to{transform:scaleX(0)}}
 .striscia{position:absolute;left:50%;transform:translateX(-50%);padding:14px 34px;white-space:nowrap;font-size:28px;text-align:center;bottom:22px}.striscia strong{font:400 34px Chango}
 .vela{position:absolute;inset:0;background:rgba(58,33,24,.72);display:grid;place-content:center;text-align:center;color:#fff;font-size:30px;gap:14px}.vela h2{font-size:60px}
 .stato{position:absolute;left:58px;top:196px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 22px;font-size:25px;font-weight:800}#avviso.tv{top:auto;bottom:14px}#avviso.tv.on{transform:translate(-50%,0)}
@@ -139,3 +138,10 @@ body{background:radial-gradient(ellipse at 30% 0%,#378572 0%,#165553 44%,#0a3135
 .medaglia svg{width:104px;height:104px;filter:drop-shadow(0 6px 0 #0003)}.medaglia.m1{color:#ffc21f}.medaglia.m2{color:#c3cfdc}.medaglia.m3{color:#cf7a42}.medaglia svg{fill:currentColor}.centro .medaglia{justify-self:center}
 @media(max-height:620px){.tondo svg{width:50px;height:50px}#su .logo{display:none}}
 @media(prefers-reduced-motion:reduce){.raggi,#giu .via{animation:none!important}}
+
+/* Pronti */
+.pronti{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}.pronti span{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:800;background:#e9d9ba;color:#7b6552;border-radius:99px;padding:5px 18px 5px 6px}.pronti i{width:36px;height:36px;border-radius:50%;border:4px solid var(--c);background:#fff;display:grid;place-items:center;font:900 24px/1 Grandstander}.pronti .si{background:#d5f7cf;color:#12572f}.pronti .si i{background:var(--c);color:#fff;text-shadow:0 0 3px #000}
+.centro .via{width:min(340px,82vw);min-height:86px;flex:none}.sonopronto{background:#d5f7cf;border:4px solid #1c8a4b;color:#12572f;border-radius:22px;padding:13px 26px;font:400 24px Chango}.sonopronto small{display:block;font:800 16px Grandstander;margin-top:4px}
+.medaglia.scudo{color:#2aa7d8}
+/* Carta imprevisto */
+.cartabosco{position:absolute;left:50%;top:44px;width:430px;transform:translateX(-50%);background:radial-gradient(circle at 50% 0,#ffe39a,#fff4d9 60%);border:7px solid #5b2f18;outline:5px solid #ffc62e;outline-offset:-15px;border-radius:30px;padding:34px 34px 30px;text-align:center;box-shadow:0 14px 0 #0004;animation:gira .45s ease-out}.cartabosco small{font-size:20px;font-weight:800;color:#8a5733}.cartabosco h2{font-size:42px;color:#c2410c;margin:6px 0 8px}.cartabosco p{font-size:26px;font-weight:800;line-height:1.25}.cartabosco em,.striscia em{font-style:normal;color:#1580ab}@keyframes gira{from{transform:translateX(-50%) perspective(900px) rotateY(100deg)}}

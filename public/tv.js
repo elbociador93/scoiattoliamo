@@ -71,22 +71,26 @@ const lobby = {
   passo(dt) { for (const p of P) { if (p.pz > 0) p.pz -= dt; if (p.salta !== undefined) { const a = p.salta; p.salta += dt; if (a < 1.4 && p.salta >= 1.4) SUONI.fx('ghianda'); if (p.salta > 4) p.salta = undefined; } } },
 };
 function attesa() { return { piano: true, entra() { sopra('<div class="vela"><h2>Aspettiamo i giocatori</h2><p>La partita riprende appena siete almeno in due.</p></div>'); }, ui: () => ({ f: 'attesa', titolo: 'Un attimo', testo: 'La partita riprende appena siete almeno in due.' }), disegna() { V.ingresso(attivi(), tempo); }, passo() { if (this.t > 2.5 && attivi().length > 1) prossimo(); } }; }
-function intro(id) {
-  const D = G.GIOCHI[id], g = attivi(), sq = D.squadre ? G.squadre(g) : null, gioco = G.crea(id, g, sq, cfg.livello), DUR = sq ? 13 : 10, nomi = s => s.map(p => esc(p.nome)).join(', ');
+// Le regole restano finché tutti non toccano «Sono pronto!». Chi ha perso la linea non blocca gli altri.
+function intro(id, gia) {
+  const D = G.GIOCHI[id], g = attivi(), sq = D.squadre ? G.squadre(g) : null, gioco = G.crea(id, g, sq, cfg.livello), nomi = s => s.map(p => esc(p.nome)).join(', '), pronti = new Set(gia || []), mancano = () => g.filter(p => p.on && P.includes(p) && !pronti.has(p.id)); let via = 0, forza = false;
   return { piano: true, avanti() {
       if(this.t<=1)return;
       // Se durante le regole qualcuno entra o esce, le squadre si rifanno; se la prova non va più bene se ne sceglie un'altra.
       if(sq){
         const ora=attivi();
         if(!G.disponibili(ora.length,[id]).length){partita.giro--;prossimo();return}
-        if(ora.length!==g.length||ora.some(p=>!g.includes(p))){vai(intro(id));return}
+        if(ora.length!==g.length||ora.some(p=>!g.includes(p))){vai(intro(id,pronti));return}
       }
       vai(campo(id, gioco, g, sq));
     },
-    entra() { SUONI.fx('via'); const round = partita.modo !== 'tabellone' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
-      sopra(`<div class="scheda intro"><span style="font-size:24px">${round}${cfg.livello ? ' · Veloce' : ''}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p>${gioco.campi ? `<p style="font-size:24px;margin:10px 0 0"><b>${gioco.coppia ? 'Siete in tanti: due partite insieme, schermo diviso' : 'Siete in tanti: due turni, ' + gioco.campi.map(q => q.om.size).join(' + ')}. Classifica unica.</b></p>` : ''}<div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
-    ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p) }),
-    disegna() { V.sfondo(id); S.velo(.3); }, passo() { if (this.t > DUR) this.avanti(); } };
+    gente() { if (attivi().some(p => !g.includes(p))) { if (!G.disponibili(attivi().length, [id]).length) { partita.giro--; return prossimo(); } iscrivi(); return vai(intro(id, pronti)); } this.lista(); },
+    giu(i) { if (pronti.has(i) || !g.some(p => p.id === i)) return; pronti.add(i); SUONI.fx('ghianda'); this.lista(); aggiorna(); },
+    lista() { const e = $('pronti'); if (e) e.innerHTML = g.filter(p => p.on && P.includes(p)).map(p => `<span class="${pronti.has(p.id) ? 'si' : ''}" style="--c:${colore(p)}"><i>${pronti.has(p.id) ? '✓' : ''}</i>${esc(p.nome)}</span>`).join(''); },
+    entra() { if (!gia) SUONI.fx('via'); const round = partita.modo !== 'tabellone' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
+      sopra(`<div class="scheda intro"><span style="font-size:24px">${round}${cfg.livello ? ' · Veloce' : ''}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p>${gioco.campi ? `<p style="font-size:24px;margin:10px 0 0"><b>${gioco.coppia ? 'Siete in tanti: due partite insieme, schermo diviso' : 'Siete in tanti: due turni, ' + gioco.campi.map(q => q.om.size).join(' + ')}. Classifica unica.</b></p>` : ''}<div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="pronti" id="pronti"></div></div>`); this.lista(); },
+    ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p), pronto: pronti.has(p.id), mancano: pronti.has(p.id) ? mancano().map(q => q.nome) : [], forza: forza && p === capo() }),
+    disegna() { V.sfondo(id); S.velo(.3); }, passo(dt) { if (!forza && this.t > 15) { forza = true; aggiorna(); } if (attivi().length && !mancano().length) { via += dt; if (via > .7) this.avanti(); } else via = 0; } };
 }
 const SUONA = { puzza: p => SUONI.puzzetta(p.colore), ritmo: x => SUONI.battuta(x) };
 function campo(id, gioco, g, sq) {
@@ -120,33 +124,56 @@ function campo(id, gioco, g, sq) {
 }
 function esito(id, gioco, cl, s) {
   const r = cl.flat().map(per).filter(Boolean), rad = partita.st.doppia ? 2 : 1; let fatto = false; const posti = G.posti(cl), primi = cl.length === 1 ? [] : cl[0];
-  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; if (partita.modo === 'tabellone') return vai(tabellone(s)); for (const k in s) partita.st.tot[k] = (partita.st.tot[k] || 0) + s[k]; if (partita.giro >= partita.tot || (partita.modo === 'scelta' && !G.disponibili(attivi().length, partita.mazzo).length)) vai(podio()); else prossimo(); },
-    entra() { SUONI.fx('festa'); }, passo() { if (this.t > 6) this.avanti(); },
+  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; if (partita.modo === 'tabellone') return vai(tabellone(s)); const prima = Object.assign({}, partita.st.tot); for (const k in s) partita.st.tot[k] = (partita.st.tot[k] || 0) + s[k]; if (partita.giro >= partita.tot || (partita.modo === 'scelta' && !G.disponibili(attivi().length, partita.mazzo).length)) vai(podio()); else vai(classifica(prima, s)); },
+    entra() { SUONI.fx('festa'); }, passo() { if (this.t > (partita.modo === 'tabellone' ? 6 : 4.2)) this.avanti(); },
     ui: p => { const k = s[p.id]; return { f: 'attesa', titolo: !k ? 'Guarda la TV' : cl.length === 1 ? 'Pareggio!' : ['Ghianda d’oro!', 'Ghianda d’argento!', 'Ghianda di bronzo!'][posti[p.id] - 1] || `Sei ${posti[p.id]}°`, medaglia: cl.length > 1 && posti[p.id] < 4 ? posti[p.id] : 0, testo: k ? `${k * rad} ${k * rad === 1 ? 'ghianda' : 'ghiande'} per te.` : '', avanti: 'Avanti' }; },
     disegna() { V.esito(r, s, posti, this.t, rad > 1, cl.length === 1); } };
 }
+// Tra un gioco e l'altro, nelle sfide a giochi: la classifica che si aggiorna sotto gli occhi.
+function classifica(prima, s) {
+  const st = partita.st, ids = Object.keys(st.tot).filter(per), posti = f => { const v = [...new Set(ids.map(f))].sort((a, b) => b - a); return i => v.indexOf(f(i)) + 1; }, pa = posti(i => prima[i] || 0), pb = posti(i => st.tot[i]);
+  const file = ids.map(id => ({ id, da: prima[id] || 0, a: st.tot[id], vinte: s[id] || 0, postoDa: pa(id), postoA: pb(id) })).sort((a, b) => a.postoDa - b.postoDa || per(a.id).colore - per(b.id).colore), c = { file, giro: partita.giro, tot: partita.tot }, T0 = V.tempiClassifica(c), riga = i => file.find(r => r.id === i); let suoni = 0, sorpasso = false, finale = false, fatto = false, visto = false;
+  const colpi = file.flatMap((r, i) => Array.from({ length: r.vinte }, (_, q) => T0.C0 + q * T0.passo + i * .035 + .42)).sort((a, b) => a - b), cambia = file.some(r => r.postoDa !== r.postoA);
+  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; prossimo(); },
+    passo() { let n = 0; while (suoni < colpi.length && this.t >= colpi[suoni]) { suoni++; n++; } if (n) SUONI.fx('ghianda'); if (!sorpasso && this.t > T0.C1) { sorpasso = true; if (cambia) SUONI.fx('folata'); aggiorna(); } if (!finale && this.t > T0.C2) { finale = true; SUONI.fx('via'); aggiorna(); } if (this.t > T0.C2 + 2.6) this.avanti(); },
+    ui: p => { const r = riga(p.id); if (!r) return { f: 'attesa', titolo: 'Classifica', testo: 'Guarda la TV.', avanti: 'Avanti' }; if (!sorpasso) return { f: 'attesa', titolo: 'Classifica', testo: r.vinte ? `Arrivano ${r.vinte} ${r.vinte === 1 ? 'ghianda' : 'ghiande'} per te!` : 'Guarda la TV.', avanti: 'Avanti' };
+      const altri = file.filter(q => q !== r && q.postoDa <= r.postoDa && q.postoA > r.postoA).map(q => per(q.id)).filter(Boolean).map(q => q.nome); return { f: 'attesa', titolo: `Sei ${r.postoA}°`, medaglia: r.postoA < 4 ? r.postoA : 0, testo: `${r.a} ghiande in tutto.${altri.length ? ` Hai superato ${altri.length > 2 ? altri.length + ' scoiattoli' : altri.join(' e ')}!` : ''}`, avanti: 'Avanti' }; },
+    disegna() { V.classifica(c, per, this.t); } };
+}
 function tabellone(ghiande) {
-  const st = partita.st, n = T.fine(st), vis = {}; for (const i in st.pos) vis[i] = st.pos[i]; let sosta = .8, fatto = false, dado = null, evid = null; const msg = h => sopra(h ? `<div class="scheda striscia">${h}</div>` : ''), nm = i => `<strong style="color:${per(i) ? per(i).colore === 2 || per(i).colore === 8 ? '#8a5a00' : colore(per(i)) : ''}">${esc(per(i) ? per(i).nome : '?')}</strong>`;
-  const fermi = () => Object.keys(st.pos).every(i => Math.abs(vis[i] - st.pos[i]) < .01);
-  function* casella(i) { const quale = st.pos[i], e = T.speciale(st, i, quale); if (!e) return; const [t, , d] = T.SPEC[e.tipo]; evid = i; SUONI.fx({ folata: 'folata', scivolone: 'beffa', scambio: 'dado', dispetto: 'beffa', doppia: 'ghianda' }[e.tipo]); if (e.tipo === 'scivolone' && per(i)) SUONI.puzzetta(per(i).colore);
-    msg(`<strong>${t}</strong><br>${e.tipo === 'scambio' ? e.altro ? `${nm(i)} e ${nm(e.altro)} si scambiano di posto` : `${nm(i)} è già davanti a tutti` : e.tipo === 'dispetto' ? e.altro ? `${nm(i)} manda ${nm(e.altro)} indietro di 2` : '' : `${nm(i)}, ${d.charAt(0).toLowerCase() + d.slice(1)}`}`); yield 1.9; yield fermi; yield .3; evid = null; }
+  const st = partita.st, vis = {}; for (const i of Object.keys(st.pos)) if (!per(i)) { delete st.pos[i]; delete st.tot[i]; delete (st.scudi || {})[i]; } // chi è uscito lascia il tabellone
+  for (const i in st.pos) vis[i] = st.pos[i]; let sosta = .8, fatto = false, dadi = null, evid = null; const msg = h => sopra(h ? `<div class="scheda striscia">${h}</div>` : ''), nm = i => `<strong style="color:${per(i) ? per(i).colore === 2 || per(i).colore === 8 ? '#8a5a00' : colore(per(i)) : ''}">${esc(per(i) ? per(i).nome : '?')}</strong>`;
+  // In tanti si va più svelti, così il giro delle caselle non diventa lungo.
+  const calma = attivi().length > 6 ? .72 : 1, fermi = () => Object.keys(st.pos).every(i => Math.abs(vis[i] - st.pos[i]) < .01), parato = e => e.parati && e.parati[0] ? `<br><em>Lo scudo protegge ${nm(e.parati[0])}!</em>` : '';
+  // Uno o due dadi: ognuno ferma il suo dal telefono, altrimenti si fermano da soli.
+  function* tira(ids, facce) { dadi = ids.map(id => ({ id, facce, v: facce[0], fermo: false, t: 0, f: 0 })); aggiorna(); yield () => dadi.every(d => d.fermo || (d.t > (per(d.id) && per(d.id).on ? 7 : 1.5) && ferma(d))); aggiorna(); yield .7; return dadi.map(d => d.v); }
+  function* casella(i) { const quale = st.pos[i], tipo = st.c[quale]; if (!T.SPEC[tipo] || !per(i)) return; const [t, , d] = T.SPEC[tipo]; let tiri = null; evid = i;
+    if (tipo === 'dado') { msg(`<strong>${t}</strong><br>${nm(i)}: pari avanti, dispari indietro`); tiri = yield* tira([i], [1, 2, 3, 4]); }
+    if (tipo === 'duello') { const r = T.rivale(st, i); if (!r) return; msg(`<strong>${t}</strong><br>${nm(i)} contro ${nm(r)}`); tiri = [...yield* tira([i, r], [1, 2, 3, 4]), r]; }
+    const e = T.speciale(st, i, quale, tiri); if (!e) return; SUONI.fx({ folata: 'folata', liana: 'folata', scivolone: 'beffa', scambio: 'dado', dispetto: 'beffa', doppia: 'ghianda', scudo: 'molla', imprevisto: 'dado', dado: e.v % 2 ? 'beffa' : 'ghianda', duello: 'via' }[tipo]); if (tipo === 'scivolone') SUONI.puzzetta(per(i).colore);
+    if (tipo === 'imprevisto') { const [a, b] = T.CARTE[e.carta], chi = e.altro && !['turbine'].includes(e.carta) ? e.altro : e.altro ? e.altro : null; if (['temporale', 'api'].includes(e.carta)) SUONI.fx('beffa'); if (['cuore', 'temporale'].includes(e.carta) && chi) evid = chi;
+      sopra(`<div class="cartabosco"><small>Imprevisto per ${esc(per(i).nome)}</small><h2>${a}</h2><p>${b}${chi ? `<br>${nm(chi)}` : ''}${parato(e)}</p></div>`); yield 1; }
+    else msg(`<strong>${t}</strong><br>${tipo === 'scambio' ? e.altro ? `${nm(i)} e ${nm(e.altro)} si scambiano di posto` : e.parati ? `${nm(i)} non può scambiare` : `${nm(i)} è già davanti a tutti` : tipo === 'dispetto' ? e.altro ? e.parati ? `${nm(i)} ci prova con ${nm(e.altro)}` : `${nm(i)} manda ${nm(e.altro)} indietro di 2` : '' : tipo === 'dado' ? `${nm(i)} fa ${e.v}: ${e.v % 2 ? 'indietro' : 'avanti'} di ${e.v}` : tipo === 'duello' ? e.vince ? `Vince ${nm(e.vince)}: avanti di 2. ${nm(e.perde)} indietro di 2` : 'Pari! Tutti e due avanti di 1' : tipo === 'scudo' ? `${nm(i)} è al sicuro per un turno` : `${nm(i)}, ${d.charAt(0).toLowerCase() + d.slice(1)}`}${parato(e)}`);
+    yield 1.6 * calma; yield fermi; yield .3; dadi = null; evid = null; aggiorna(); }
   function* copione() {
-    if (!ghiande) { msg('Il primo che arriva alla ghianda d’oro vince!'); yield 4; msg(''); return prossimo(); }
-    const prima = Object.assign({}, st.pos); msg('Una casella per ogni ghianda'); T.avanza(st, ghiande); yield fermi; yield .5;
+    if (!ghiande) { msg('Il primo che arriva alla ghianda d’oro vince!'); yield 3.5; msg(''); return prossimo(); }
+    const prima = Object.assign({}, st.pos); msg('Una casella per ogni ghianda'); T.avanza(st, ghiande); aggiorna(); yield fermi; yield .4;
     if (!st.vincitori) for (const i of Object.keys(ghiande).sort((a, b) => st.pos[b] - st.pos[a]).map(i => [i, st.pos[i]])) { if (st.vincitori) break; if (i[1] !== prima[i[0]] && st.pos[i[0]] === i[1]) yield* casella(i[0]); }
     if (!st.vincitori) for (const i of T.ultimi(st, attivi().map(p => p.id).filter(i => i in st.pos))) {
-      if (!per(i)) continue; evid = i; dado = { id: i, v: 1, fermo: false, t: 0 }; msg(`${nm(i)} è in fondo: tira il dado per recuperare!`); aggiorna(); yield () => dado.fermo || (dado.t > 7 && ferma()); yield 1; msg(`${nm(i)} avanza di <strong>${dado.v}</strong>`); T.muovi(st, i, dado.v); T.controlla(st); yield fermi; yield .6; dado = null; evid = null; aggiorna(); if (st.vincitori) break; yield* casella(i); if (st.vincitori) break; }
-    if (st.vincitori) { msg(`${st.vincitori.map(nm).join(' e ')}: ghianda d’oro conquistata!`); SUONI.fx('festa'); yield 3; return vai(podio()); } yield .5; prossimo();
+      if (!per(i)) continue; evid = i; msg(`${nm(i)} è in fondo: tira il dado per recuperare!`); const [v] = yield* tira([i], T.FACCE), e = T.recupero(st, i, v); if (v === 'puzzetta') SUONI.puzzetta(per(i) ? per(i).colore : 0);
+      msg(v === 'stella' ? `<strong>Stella!</strong> ${nm(i)} avanza di 5` : v === 'puzzetta' ? `<strong>Super puzzetta!</strong> ${nm(i)} avanza di 2${e.altro && !e.parati ? ` e ${nm(e.altro)} torna indietro di 2` : ''}${parato(e)}` : `${nm(i)} avanza di <strong>${v}</strong>`); yield .8; yield fermi; yield .5; dadi = null; evid = null; aggiorna(); if (st.vincitori) break; yield* casella(i); if (st.vincitori) break; }
+    if (st.vincitori) { yield fermi; msg(`${st.vincitori.map(nm).join(' e ')}: ghianda d’oro conquistata!`); SUONI.fx('festa'); yield 3; return vai(podio()); } yield .4; prossimo();
   }
-  const ferma = () => { if (dado && !dado.fermo) { dado.fermo = true; SUONI.fx('dado'); } return true; }; let gen, att = null;
-  return { entra() { gen = copione(); }, giu(i) { if (dado && dado.id === i && dado.t > .4) ferma(); },
-    ui: p => dado && !dado.fermo && dado.id === p.id ? { f: 'btn', testo: 'Ferma il dado!', sub: 'Tocca quando vuoi' } : { f: 'attesa', titolo: 'Guarda la TV', testo: 'Tocca a noi muoverci sul tabellone.' },
+  const ferma = d => { if (d && !d.fermo) { d.fermo = true; SUONI.fx('dado'); if (scena === qui) aggiorna(); } return true; }; let gen, att = null;
+  const qui = { entra() { gen = copione(); }, giu(i) { const d = dadi && dadi.find(d => d.id === i && !d.fermo); if (d && d.t > .4) ferma(d); },
+    ui: p => dadi && dadi.some(d => !d.fermo && d.id === p.id) ? { f: 'btn', testo: 'Ferma il dado!', sub: 'Tocca quando vuoi' } : { f: 'attesa', titolo: 'Guarda la TV', testo: T.riparo(st, p.id) ? 'Hai lo scudo: per questo turno nessuno ti manda indietro.' : 'Tocca a noi muoverci sul tabellone.', scudo: T.riparo(st, p.id) },
     passo(dt) {
-      if (dado && !dado.fermo) { dado.t += dt; dado.v = 1 + Math.floor(Math.random() * 4); }
-      for (const i in st.pos) { const d = st.pos[i] - vis[i], v = Math.abs(d) > 5 ? 14 : 3.2, a = Math.ceil(vis[i] - .001); if (Math.abs(d) > .001) { vis[i] += Math.sign(d) * Math.min(Math.abs(d), v * dt); if (d > 0 && Math.ceil(vis[i] - .001) !== a) SUONI.fx('passo'); } }
+      for (const d of dadi || []) if (!d.fermo) { d.t += dt; d.v = d.facce[Math.floor(Math.random() * d.facce.length)]; } else d.f += dt;
+      for (const i in st.pos) { const d = st.pos[i] - vis[i], v = Math.abs(d) > 5 ? 14 : 3.6, a = Math.ceil(vis[i] - .001); if (Math.abs(d) > .001) { vis[i] += Math.sign(d) * Math.min(Math.abs(d), v * dt); if (d > 0 && Math.ceil(vis[i] - .001) !== a) SUONI.fx('passo'); } }
       if (sosta > 0) { sosta -= dt; return; } if (att && !att()) return; att = null; if (fatto) return; const r = gen.next(); if (r.done) fatto = true; else typeof r.value === 'function' ? att = r.value : sosta = r.value;
     },
-    disegna() { V.tabellone(st, vis, per, this.t, evid, dado); } };
+    disegna() { V.tabellone(st, vis, per, this.t, evid, dadi); } };
+  return qui;
 }
 function podio() {
   const st = partita.st, tab = partita.modo === 'tabellone', val = i => tab ? (st.vincitori.includes(i) ? 1e6 : 0) + st.pos[i] * 1000 + st.tot[i] : st.tot[i], ids = Object.keys(st.tot).filter(per).sort((a, b) => val(b) - val(a)); partita.finita = true; salva();

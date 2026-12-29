@@ -770,7 +770,7 @@ function selezione(n,lista){
 }
 // Le sfide: la durata viene da sola, in base a quante prove si fanno e a quanti siete.
 const MAX_SCELTI = 15, SFIDE = {
-  tabellone: { nome: 'Gioco da tavolo', testo: 'Come il gioco dell’oca: una casella per ogni ghianda vinta. Chi arriva alla ghianda d’oro vince.', prove: 8.3 },
+  tabellone: { nome: 'Gioco da tavolo', testo: 'Come il gioco dell’oca: una casella per ogni ghianda vinta. Chi arriva alla ghianda d’oro vince.', prove: 8 },
   scelta: { nome: 'Personalizzata', testo: 'Scegli tu i giochi, fino a 15.', prove: 0 },
   sprint: { nome: 'Sprint', testo: '6 giochi a sorpresa, uno dietro l’altro.', prove: 6 },
   maratona: { nome: 'Maratona', testo: '12 giochi a sorpresa per una serata intera.', prove: 12 },

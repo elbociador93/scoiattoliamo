@@ -87,10 +87,24 @@ function vestito(tipo, f, maglia, col) {
   if (tipo === 'eroe') { const m = tinta(['#ffc62e', '#ff8a1f', '#e8433a', '#ff7fb5'].includes(col) ? '#4b3fc4' : '#e8332c'); a(mesh(giro('mantello', [[.27, .94], [.46, .74], [.62, .46]], Math.PI, 1.75), m)); const t = mesh(new T.TorusGeometry(.265, .045, 8, 26), m, 0, .9, 0); t.rotation.x = Math.PI / 2; a(t); a(mesh(giro('cinta', [[.468, .41], [.462, .48]]), oro)); const d = palla(bianco, 0, .68, .37, .15, .15, .035); d.rotation.x = -.25; a(d, davanti(f ? cuore() : stella(), oro, .685, .4, -.25)); f ? gonna(m) : calzoni(m); }
   return g;
 }
+// ---- Fusione: le parti rigide di un gruppo diventano un pezzo solo, con i colori scritti nei vertici. Stesso aspetto, molte meno chiamate alla scheda grafica.
+const fusi = {}, sferette = {};
+const leggera = r => r > .16 ? sfera() : (sferette[r > .06 ? 1 : 0] = sferette[r > .06 ? 1 : 0] || (r > .06 ? new T.SphereGeometry(1, 16, 11) : new T.SphereGeometry(1, 8, 6)));
+const mFuso = { opaco: null, lucido: null, doppio: null };
+function materiale(k) { return mFuso[k] || (mFuso[k] = new T.MeshStandardMaterial({ vertexColors: true, roughness: k === 'lucido' ? .28 : .84, metalness: k === 'lucido' ? .08 : 0, side: k === 'doppio' ? T.DoubleSide : T.FrontSide })); }
+function fondi(gr, chiave, tieni = [], maglia = null) {
+  const pezzi = [], via = []; const scendi = (o, m) => { for (const f of o.children) { if (tieni.includes(f) || !f.visible) continue; f.updateMatrix(); const q = new T.Matrix4().multiplyMatrices(m, f.matrix); if (f.isMesh) pezzi.push([f, q]); scendi(f, q); } }; scendi(gr, new T.Matrix4());
+  let F = fusi[chiave]; if (!F) { F = fusi[chiave] = {}; const v = new T.Vector3(), nm = new T.Matrix3(), c = new T.Color();
+    for (const [o, q] of pezzi) { const mt = o.material, k = mt === maglia ? 'maglia' : mt.side === T.DoubleSide ? 'doppio' : mt.roughness < .45 ? 'lucido' : 'opaco', B = F[k] || (F[k] = { p: [], n: [], c: [], i: [] }); let ge = o.geometry; if (ge === G.s) ge = leggera(Math.max(...v.setFromMatrixScale(q).toArray())); const P = ge.attributes.position, N = ge.attributes.normal, C = mt.vertexColors && ge.attributes.color, b = B.p.length / 3; nm.getNormalMatrix(q);
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(q); B.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); B.n.push(v.x, v.y, v.z); c.copy(mt.color); if (C) { c.r *= C.getX(i); c.g *= C.getY(i); c.b *= C.getZ(i); } B.c.push(c.r, c.g, c.b); }
+      if (ge.index) for (let i = 0; i < ge.index.count; i++) B.i.push(b + ge.index.getX(i)); else for (let i = 0; i < P.count; i++) B.i.push(b + i); }
+    for (const k in F) { const B = F[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(B.n, 3)); if (k !== 'maglia') g.setAttribute('color', new T.Float32BufferAttribute(B.c, 3)); g.setIndex(B.i); F[k] = g; } }
+  for (const f of gr.children.slice()) if (!tieni.includes(f)) gr.remove(f); for (const k in F) { const o = new T.Mesh(F[k], k === 'maglia' ? maglia : materiale(k)); o.castShadow = true; gr.add(o); } return gr;
+}
 class Scoiattolo {
   constructor() {
     prepara(); const g = this.g = new T.Group(), c = this.corpo = new T.Group(); g.add(c); this.mMaglia = mat('#e8433a', { roughness: .9 }); this.mMaglia.side = T.DoubleSide;
-    this.coda = mesh(G.coda, M.coda); this.coda.add(new T.Mesh(G.piuma,M.coda)); c.add(this.coda); this.tronco = new T.Group(); c.add(this.tronco); this.tronco.add(mesh(G.corpo, M.pelo), mesh(G.maglia, this.mMaglia)); this.tronco.add(palla(M.crema, 0, .3, .17, .27, .2, .28));
+    this.coda = new T.Group(); this.coda.add(mesh(G.coda, M.coda), new T.Mesh(G.piuma, M.coda)); c.add(this.coda); this.tronco = new T.Group(); c.add(this.tronco); this.tronco.add(mesh(G.corpo, M.pelo), mesh(G.maglia, this.mMaglia)); this.tronco.add(palla(M.crema, 0, .3, .17, .27, .2, .28));
     this.br = [-1, 1].map(s => { const b = new T.Group(); b.position.set(s * .3, .78, .02); const m = mesh(G.arto, this.mMaglia, s * .03, -.1, 0, .1, .075, .1), k = mesh(G.arto, M.pelo, s * .04, -.27, .02, .075, .08, .075), h = palla(M.scuro, s * .05, -.42, .04, .105, .1, .1); b.add(m, k, h); c.add(b); return b; });
     this.gm = [-1, 1].map(s => { const b = new T.Group(); b.position.set(s * .2, .3, 0); b.add(palla(M.pelo, s * .03, -.03, 0, .19, .2, .21), palla(M.scuro, s * .04, -.23, .12, .14, .085, .25)); c.add(b); return b; });
     const t = this.testa = new T.Group(); t.position.set(0, 1.22, .06); c.add(t); t.add(palla(M.pelo, 0, 0, 0, .46, .42, .42),new T.Mesh(G.guance,M.coda));
@@ -102,16 +116,18 @@ class Scoiattolo {
     this.occhi = [-1, 1].map(s => { const o = new T.Group(); o.position.set(s * .165, .08, .34); o.add(palla(M.bianco, 0, 0, 0, .125, .15, .09), palla(mat('#8b441f',{roughness:.21}),-s*.012,0,.056,.092,.118,.052),palla(M.nero,-s*.014,.007,.08,.068,.093,.042),palla(M.bianco,-.036,-.035,.119,.012,.012,.009), palla(M.bianco, .02, .048, .12, .028, .031, .014)); v.add(o); return o; });
     this.cig = [-1, 1].map(s => { const o = mesh(G.arto, M.scuro, s * .17, .27, .33, .028, .06, .028); o.rotation.z = Math.PI / 2 - s * .15; v.add(o); return o; });
     // Viso: ciglia e fiocco per lei, sopracciglia più folte per lui
-    this.lei = new T.Group(); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const o = mesh(G.arto, M.nero, s * (.265 + i * .012), .2 - i * .055, .37 - i * .012, .014, .032, .014); o.rotation.z = -s * (.75 + i * .35); this.lei.add(o); } for (const s of [-1, 1]) this.lei.add(palla(tinta('#ff8f9e'), s * .33, -.1, .245, .085, .06, .05)); v.add(this.lei);
+    this.lei = new T.Group(); this.lei.name = 'lei'; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const o = mesh(G.arto, M.nero, s * (.265 + i * .012), .2 - i * .055, .37 - i * .012, .014, .032, .014); o.rotation.z = -s * (.75 + i * .35); this.lei.add(o); } for (const s of [-1, 1]) this.lei.add(palla(tinta('#ff8f9e'), s * .33, -.1, .245, .085, .06, .05)); v.add(this.lei);
     this.fiocco = new T.Group(); this.fiocco.position.set(.39, .3, .16); this.fiocco.rotation.set(0, .5, -.45); { const m = tinta('#ff5f93'); for (const s of [-1, 1]) { const o = mesh(G.punta, m, s * .11, 0, 0, 1.35, 1.05, .8); o.rotation.z = s * Math.PI / 2; this.fiocco.add(o); } this.fiocco.add(palla(m, 0, 0, .01, .055, .06, .05)); } t.add(this.fiocco);
     this.abito = null; this.qualeAbito = '-';
+    fondi(this.tronco, 'tronco', [], this.mMaglia); this.br.forEach((b, i) => fondi(b, 'braccio' + i, [], this.mMaglia)); this.gm.forEach((b, i) => fondi(b, 'gamba' + i)); this.orecchie.forEach((b, i) => fondi(b, 'orecchio' + i)); this.occhi.forEach((b, i) => fondi(b, 'occhio' + i)); fondi(this.coda, 'coda');
+    fondi(this.lei, 'lei'); fondi(this.fiocco, 'fiocco'); fondi(v, 'muso', [this.bocca, this.lei, ...this.occhi, ...this.cig]);
     this.cap = new T.Group(); this.cap.position.set(0, .36, -.02); this.cap.rotation.x = -.08; t.add(this.cap); this.qualeCap = '';
   }
   // o: t, corre, gonfio, um, colore, cappello, genere, abito
   posa(o) {
     const t = o.t || 0, run = o.corre, w = t * 15, um = o.um, g = o.gonfio || 0; if (this.col !== o.colore) this.mMaglia.color.set(this.col = o.colore);
-    if (this.qualeCap !== o.cappello) { this.qualeCap = o.cappello; this.cap.clear(); this.cap.add(cappello(o.cappello)); }
-    const f = o.genere === 'f', va = (o.abito || '') + f + (o.abito === 'eroe' || o.abito === 'gala' ? o.colore : ''); if (this.qualeAbito !== va) { this.qualeAbito = va; if (this.abito) this.tronco.remove(this.abito); this.abito = o.abito ? vestito(o.abito, f, this.mMaglia, o.colore) : null; if (this.abito) this.tronco.add(this.abito); this.lei.visible = this.fiocco.visible = f; this.cig.forEach(e => e.scale.set(f ? .022 : .038, f ? .05 : .07, f ? .022 : .034)); }
+    if (this.qualeCap !== o.cappello) { this.qualeCap = o.cappello; this.cap.clear(); this.cap.add(fondi(cappello(o.cappello), 'cap' + o.cappello)); }
+    const f = o.genere === 'f', va = (o.abito || '') + f + (o.abito === 'eroe' || o.abito === 'gala' ? o.colore : ''); if (this.qualeAbito !== va) { this.qualeAbito = va; if (this.abito) this.tronco.remove(this.abito); this.abito = o.abito ? fondi(vestito(o.abito, f, this.mMaglia, o.colore), 'ab' + va, [], this.mMaglia) : null; if (this.abito) this.tronco.add(this.abito); this.lei.visible = this.fiocco.visible = f; this.cig.forEach(e => e.scale.set(f ? .022 : .038, f ? .05 : .07, f ? .022 : .034)); }
     const b = Math.sin(t * 3.2) * .012; this.corpo.position.y = run ? Math.abs(Math.sin(w)) * .1 : 0; this.corpo.rotation.set(run ? .16 : 0, 0, run ? Math.sin(w) * .05 : um === 'ko' ? Math.sin(t * 7) * .12 : 0);
     this.tronco.scale.set(1 + g * .75 - b, 1 + g * .16 + b, 1 + g * .75 - b); this.testa.position.y = 1.22 + g * .15 + b; this.testa.rotation.set(run ? -.12 : g ? -.12 : 0, run ? 0 : Math.sin(t * .9) * .12, um === 'ko' ? Math.sin(t * 7 + 1) * .2 : um === 'felice' || um === 'alza' ? Math.sin(t * 8) * .06 : 0);
     const alza=um==='alza', gioia=um==='felice'||alza, fase=t*8+(o.seme||0)*4;
@@ -130,5 +146,5 @@ class Scoiattolo {
     if(gioia)this.testa.rotation.x=-.18-.12*salto;
   }
 }
-W.SCOIATTOLO = { Scoiattolo, COLORI, CAPPELLI, VESTITI, VISI, mat, mesh, palla, tornio };
+W.SCOIATTOLO = { Scoiattolo, COLORI, CAPPELLI, VESTITI, VISI, fondi, mat, mesh, palla, tornio };
 })(window);
