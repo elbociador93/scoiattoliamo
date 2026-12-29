@@ -500,7 +500,7 @@ class Fionda extends Base {
   }
   classifica() { return pos([...this.om.values()], o => o.pts); }
 }
-class Pignatte extends Fionda { // isole nella notte: si salta dall'una all'altra, due soffioni spingono in su
+class Pignatte extends Fionda { // ceppo, collinetta e fungo gigante sopra il ruscello: due zampilli spingono in su
   constructor(g) {
     super(g, [[-12.2, -8.4, 2.2], [-5.3, 4.3, 0], [7.4, 11.8, 2.6]], [[-1.4, 0], [-10.2, 2.2], [9.6, 2.6], [.9, 0], [-9, 2.2], [8.4, 2.6]]);
     this.tamburi = [{ x: -4.2, y: 0, verso: -1, spinta: 3.6 }, { x: 3.2, y: 0, verso: 1, spinta: 3.6 }]; this.soffi = [{ x: -6.85, f: 0 }, { x: 5.85, f: 2.3 }]; this.bers = [];
@@ -682,7 +682,7 @@ const NUOVI = {
   tamburo: { nome: 'L’ultimo tamburo', C: UltimoTamburo, ritmo: true, regola: 'Batti a tempo, piano piano si accelera. Vince l’ultimo che resta!', comandi: ['Un tocco quando il colpo verde entra nel cerchio', 'Colpo rosso: non toccare! Hai tre vite'], tasto: ['Batti', 'Quando il verde entra nel cerchio'] },
   bowling: { nome: 'Bowling', C: Bowling, turni: true, regola: 'Butta giù i funghi. Spare vale 15, strike 20.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per tirare', 'Mentre rotola hai una puzzetta: tasto sinistra o destra'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   ruba: { nome: 'Ruba la ghianda d’oro', C: Ruba, regola: 'Tieni la ghianda d’oro più a lungo di tutti.', comandi: ['Corri da solo. Tocca per saltare, tocca ancora per il doppio salto', 'Chi si scontra torna indietro. Vai addosso a chi ha la ghianda per rubarla'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
-  pignatte: { nome: 'Rompi le pignatte', C: Pignatte, regola: 'Rompi più pignatte che puoi. Quella d’oro vale 3, l’alveare toglie 2.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Tamburo: punti doppi per 3 secondi. Occhio al vuoto!'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
+  pignatte: { nome: 'Rompi le pignatte', C: Pignatte, regola: 'Rompi più pignatte che puoi. Quella d’oro vale 3, l’alveare toglie 2.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Tamburo: punti doppi per 3 secondi. Occhio al ruscello!'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   canestro: { nome: 'Scoiattocanestro', C: Canestro, regola: 'Lanciati nel canestro dall’alto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo ogni tocco è una puzzetta. I tamburi ti lanciano verso il canestro e raddoppiano'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   alveare: { nome: 'Passa l’alveare', C: Alveare, leva: true, regola: 'Non farti trovare con l’alveare in mano quando escono le api!', comandi: ['Muovi la rotella per correre. L’alveare passa da solo appena tocchi qualcuno', 'Tasto Puzzetta: uno scatto per scappare o raggiungere gli altri'] },
   cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Chi resta sul nastro fino alla fine prende 5 punti.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Ostacolo basso: un salto. Ostacolo alto: doppio salto'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
