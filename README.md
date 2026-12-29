@@ -45,8 +45,8 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 19. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
 20. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
 21. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Il campo cresce con i giocatori: una ghianda fino a 4, due da 5 a 9, tre in 10.
-22. **Rompi le pignatte** — Lanciati con la fionda. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia per 3 secondi.
-23. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano.
+22. **Rompi le pignatte** — Isole nella notte: lanciati con la fionda, attento al vuoto. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia per 3 secondi.
+23. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano. Da 7 giocatori, qui e nelle pignatte, si gioca in due campi contemporaneamente con classifica unica.
 24. **Passa l'alveare** — Rotella per correre: passa da solo appena tocchi qualcuno. Tasto Puzzetta per uno scatto. Chi lo tiene quando escono le api è fuori.
 25. **Cardioscoiattolo** — Corsa in prospettiva, una corsia a testa (da 6 in su lo schermo si divide in due): ostacolo giallo un salto, rosso doppio salto, con le ghiande sopra. Chi resta fino alla fine prende 5 punti.
 26. **Centrascoiattolo** — Dondola sulla liana e vola sul bersaglio: 3, 2 o 1 punto. La ghianda in aria raddoppia.
