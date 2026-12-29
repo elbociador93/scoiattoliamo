@@ -34,8 +34,9 @@ for(let n=2;n<=10;n++){
  assert(L.finito);assert.equal(L.turno,2);
  for(const o of L.om.values()){assert.equal(o.punti.length,2);assert.equal(o.tot,o.punti[0]+o.punti[1])}
 }
-{ // Puzzetta: due tocchi veloci.
-  const g = gente(2), G = T.crea('tronco', g); G.passo(DT); G.giu('g0'); G.passo(DT); G.su('g0'); G.passo(DT); G.giu('g0'); G.passo(DT); assert(G.eventi.some(e => e[0] === 'puzza')); }
+{ // Puzzetta: due tocchi veloci nel calcio; un tasto solo sul tronco, dopo la tregua iniziale.
+  const puzza = G => G.eventi.some(e => e[0] === 'puzza'), C = T.crea('calcio', gente(2)); for (let i = 0; i < 200; i++) C.passo(DT); C.eventi = []; C.giu('g0'); C.passo(DT); C.su('g0'); C.passo(DT); C.giu('g0'); C.passo(DT); assert(puzza(C));
+  const G = T.crea('tronco', gente(2)); G.passo(DT); G.giu('g0'); G.passo(DT); assert(!puzza(G)); for (let i = 0; i < 200; i++) G.passo(DT); G.giu('g0'); G.passo(DT); assert(puzza(G)); }
 // Tabellone
 for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }
 { let turni = [], x; for (const l of ['corto', 'medio', 'lungo']) for (let k = 0; k < 200; k++) { const n = 2 + k % 9, st = B.nuovo(l, gente(n).map(p => p.id)); for (x = 0; !st.vincitori && x < 200; x++) { const s = T.ghiande(T.mesc(Object.keys(st.pos)).map(i => [i]), false); B.avanza(st, s); if (!st.vincitori) for (const id of Object.keys(st.pos)) B.speciale(st, id, st.pos[id]); if (!st.vincitori) for (const id of B.ultimi(st)) B.muovi(st, id, 1 + Math.floor(Math.random() * 4)); B.controlla(st); } assert(st.vincitori && st.vincitori.length >= 1); turni.push([l, x]); }
