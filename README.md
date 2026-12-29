@@ -40,7 +40,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 14. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
 15. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
 16. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
-17. **Fulmine nel bosco** — Tocca appena appare VIA. Se anticipi perdi la prova in corso.
+17. **Semaforo** — Tocca appena diventa verde. Se anticipi perdi la prova in corso.
 18. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
 19. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
 20. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Il campo cresce con i giocatori: una ghianda fino a 4, due da 5 a 9, tre in 10.

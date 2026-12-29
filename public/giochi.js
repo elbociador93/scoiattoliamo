@@ -238,7 +238,7 @@ const prove={
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde. Attento ai falsi segnali','Pesca'],
  equilibrio:['Sul filo','Resta in equilibrio con il vento.','Tieni per inclinarti a destra','Lascia per inclinarti a sinistra. Resta al centro','Bilancia'],
  forno:['Biscotti di ghianda','Cuoci ogni biscotto al punto giusto.','Tieni premuto fino alla zona verde','Rilascia per servire. Ogni 10 punti il verde si stringe','Cuoci'],
- lampi:['Fulmine nel bosco','Vince chi reagisce prima al verde.','Tocca appena appare VIA','Se anticipi perdi la prova in corso','Scatta']
+ lampi:['Semaforo','Vince chi reagisce prima al verde.','Tocca appena diventa verde','Se anticipi perdi la prova in corso','Scatta']
 };
 // Biscotti: metà della zona verde. Parte larga e si stringe ogni 10 punti, mai sotto un minimo ancora fattibile.
 const verdeForno=pts=>Math.max(.05,.17*.82**Math.floor(pts/10));
