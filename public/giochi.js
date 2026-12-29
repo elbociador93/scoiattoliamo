@@ -39,7 +39,7 @@ class Calcio extends Base {
   constructor(g, sq) {
     super(g); this.sq=sq; const K = this.K = [.8, .8, .8, .86, .92, .97, 1.02, 1.1, 1.18, 1.26, 1.34][g.length]; this.x0 = 640 - 560 * K; this.x1 = 640 + 560 * K; this.y0 = 395 - 245 * K; this.y1 = 395 + 245 * K; this.gol = [0, 0]; this.dur = 60; this.oro = false; this.ferma = 0; const n = Math.max(sq[0].length, sq[1].length);
     this.r = n > 3 ? 26 : 29; this.palla = { x: 640, y: 390, vx: 0, vy: 0, r: 33, giro: 0 };
-    sq.forEach((s, k) => s.forEach(p => { const gig = s.length < sq[1 - k].length && p === s[0]; const o = new Omino(p, 0, 0, gig ? this.r * 1.6 : this.r); o.s = k; o.gigante = gig; rotella(o); this.om.set(p.id, o); })); this.piazza();
+    sq.forEach((s, k) => s.forEach(p => { const o = new Omino(p, 0, 0, this.r); o.s = k; rotella(o); this.om.set(p.id, o); })); this.piazza();
   }
   piazza() { Object.assign(this.palla, { x: 640, y: 390, vx: 0, vy: 0 }); this.sq.forEach((s, k) => s.forEach((p, i) => { const o = this.om.get(p.id), col = i % 2, righe = Math.ceil(s.length / 2), riga = i >> 1; o.x = 640 + (k ? 1 : -1) * (170 + col * 170) * this.K; o.y = 390 + (s.length < 3 ? (s.length === 1 ? 0 : (i - .5) * 150) : (riga - (righe - 1) / 2) * 140 * this.K); o.kx = o.ky = 0; o.a = k ? Math.PI : 0; o.dir = k ? -1 : 1; })); }
   passo(dt) {
@@ -77,6 +77,7 @@ function spallate(G, V) {
 class Tronco extends Base {
   constructor(g) { super(g); this.R0 = 262 + g.length * 11; this.R = this.R0; this.r = g.length > 6 ? 27 : 32; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .68, Math.sin(a) * this.R * .68, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; rotella(o); o.aria = 0; this.om.set(p.id, o); }); this.dur = 55; }
   leva(id, x, y) { leva(this.om.get(id), x, y); }
+  esce(id) { const o = this.om.get(id); if (o && o.vivo && !this.finito) { o.vivo = false; o.via = this.t; } }
   passo(dt) {
     this.tempo(dt); const O = [...this.om.values()]; for (const o of O) if (!o.vivo) o.cade = (o.cade || 0) + dt; if (this.finito) return;
     this.dur -= dt; this.R = this.R0 * clamp(1 - Math.max(0, this.t - 5) / (this.variante?27:42), .2, 1);
@@ -393,6 +394,7 @@ class Eco extends Base { // il gufo suona un ritmo, poi tutti lo ripetono insiem
 }
 class UltimoTamburo extends Base { // un colpo per battito, sempre più veloce. Tre vite, vince chi resta.
   constructor(g) { super(g); this.dur = 75; this.battiti = []; this.k0 = 0; g.forEach((p, i) => { const o = { p, i, vivo: true, vite: 3, bene: 0, fatti: new Set(), salvo: 0, colpo: -9, perso: -9, via: 9999 }; o.giu = () => this.batti(o); o.su = () => {}; this.om.set(p.id, o); }); }
+  esce(id) { const o = this.om.get(id); if (o && o.vivo && !this.finito) { o.vivo = false; o.vite = 0; o.via = this.k0; } }
   larga(k) { return Math.max(.17, .28 - k * .0025); }
   riempi() { const B = this.battiti, v = this.variante ? .82 : 1; if (!B.length) B.push({ t: 3.6, pausa: false }); while (B.at(-1).t < this.t + 6) { const k = B.length; B.push({ t: B.at(-1).t + Math.max(.56 * v, 1.2 * v * .983 ** k), pausa: k > 7 && !B[k - 1].pausa && Math.random() < .17 }); } }
   perde(o, k, voto) { if (this.t < o.salvo) return; o.vite--; o.salvo = this.t + 1; o.perso = this.t; o.voto = voto; this.ev('stona'); if (!o.vite) { o.vivo = false; o.via = k; this.ev('cade'); } }
@@ -516,6 +518,7 @@ class Canestro extends Fionda {
 class Alveare extends Base {
   constructor(g) { super(g); this.R = 290 + g.length * 10; this.r = g.length > 6 ? 26 : 29; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .66, Math.sin(a) * this.R * .66, this.r); o.a = a + Math.PI; o.via = 999; o.scatto = 0; rotella(o); this.om.set(p.id, o); }); this.pausa = 1.2; this.porta = null; }
   leva(id, x, y) { leva(this.om.get(id), x, y); }
+  esce(id) { const o = this.om.get(id); if (!o || !o.vivo || this.finito) return; o.vivo = false; o.via = this.t; if (this.porta === o) { this.porta = null; this.pausa = 1.3; } if (this.da === o) this.da = null; if (this.vivi().length <= 1) this.finito = true; }
   vivi() { return [...this.om.values()].filter(o => o.vivo); }
   affida() { const V = this.vivi(), n = V.length, q = V[Math.floor(Math.random() * n)]; this.durata = (n > 7 ? caso(5, 7) : n > 4 ? caso(8, 11) : n > 2 ? caso(11, 15) : caso(13, 18)) * (this.variante ? .75 : 1); this.f = 0; this.passa(q, null); }
   passa(o, da) { this.porta = o; this.da = da; this.tocco = this.t; this.ev('orecchio'); }
@@ -685,7 +688,7 @@ function comandoNuovi(id, G, pid, o, hint) {
 
 const GIOCHI = {
   lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Hai 4 puzzette per volo, sempre più deboli. Rimbalza sui funghi e raccogli le ghiande: ognuna vale 1 metro in più.',comandi:['Tieni premuto e lascia nel verde','Tocca in discesa per risalire. I funghi non ricaricano le spinte.'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
-  calcio: { nome: 'Calcio', squadre: true, max: 10, leva: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Muovi la rotella per correre', 'Tasto Puzzetta: tira la ghianda lontano, dove stai puntando'] },
+  calcio: { nome: 'Calcio', squadre: true, max: 10, pari: true, leva: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Muovi la rotella per correre', 'Tasto Puzzetta: tira la ghianda lontano, dove stai puntando'] },
   tronco: { nome: 'Giù dal tronco', C: Tronco, leva: true, regola: 'Butta giù gli altri a colpi di puzzetta. Da solo non cadi, ma il tronco si restringe!', comandi: ['Muovi la rotella per correre', 'Tasto Puzzetta: spinge via chi ti sta vicino'] },
   volley:{nome:'Volley',C:Volley,squadre:true,max:10,pari:true,leva:true,regola:'Fai cadere la ghianda nel campo degli altri!',comandi:['Muovi la rotella e vai sotto la ghianda','Puzzetta: la alzi dove punti. Due veloci: va lontano']},
   orso: { nome: 'Non svegliare l’orso', C: Orso, regola: 'Arriva al traguardo senza farti vedere.', comandi: ['Tieni premuto: cammini', 'Lascia appena apre gli occhi, o scappi indietro'] },

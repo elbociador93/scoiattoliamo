@@ -58,7 +58,7 @@ function botRitmo(){
 function catalogo(){
  const n=+$('count').value,validi=T.disponibili(n);
  $('catalog').replaceChildren();
- $('summary').textContent=validi.length+' prove · '+(n>6||n%2?'Sei Chicco, quello rosso.'+(n%2?' Il volley si gioca in numero pari.':'')+(n>6?' La miniera arriva a 6 giocatori.':''):'Sei Chicco, lo scoiattolo rosso. Gli altri giocano in automatico.');
+ $('summary').textContent=validi.length+' prove · '+(n>6||n%2?'Sei Chicco, quello rosso.'+(n%2?' Calcio e volley si giocano in numero pari.':'')+(n>6?' La miniera arriva a 6 giocatori.':''):'Sei Chicco, lo scoiattolo rosso. Gli altri giocano in automatico.');
  for(const key of [...validi].sort((a,b)=>NUOVI.includes(b)-NUOVI.includes(a))){const d=D[key];
  const b=document.createElement('button');b.textContent=d.nome;b.onclick=()=>choose(key);$('catalog').appendChild(b);
 }

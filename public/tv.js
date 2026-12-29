@@ -26,7 +26,7 @@ function collega() {
       if (!scena) { if (stessa && m.cfg) Object.assign(cfg, m.cfg, { giochi: m.cfg.giochi.filter(x => G.GIOCHI[x]) }); SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
       else if (!stessa) { partita = null; vai(lobby); } else if (scena === lobby) lobby.entra(); salva(); aggiorna(); }
     if (o.t === 'g') { if(!o.g.on&&scena?.inGioco){scena.su(o.g.id);scena.leva(o.g.id,0,0)} giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
-    if (o.t === 'uscito') { if (scena.su) scena.su(o.id); P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
+    if (o.t === 'uscito') { if (scena.su) scena.su(o.id); if (scena.inGioco) { scena.leva(o.id, 0, 0); scena.esce(o.id); } P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id, o.l) : scena.su && scena.su(o.id); }
     if (o.t === 'j' && scena && scena.leva) scena.leva(o.id, o.x, o.y);
     if (o.t === 'cmd') comando(o);
@@ -71,7 +71,6 @@ const lobby = {
 function attesa() { return { piano: true, entra() { sopra('<div class="vela"><h2>Aspettiamo i giocatori</h2><p>La partita riprende appena siete almeno in due.</p></div>'); }, ui: () => ({ f: 'attesa', titolo: 'Un attimo', testo: 'La partita riprende appena siete almeno in due.' }), disegna() { V.ingresso(attivi(), tempo); }, passo() { if (this.t > 2.5 && attivi().length > 1) prossimo(); } }; }
 function intro(id) {
   const D = G.GIOCHI[id], g = attivi(), sq = D.squadre ? G.squadre(g) : null, gioco = G.crea(id, g, sq, cfg.livello), DUR = sq ? 13 : 10, nomi = s => s.map(p => esc(p.nome)).join(', ');
-  const gig = sq && g.length<7 && sq[0].length !== sq[1].length ? sq[sq[0].length < sq[1].length ? 0 : 1][0] : null;
   return { piano: true, avanti() {
       if(this.t<=1)return;
       // Se durante le regole qualcuno entra o esce, le squadre si rifanno; se la prova non va più bene se ne sceglie un'altra.
@@ -83,8 +82,8 @@ function intro(id) {
       vai(campo(id, gioco, g, sq));
     },
     entra() { SUONI.fx('via'); const round = partita.modo === 'scelta' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
-      sopra(`<div class="scheda intro"><span style="font-size:24px">${round} · ${cfg.livello?'Sprint':'Classica'}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p><div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}${gig ? `<p style="font-size:24px;margin:14px 0 0">${esc(gig.nome)} diventa gigante: la sua squadra è in inferiorità.</p>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
-    ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, gigante: p === gig, dentro: g.includes(p) }),
+      sopra(`<div class="scheda intro"><span style="font-size:24px">${round} · ${cfg.livello?'Sprint':'Classica'}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p><div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="barra"><i style="animation-duration:${DUR}s"></i></div></div>`); },
+    ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p) }),
     disegna() { V.sfondo(id); S.velo(.3); }, passo() { if (this.t > DUR) this.avanti(); } };
 }
 const SUONA = { puzza: p => SUONI.puzzetta(p.colore), ritmo: x => SUONI.battuta(x) };
@@ -100,6 +99,7 @@ function campo(id, gioco, g, sq) {
     },
     giu(i,lato){if(conto<=.6){gioco.giu(i,lato);if(per(i))mandaUI(per(i))}},
     leva(i,x,y){if(gioco.leva)gioco.leva(i,x,y)},
+    esce(i){if(gioco.esce)gioco.esce(i)}, // chi preme Esci lascia anche la prova; chi perde la linea si ferma e può rientrare
     su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }

@@ -16,7 +16,7 @@ Le stanze restano in memoria sul server. I giocatori automatici sono disponibili
 
 ## Regole
 
-Il volley si gioca solo in numero pari, la miniera al massimo in 6. Negli altri casi scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna a quelle disponibili.
+Calcio e volley si giocano solo in numero pari, la miniera al massimo in 6. Negli altri casi scompaiono dalla selezione e dal sorteggio automatico. Se la selezione precedente contiene soltanto prove escluse, si torna a quelle disponibili.
 
 Nel lancio ogni partecipante ha due turni individuali. Il primo giro ha ordine casuale (nella demo inizi tu), il secondo segue la classifica. Inizia a caricare entro 7 secondi e rilascia nel verde. Per ciascun lancio hai quattro puzzette al 100%, 75%, 50% e 25% della potenza. Usale in discesa per riprendere quota. Esaurite le spinte puoi ancora rimbalzare sui funghi, che non le ricaricano. Il volo finisce a terra. Il centro dei funghi dà il rimbalzo più alto. Il punteggio somma i metri dei due lanci e 1 metro per ogni ghianda.
 

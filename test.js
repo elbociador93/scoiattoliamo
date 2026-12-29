@@ -5,20 +5,20 @@ for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k
   if(!T.disponibili(n).includes(id))continue;
   const g = gente(n), S = T.GIOCHI[id].squadre, sq = S && T.squadre(g);
   if (S) { assert(Math.abs(sq[0].length - sq[1].length) <= 1); assert.equal(sq[0].length + sq[1].length, n); }
-  const G = T.crea(id, g, sq, k % 2); if (S) assert.equal([...G.om.values()].filter(o => o.gigante).length, n % 2, 'un gigante solo se dispari');
+  const G = T.crea(id, g, sq, k % 2); if (S) assert.equal(sq[0].length, sq[1].length, 'squadre sempre pari');
   let t = 0; const giu = {}; while (!G.finito && t < 900) { for (const p of g) if (Math.random() < .06) { giu[p.id] = !giu[p.id]; giu[p.id] ? G.giu(p.id) : G.su(p.id); } G.passo(DT); G.eventi.length = 0; t += DT; for (const o of G.om.values()) assert(!Number.isNaN(o.x === undefined ? o.alt : o.x)); }
   assert(G.finito, `${id} con ${n} deve finire`); const c = G.classifica(); assert.deepEqual(c.flat().sort(), g.map(p => p.id).sort(), id); const s = T.ghiande(c, S); for (const p of g) assert(s[p.id] >= 1 && s[p.id] <= 3); if (c.length > 1) assert(c[0].every(x => s[x] === 3));
 }
 // Nessuno tocca niente: i giochi finiscono lo stesso.
-for (const id of Object.keys(T.GIOCHI)) { const g = gente(id === 'volley' ? 4 : 5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
+for (const id of Object.keys(T.GIOCHI)) { const g = gente(T.GIOCHI[id].pari ? 4 : 5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
 { // Orso: chi si muove da sveglio scappa, chi sta fermo no.
   const g = gente(2), G = T.crea('orso', g); G.stato = 'sveglio'; G.su0 = 0; G.f = 5; for (const o of G.om.values()) o.x = 400; G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); assert(G.om.get('g0').x < 400); assert.equal(G.om.get('g1').x, 400); }
 assert.equal(Object.keys(T.GIOCHI).length,26);
 for(let n=2;n<=10;n++){
  const g=gente(n);
- assert.equal(T.disponibili(n).length,26-(n>6)-n%2);
- for(const id of ['miniera','volley']){
-   const si=id==='volley'?n%2===0:n<=6;assert.equal(T.disponibili(n).includes(id),si);
+ assert.equal(T.disponibili(n).length,26-(n>6)-2*(n%2));
+ for(const id of ['miniera','volley','calcio']){
+   const si=id==='miniera'?n<=6:n%2===0;assert.equal(T.disponibili(n).includes(id),si);
    if(!si)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
  }
  if(n>6&&n%2)assert.deepEqual(T.selezione(n,['miniera','volley']),T.disponibili(n));
@@ -38,7 +38,7 @@ for(let n=2;n<=10;n++){
   const puzza = G => G.eventi.some(e => e[0] === 'puzza'), g = gente(2), C = T.crea('calcio', g, [[g[0]], [g[1]]]); for (let i = 0; i < 200; i++) C.passo(DT); C.eventi = []; C.giu('g0'); C.passo(DT); assert(puzza(C));
   const G = T.crea('tronco', gente(2)); G.passo(DT); G.giu('g0'); G.passo(DT); assert(!puzza(G)); for (let i = 0; i < 200; i++) G.passo(DT); G.giu('g0'); G.passo(DT); assert(puzza(G)); }
 { // Calcio: la rotella muove, la puzzetta tira più lontano della corsa, il campo cresce fino a 10.
-  let prima = 0; for (let n = 2; n <= 10; n++) { const g = gente(n), sq = [g.filter((_, i) => i % 2), g.filter((_, i) => !(i % 2))], G = T.crea('calcio', g, sq); const w = G.x1 - G.x0; assert(w >= prima); prima = w; for (const o of G.om.values()) assert(o.x > G.x0 && o.x < G.x1 && o.y > G.y0 && o.y < G.y1); }
+  let prima = 0; for (let n = 2; n <= 10; n += 2) { const g = gente(n), sq = [g.filter((_, i) => i % 2), g.filter((_, i) => !(i % 2))], G = T.crea('calcio', g, sq); const w = G.x1 - G.x0; assert(w >= prima); prima = w; for (const o of G.om.values()) assert(o.x > G.x0 && o.x < G.x1 && o.y > G.y0 && o.y < G.y1); }
   const tiro = p => { const g = gente(2), G = T.crea('calcio', g, [[g[0]], [g[1]]]), o = G.om.get('g0'); Object.assign(G.om.get('g1'), { x: 640, y: G.y0 + 40 }); Object.assign(o, { x: 330, y: 540, aria: 1 }); Object.assign(G.palla, { x: 390, y: 540, vx: 0, vy: 0 }); G.leva('g0', 1, 0); if (p) G.giu('g0'); G.passo(DT); if (p) G.leva('g0', 0, 0); for (let i = 0; i < 40; i++) G.passo(DT); return G.palla.x - 390; };
   assert(tiro(true) > tiro(false) * 1.15, 'tiro ' + tiro(true) + ' corsa ' + tiro(false)); }
 // Ruba la ghianda: 1, 2 o 3 ghiande; campo e rami crescono; nessuno parte dentro un ramo verticale.
@@ -56,6 +56,8 @@ for (const m of [0, 1]) for (let k = 0; k < 30; k++) { // Raccolto: accelera, e 
   const G = T.crea('raccolta', gente(2), null, m), a = G.om.get('g0'), ini = []; let u = -1; while (!G.finito) { G.passo(DT); if (G.turn !== u) { u = G.turn; ini.push(G.t); } if (!G.ape && Math.abs(G.phase - 1.56) < .1) { G.giu('g0'); G.su('g0'); } }
   const c = G.cesto; assert(c.length >= 25 && c.includes('ape') && c.includes('oro')); assert(ini[1] - ini[0] > (ini.at(-1) - ini.at(-2)) * 1.3); for (let i = 1; i < c.length; i++) { if (c[i] === 'oro') assert(c[i - 1] !== 'oro'); if (i > 2) assert(new Set(c.slice(i - 3, i + 1)).size > 1); if (i > 1 && c[i] === 'ape') assert(c[i - 1] !== 'ape' || c[i - 2] !== 'ape'); }
   assert.equal(a.pts, c.slice(0, G.turn + 1).reduce((s, x, i) => s + (i === G.turn && !a.used ? 0 : x === 'oro' ? 5 : x === 'ghianda' ? 2 : 0), 0)); }
+{ // Chi esce durante una prova a eliminazione è fuori, e se resta uno solo la prova finisce.
+  for (const id of ['tronco', 'alveare', 'tamburo']) { const G = T.crea(id, gente(3)); for (let i = 0; i < 90; i++) G.passo(DT); const o = G.porta || G.om.get('g1'); o.vite && (o.vite = 3); G.esce(o.p.id); G.passo(DT); assert(!o.vivo && !G.finito && G.porta !== o, id); const altro = [...G.om.values()].find(q => q.vivo && q !== o); G.esce(altro.p.id); G.passo(DT); assert(G.finito, id + ' finisce'); assert.equal(G.classifica()[0].length, 1); assert(![o.p.id, altro.p.id].includes(G.classifica()[0][0])); } }
 { // Alveare: rotella per correre, passaggio automatico al tocco, puzzetta come scatto con ricarica.
   const corsa = p => { const G = T.crea('alveare', gente(3)), o = G.om.get('g0'); o.x = -200; o.y = 0; o.aria = 1; G.leva('g0', 1, 0); if (p) G.giu('g0'); for (let i = 0; i < 27; i++) G.passo(DT); return o.x + 200; }; assert(corsa(true) > corsa(false) * 1.8);
   const F = T.crea('alveare', gente(3)), f = F.om.get('g0'); Object.assign(f, { x: -200, y: 0, a: 0, aria: 1 }); F.giu('g0'); for (let i = 0; i < 40; i++) F.passo(DT); assert(f.x > 0, 'scatto da fermo'); const x = f.x; for (let i = 0; i < 20; i++) F.passo(DT); assert(Math.abs(f.x - x) < 3 && !f.tieni); F.giu('g0'); F.passo(DT); assert(!f.scatto, 'serve la ricarica');
