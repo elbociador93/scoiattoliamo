@@ -25,7 +25,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 ## Catalogo
 
 1. **Calcio** — Spingi la ghianda nella porta degli avversari. Due tocchi veloci per una puzzetta.
-2. **Giù dal tronco** — Spingi giù gli altri mentre il tronco si restringe.
+2. **Giù dal tronco** — Rotella per muoversi, tasto Puzzetta per spingere giù gli altri. Il tronco si restringe.
 3. **Volley** — Difendi la tua zona, fino a 3 contro 3. Tocca per saltare prima che arrivi la ghianda.
 4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
 5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici.

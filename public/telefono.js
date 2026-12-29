@@ -54,6 +54,20 @@ function ritaglia(f) {
 }
 let ritaglio = false;
 // ---- Pulsante
+// Rotella: nasce dove appoggi il dito, manda la direzione al massimo 20 volte al secondo.
+function rotella(){
+  const z=$('zona'),base=$('base'),pomo=base.firstChild,R=()=>base.offsetWidth/2;let id=null,cx=0,cy=0,v=[0,0],ultimo=[0,0],timer=null,quando=0;
+  const manda1=()=>{timer=null;if(v[0]===ultimo[0]&&v[1]===ultimo[1])return;ultimo=v;quando=Date.now();manda({t:'j',x:+v[0].toFixed(2),y:+v[1].toFixed(2)})};
+  const invia=()=>{const a=50-(Date.now()-quando);if(a<=0){clearTimeout(timer);manda1()}else if(!timer)timer=setTimeout(manda1,a)};
+  const muovi=e=>{let x=e.clientX-cx,y=e.clientY-cy;const r=R(),m=Math.hypot(x,y);if(m>r){x*=r/m;y*=r/m}pomo.style.transform=`translate(${x}px,${y}px)`;v=[x/r,y/r];invia()};
+  const ferma=e=>{if(e&&e.pointerId!==undefined&&e.pointerId!==id)return;id=null;v=[0,0];pomo.style.transform='';base.style.transform='';clearTimeout(timer);timer=null;manda1()};
+  z.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{z.setPointerCapture(id)}catch{}const q=z.getBoundingClientRect(),r=R();cx=Math.max(q.left+r,Math.min(q.right-r,e.clientX));cy=Math.max(q.top+r,Math.min(q.bottom-r,e.clientY));base.style.transform=`translate(${cx-(q.left+q.width/2)}px,${cy-(q.top+q.height/2)}px)`;muovi(e)});
+  z.addEventListener('pointermove',e=>{if(e.pointerId===id)muovi(e)});for(const n of ['pointerup','pointercancel','lostpointercapture'])z.addEventListener(n,ferma);
+  fermaRotella=()=>{if(z.isConnected)ferma({})};
+  const b=$('puz');b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.dataset.stato!=='via')return;b.classList.add('giu');vibra(25);manda({t:'b',d:1});manda({t:'b',d:0});setTimeout(()=>b.classList.remove('giu'),130)});
+  for(const e of [z,b])e.oncontextmenu=q=>q.preventDefault();
+}
+let fermaRotella=()=>{};
 let dito=null;
 function vibra(ms){try{navigator.vibrate?.(ms)}catch{}}
 function premi(e){
@@ -70,7 +84,7 @@ function lascia(e){
   dito=null;premuto=false;manda({t:'b',d:0});
   const b=$('pulsante');if(b){b.classList.remove('giu');b.setAttribute('aria-pressed','false')}
 }
-window.addEventListener('blur',()=>lascia());window.addEventListener('pagehide',()=>lascia());
+window.addEventListener('blur',()=>{lascia();fermaRotella()});document.addEventListener('visibilitychange',()=>{if(document.hidden)fermaRotella()});window.addEventListener('pagehide',()=>lascia());
 function mostraTasto(b){
   const stato=ui.stato||'pronto',prima=b.dataset.stato;
   b.dataset.stato=stato;b.querySelector('.ch').textContent=ui.testo;b.querySelector('p').textContent=ui.sub;
@@ -89,7 +103,12 @@ function disegna() {
   if (!io || !ui) return; if (ritaglio && ui.f === 'lobby') return; ritaglio = false; if (ui.f !== 'btn') lascia(); if (ui.f === 'lobby') { const y = scrollY; lobby(); scrollTo(0, y); return; }
   scrollTo(0, 0); tel.className = ui.f === 'btn' ? 'gioco' : ''; tel.style.setProperty('--mio', ui.sq ? (ui.sq === 'Rossi' ? '#e8433a' : '#2f7be0') : A.COLORI[io.colore]);
   // Bowling: due tasti, la puzzetta spinge la ghianda da quella parte.
-  if(ui.f==='btn'&&ui.doppio){
+  if(ui.f==='btn'&&ui.leva){
+    let b=$('puz');
+    if(!b){lascia();tel.innerHTML=testa()+'<div id="leva"><p></p><div id="zona"><div id="base"><i></i></div></div><button id="puz"><span class="ch"></span></button></div>';rotella();b=$('puz')}
+    if(b.dataset.stato==='attesa'&&ui.stato==='via')vibra(18);
+    b.dataset.stato=ui.stato;b.querySelector('.ch').textContent=ui.testo;$('leva').querySelector('p').textContent=ui.sub;
+  }else if(ui.f==='btn'&&ui.doppio){
     if($('due'))return;
     lascia();tel.innerHTML=testa()+`<div id="due"><p>${esc(ui.sub)}</p>${[[-1,'◀','Sinistra'],[1,'▶','Destra']].map(([l,s,t])=>`<button data-l="${l}"><span class="ch">${s}</span><b>${t}</b></button>`).join('')}</div>`;
     vibra(30);

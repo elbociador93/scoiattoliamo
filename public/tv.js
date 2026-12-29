@@ -25,9 +25,10 @@ function collega() {
     if (o.t === 'stanza') { collegata = true; $('vela') && $('vela').remove(); const stessa = m && m.code === o.code; stanza = o; P = P.filter(p => o.g.some(g => g.id === p.id)); o.g.forEach(giocatore); ultimoUI.clear();
       if (!scena) { if (stessa && m.cfg) Object.assign(cfg, m.cfg, { giochi: m.cfg.giochi.filter(x => G.GIOCHI[x]) }); SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
       else if (!stessa) { partita = null; vai(lobby); } else if (scena === lobby) lobby.entra(); salva(); aggiorna(); }
-    if (o.t === 'g') { if(!o.g.on&&scena?.inGioco)scena.su(o.g.id); giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
+    if (o.t === 'g') { if(!o.g.on&&scena?.inGioco){scena.su(o.g.id);scena.leva(o.g.id,0,0)} giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'uscito') { if (scena.su) scena.su(o.id); P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id, o.l) : scena.su && scena.su(o.id); }
+    if (o.t === 'j' && scena && scena.leva) scena.leva(o.id, o.x, o.y);
     if (o.t === 'cmd') comando(o);
     if (o.t === 'err' && o.via) { ws.onclose = null; vela('Partita aperta altrove', o.m); } };
   ws.onclose = () => { collegata = false; vela('Collegamento perso', 'Riprovo da solo. La partita riprende da qui.'); setTimeout(collega, 1500); };
@@ -89,10 +90,11 @@ function campo(id, gioco, g, sq) {
       if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
       if(D.turni&&gioco.chi!==p.id)return {f:'attesa',titolo:!gioco.ora?'Classifica':gioco.ora.p.id===p.id?'Guarda la TV':'Tocca a '+gioco.ora.p.nome,testo:'Turno '+gioco.turno+' di '+(gioco.turni||2)+' · Guarda lo schermo'};
       const sqName=sq?(sq[0].includes(p)?'Rossi':'Blu'):null;
-      const info=conto>.6?{testo:String(Math.ceil(conto-.6)),sub:'Preparati · Guarda la TV',stato:'attesa'}:G.comando(id,gioco,p.id);
+      const info=conto>.6?{testo:String(Math.ceil(conto-.6)),sub:'Preparati · Guarda la TV',stato:'attesa',leva:!!D.leva}:G.comando(id,gioco,p.id);
       return {f:'btn',gioco:id,sq:sqName,...info};
     },
     giu(i,lato){if(conto<=.6){gioco.giu(i,lato);if(per(i))mandaUI(per(i))}},
+    leva(i,x,y){if(gioco.leva)gioco.leva(i,x,y)},
     su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }

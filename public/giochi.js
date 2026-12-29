@@ -61,21 +61,23 @@ class Calcio extends Base {
 }
 
 // ---- 2. Giù dal tronco
-// Spallata: chi corre addosso a un altro lo fa volare via, lui quasi non si sposta.
+// Spallata: chi corre addosso a un altro lo sposta. A buttarlo giù ci pensa la puzzetta.
 function spallate(G, V) {
   for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
     const a = V[i], b = V[j]; let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || .01, R = a.r + b.r + 6; if (d >= R) continue; dx /= d; dy /= d; const s = (R - d) / 2; a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s;
-    for (const [q, z, k] of [[a, b, 1], [b, a, -1]]) if (q.tieni && !z.colpito && (Math.cos(q.a) * dx + Math.sin(q.a) * dy) * k > .25) { z.kx += dx * k * 460; z.ky += dy * k * 460; q.kx -= dx * k * 70; q.ky -= dy * k * 70; z.colpito = .35; z.urto = .4; G.ev('calcio'); }
+    for (const [q, z, k] of [[a, b, 1], [b, a, -1]]) if (q.tieni && !z.colpito && (Math.cos(q.a) * dx + Math.sin(q.a) * dy) * k > .25) { z.kx += dx * k * 230; z.ky += dy * k * 230; q.kx -= dx * k * 60; q.ky -= dy * k * 60; z.colpito = .35; z.urto = .4; G.ev('calcio'); }
   }
   for (const o of V) o.colpito = Math.max(0, (o.colpito || 0) - 1 / 60);
 }
 class Tronco extends Base {
-  constructor(g) { super(g); this.R0 = 262 + g.length * 11; this.R = this.R0; this.r = g.length > 6 ? 27 : 32; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .68, Math.sin(a) * this.R * .68, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; this.om.set(p.id, o); }); this.dur = 55; }
+  constructor(g) { super(g); this.R0 = 262 + g.length * 11; this.R = this.R0; this.r = g.length > 6 ? 27 : 32; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .68, Math.sin(a) * this.R * .68, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; o.verso = 0; o.aria = 0; o.giu = () => { if (o.vivo && o.aria >= 1) { o.puzza = true; o.aria = 0; } }; o.su = () => {}; this.om.set(p.id, o); }); this.dur = 55; }
+  // Rotella del telefono: direzione e ampiezza. Il tasto fa solo la puzzetta.
+  leva(id, x, y) { const o = this.om.get(id); if (!o || !o.vivo) return; const m = Math.hypot(x, y); o.tieni = m > .22; if (o.tieni) { o.a = Math.atan2(y, x); o.passo = Math.min(1, m); } }
   passo(dt) {
     this.tempo(dt); const O = [...this.om.values()]; for (const o of O) if (!o.vivo) o.cade = (o.cade || 0) + dt; if (this.finito) return;
     this.dur -= dt; this.R = this.R0 * clamp(1 - Math.max(0, this.t - 5) / (this.variante?27:42), .2, 1);
-    const V = O.filter(o => o.vivo); for (const o of V) { o.muovi(dt, 250); const d = Math.hypot(o.x, o.y), m = this.R - 5; if (d > m && Math.hypot(o.kx, o.ky) < 110) { o.x *= m / d; o.y *= m / d; } } spallate(this, V); // da soli non si cade: serve una spinta
-    for (const o of V) if (o.puzza) { o.puzza = false; this.nubi.push({ x: o.x, y: o.y, r: 115, v: 0 }); this.ev('puzza', o.p); for (const q of V) { if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < 150 + o.r) { q.kx += dx / d * 800; q.ky += dy / d * 800; q.urto = .6; } } }
+    const V = O.filter(o => o.vivo); for (const o of V) { o.aria = this.t < 1 ? 0 : Math.min(1, o.aria + dt * .3); o.muovi(dt, 250 * (o.passo || 1)); const d = Math.hypot(o.x, o.y), m = this.R - 5; if (d > m && Math.hypot(o.kx, o.ky) < 110) { o.x *= m / d; o.y *= m / d; } } spallate(this, V); // da soli non si cade: serve una spinta
+    for (const o of V) if (o.puzza) { o.puzza = false; this.nubi.push({ x: o.x, y: o.y, r: 115, v: 0 }); this.ev('puzza', o.p); for (const q of V) { if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < 150 + o.r) { const k = 690 - 240 * Math.min(1, d / 180); q.kx += dx / d * k; q.ky += dy / d * k; q.urto = .6; } } }
     const giu = V.filter(o => Math.hypot(o.x, o.y) > this.R + 6); for (const o of giu) { o.vivo = false; o.via = this.t; o.tieni = false; this.ev('cade'); }
     const restano = V.length - giu.length; if (restano <= 1 || this.dur <= 0) { this.finito = true; }
   }
@@ -560,7 +562,7 @@ function comandoNuovi(id, G, pid, o, hint) {
 const GIOCHI = {
   lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Hai 4 puzzette per volo, sempre più deboli. Rimbalza sui funghi e raccogli le ghiande: ognuna vale 1 metro in più.',comandi:['Tieni premuto e lascia nel verde','Tocca in discesa per risalire. I funghi non ricaricano le spinte.'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
   calcio: { nome: 'Calcio', squadre: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Tieni premuto: corri dove punta la freccia', 'Due tocchi veloci: puzzetta che spinge la ghianda e gli avversari'] },
-  tronco: { nome: 'Giù dal tronco', C: Tronco, regola: 'Corri addosso agli altri per buttarli giù. Da solo non cadi, ma il tronco si restringe!', comandi: ['Tieni premuto: corri dove punta la freccia. Chi colpisci vola via', 'Due tocchi veloci: puzzetta che spinge via tutti'] },
+  tronco: { nome: 'Giù dal tronco', C: Tronco, leva: true, regola: 'Butta giù gli altri a colpi di puzzetta. Da solo non cadi, ma il tronco si restringe!', comandi: ['Muovi la rotella per correre', 'Tasto Puzzetta: spinge via chi ti sta vicino'] },
   volley:{nome:'Volley',C:Volley,squadre:true,regola:'Difendi la tua zona. Massimo 3 contro 3.',comandi:['Il cerchio indica chi riceve','Tocca per saltare poco prima che arrivi la ghianda'],tasto:['Salta','Tocca quando la ghianda scende nella tua zona']},
   orso: { nome: 'Non svegliare l’orso', C: Orso, regola: 'Arriva al traguardo senza farti vedere.', comandi: ['Tieni premuto: cammini', 'Lascia appena apre gli occhi, o scappi indietro'] },
 };
@@ -598,8 +600,8 @@ function comando(id,G,pid){
    if(o.jump>0)return hint('In salto','Guarda la ghianda','attesa');
    return G.volo-G.f<.63?hint('Salta!','Un tocco','via'):hint('Preparati','La ghianda arriva da te');
  }
- if(id==='calcio'||id==='tronco'){
-   if(!o.vivo)return hint('Fuori','Guarda chi resta sul tronco','attesa');
+ if(id==='tronco')return o.vivo?{...hint('Puzzetta',o.aria<1?'In ricarica…':'Spingi via chi ti sta vicino',o.aria<1?'attesa':'via'),leva:true}:hint('Fuori','Guarda chi resta sul tronco','attesa');
+ if(id==='calcio'){
    return hint('Corri',o.aria<1?'Puzzetta in ricarica':'Tieni per correre · Due tocchi per la puzzetta');
  }
  if(id==='orso')return o.arrivo?hint('Arrivato','Guarda la TV','attesa'):o.via>0?hint('Scappa!','L’orso ti ha visto','stop'):G.stato==='dorme'?hint('Cammina','Tieni premuto','via'):hint('Lascia!','Resta immobile','stop');
