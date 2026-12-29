@@ -47,6 +47,7 @@ function apri(ws) {
     if (!r.g.includes(p)) return;
     if (m.t === 'b') return allaTv(r, m.d && (m.l === 1 || m.l === -1) ? { t: 'b', id: p.id, d: 1, l: m.l } : { t: 'b', id: p.id, d: m.d ? 1 : 0 });
     if (m.t === 'j') { const n = v => Math.max(-1, Math.min(1, +v || 0)); return allaTv(r, { t: 'j', id: p.id, x: n(m.x), y: n(m.y) }); }
+    if (m.t === 'r') { const k = m.k | 0, ora = Date.now(); if (k < 0 || k > 4 || ora - (p.rz || 0) < 350) return; p.rz = ora; return allaTv(r, { t: 'r', id: p.id, k }); }
     if (m.t === 'aspetto') {
       if (CAPPELLI.includes(m.cappello)) p.cappello = m.cappello; if (VESTITI.includes(m.abito)) p.abito = m.abito; if (VISI.includes(m.genere)) p.genere = m.genere;
       if (m.nome !== undefined && nome(m.nome)) p.nome = nome(m.nome);

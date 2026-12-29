@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), zlib =
 const WS = require('./ws'), S = require('./stanze');
 const PORT = +process.env.PORT || 3000, TIPI = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', webp: 'image/webp' };
 const FILES = { '/': 'index.html', '/tv': 'index.html', '/demo': 'demo.html', '/demo/': 'demo.html', '/demo.js': 'demo.js' };
-for (const f of ['stile.css', 'qrcode.js', 'tre.js', 'scoiattolo.js', 'mondo.js', 'scene.js', 'suoni.js', 'giochi.js', 'tabellone.js', 'tv.js', 'telefono.js', 'giochi.webp', 'font/chango.woff2', 'font/grandstander.woff2']) FILES['/' + f] = f;
+for (const f of ['stile.css', 'qrcode.js', 'tre.js', 'scoiattolo.js', 'mondo.js', 'scene.js', 'suoni.js', 'giochi.js', 'tabellone.js', 'tv.js', 'telefono.js', 'giochi.webp', 'reazioni.js', 'font/chango.woff2', 'font/grandstander.woff2']) FILES['/' + f] = f;
 // I file stanno in memoria, già compressi: il motore 3D pesa meno e parte prima.
 const pronti = {}; for (const f of new Set(Object.values(FILES))) { const d = fs.readFileSync(path.join(__dirname, 'public', f)); pronti[f] = { d, z: /woff2$|webp$/.test(f) ? null : zlib.gzipSync(d) }; }
 const server = http.createServer((req, res) => {

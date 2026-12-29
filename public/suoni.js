@@ -27,6 +27,7 @@ const FX = {
   russa: t => { nota('sawtooth', 70, 95, t, .5, .16); }, ruggito: t => { nota('sawtooth', 150, 75, t, .75, .5); fruscio(t, .7, 350, .7, .6); }, orecchio: t => nota('triangle', 600, 760, t, .1, .35),
   dado: t => { for (let i = 0; i < 5; i++) fruscio(t + i * .07, .04, 1800, .5); }, folata: t => fruscio(t, .8, 1100, .6, .5), beffa: t => { [392, 370, 349, 311].forEach((f, i) => nota('sawtooth', f, i === 3 ? f * .8 : f, t + i * .2, i === 3 ? .6 : .18, .22)); },
   tam: t => { nota('sine', 210, 85, t, .16, .75); fruscio(t, .035, 1500, .3, 2); }, gufo: t => { nota('triangle', 392, 440, t, .16, .75); nota('sine', 196, 220, t, .18, .5); fruscio(t, .03, 900, .3); }, stona: t => { nota('sawtooth', 170, 120, t, .16, .28); },
+  applauso: t => { for (let i = 0; i < 9; i++) fruscio(t + i * .055 + Math.random() * .03, .035, 1500 + Math.random() * 900, .3, 1.4); }, risata: t => { [660, 590, 660, 590, 500].forEach((f, i) => nota('triangle', f, f * .82, t + i * .1, .085, .4)); }, cuore: t => { nota('sine', 660, 880, t, .13, .4); nota('sine', 880, 1175, t + .12, .22, .4); }, stupore: t => nota('sine', 380, 900, t, .34, .45),
   festa: t => { [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota('square', f, f, t + [0, .12, .24, .36, .54, .72, .84, .98][i], i === 7 ? .8 : .12, .28)); },
 };
 const fx = n => { if (ok() && FX[n]) FX[n](ac.currentTime + .005); };

@@ -230,10 +230,10 @@ class Volley extends Base {
 }
 // Prove simultanee. Il server inoltra solo pressione e rilascio, la TV simula a 60 Hz.
 const prove={
- raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca nel verde: ghianda +2, ghianda d’oro +5','Api e prese sbagliate: -1. Diventa sempre più veloce','Prendi'],
- razzo:['Tra le nuvole','Resta nella fascia verde che cambia quota.','Tieni premuto per salire','Lascia per scendere. Evita il soffitto','Vola'],
- sprint:['Scatto nel bosco','Corri senza surriscaldarti.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
- mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando il cursore passa sul bersaglio','Più sei vicino al centro, più punti fai','Lancia'],
+ raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca quando entra nel cerchio: ghianda +2, d’oro +5','Api e prese sbagliate: -1. Diventa sempre più veloce','Prendi'],
+ razzo:['Tra le nuvole','Resta nella corrente verde che sale e scende.','Tieni premuto per salire','Lascia per scendere. Evita il soffitto','Vola'],
+ sprint:['Scatto nel bosco','Vince chi corre più lontano senza surriscaldarsi.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
+ mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando il mirino passa sul bersaglio','Più sei vicino al centro, più punti fai','Lancia'],
  memoria:['Conta le lucciole','Conta solo i lampi della tua lucciola!','Guarda la lucciola sopra il tuo scoiattolo','Al segnale, un tocco per ogni lampo. Cinque turni','Ripeti'],
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde: chi tira prima prende di più. Sulla finta perdi un punto','Pesca'],
  equilibrio:['Sul filo','Resta in equilibrio con il vento.','Tieni per inclinarti a destra','Lascia per inclinarti a sinistra. Resta al centro','Bilancia'],

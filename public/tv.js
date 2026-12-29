@@ -4,6 +4,9 @@ const $ = i => document.getElementById(i), A = SCOIATTOLO, G = GIOCHI, T = TAB, 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = { get() { try { return JSON.parse(localStorage.getItem('sco_tv') || 'null'); } catch { return null; } }, set(v) { try { localStorage.setItem('sco_tv', JSON.stringify(v)); } catch {} } };
 let ws, cv, scala = 1, P = [], stanza = null, scena = null, partita = null, tempo = 0, collegata = false;
+const visti = {}; // chi ha già giocato a cosa: la prova si propone solo se c'è qualcuno di nuovo
+const nuovo = id => attivi().some(p => !(visti[id] || []).includes(p.id)), segna = id => { visti[id] = [...new Set([...(visti[id] || []), ...attivi().map(p => p.id)])].slice(-40); };
+const finale = () => ['sprint', 'maratona'].includes(partita.modo) && partita.giro === partita.tot; // l'ultimo gioco vale doppio
 const cfg = { modo: 'tabellone', livello: 0, giochi: [], musica: true };
 const attivi = () => P.filter(p => p.on), capo = () => attivi()[0], per = id => P.find(p => p.id === id), colore = p => A.COLORI[p.colore];
 function misura() { const k = Math.min(innerWidth / L, innerHeight / H); $('palco').style.transform = `scale(${k}) translate(-50%,-50%)`; scala = Math.min(1.5, Math.max(1, k * (devicePixelRatio || 1))); cv.width = L * scala; cv.height = H * scala; MONDO.misura(scala); }
@@ -13,7 +16,7 @@ const ultimoUI = new Map();
 function mandaUI(p, tutto) { if (!ws || ws.readyState !== 1 || !scena) return; const s = Object.assign({ capo: p === capo(), col: colore(p) }, scena.ui(p)), j = JSON.stringify(s); if (!tutto && ultimoUI.get(p.id) === j) return; ultimoUI.set(p.id, j); ws.send(JSON.stringify({ t: 'ui', id: p.id, s })); }
 const aggiorna = () => attivi().forEach(p => mandaUI(p));
 function vai(s) { scena = s; s.t = 0; sopra(''); s.entra && s.entra(); SUONI.piano(!!s.piano); SUONI.zitta(!!s.zitta); aggiorna(); }
-function salva() { if (stanza) mem.set({ code: stanza.code, key: stanza.key, cfg, partita }); }
+function salva() { if (stanza) mem.set({ code: stanza.code, key: stanza.key, cfg, partita, visti }); }
 function giocatore(g) {
   let p = per(g.id); if (!p) { p = { id: g.id }; P.push(p); if (scena === lobby && collegata) { p.salta = 0; SUONI.fx('molla'); } } Object.assign(p, g);
 }
@@ -22,16 +25,20 @@ function collega() {
   ws.onopen = () => ws.send(JSON.stringify({ t: 'tv', code: m && m.code, key: m && m.key }));
   ws.onmessage = e => { const o = JSON.parse(e.data);
     if (o.t === 'stanza') { collegata = true; $('vela') && $('vela').remove(); const stessa = m && m.code === o.code; stanza = o; P = P.filter(p => o.g.some(g => g.id === p.id)); o.g.forEach(giocatore); ultimoUI.clear();
-      if (!scena) { if (stessa && m.cfg) { cfg.modo = G.SFIDE[m.cfg.modo] ? m.cfg.modo : 'tabellone'; cfg.livello = m.cfg.livello ? 1 : 0; cfg.musica = m.cfg.musica !== false; cfg.giochi = (m.cfg.giochi || []).filter(x => G.GIOCHI[x]); if (cfg.giochi.length > G.MAX_SCELTI) cfg.giochi = []; } SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
+      if (!scena) { if (stessa) Object.assign(visti, m.visti || {}); if (stessa && m.cfg) { cfg.modo = G.SFIDE[m.cfg.modo] ? m.cfg.modo : 'tabellone'; cfg.livello = m.cfg.livello ? 1 : 0; cfg.musica = m.cfg.musica !== false; cfg.giochi = (m.cfg.giochi || []).filter(x => G.GIOCHI[x]); if (cfg.giochi.length > G.MAX_SCELTI) cfg.giochi = []; } SUONI.musica(cfg.musica); if (stessa && m.partita && !m.partita.finita && P.length > 1) { partita = m.partita; if (partita.giro > 0) { partita.giro--; partita.mazzo.unshift(partita.ultimo); } vai(attesa()); } /* il minigioco interrotto si rigioca */ else vai(lobby); }
       else if (!stessa) { partita = null; vai(lobby); } else if (scena === lobby) lobby.entra(); salva(); aggiorna(); }
     if (o.t === 'g') { if(!o.g.on&&scena?.inGioco){scena.su(o.g.id);scena.leva(o.g.id,0,0)} giocatore(o.g); if (o.g.on) ultimoUI.delete(o.g.id); if (scena && scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'uscito') { if (scena.su) scena.su(o.id); if (scena.inGioco) { scena.leva(o.id, 0, 0); scena.esce(o.id); } P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id, o.l) : scena.su && scena.su(o.id); }
     if (o.t === 'j' && scena && scena.leva) scena.leva(o.id, o.x, o.y);
+    if (o.t === 'r') reazione(o);
     if (o.t === 'cmd') comando(o);
     if (o.t === 'err' && o.via) { ws.onclose = null; vela('Partita aperta altrove', o.m); } };
   ws.onclose = () => { collegata = false; vela('Collegamento perso', 'Riprovo da solo. La partita riprende da qui.'); setTimeout(collega, 1500); };
 }
+// Reazioni dai telefoni: salgono ai lati dello schermo, senza coprire il gioco.
+let bolle = []; function reazione(o) { const p = per(o.id); if (!p) return; bolle = bolle.filter(b => tempo - b.t < 2.6); if (bolle.length > 15) return; const L0 = bolle.filter(b => b.s < 0).length, s = L0 * 2 > bolle.length ? 1 : -1; bolle.push({ p, k: o.k, t: tempo, s, x: 44 + Math.random() * 74, w: Math.random() * 6 }); const n = REAZIONI.LISTA[o.k][0]; n === 'puzza' ? SUONI.puzzetta(p.colore, .35) : SUONI.fx(n); }
+function disegnaBolle() { const c = MONDO.c; for (const b of bolle) { const e = (tempo - b.t) / 2.5; if (e >= 1) continue; const x = b.s < 0 ? b.x : L - b.x, y = 610 - 400 * (1 - (1 - e) ** 1.7), z = Math.min(1, e * 9) * (1 + .25 * Math.max(0, 1 - Math.abs(e - .1) * 12)); c.save(); c.globalAlpha = Math.min(1, (1 - e) * 3.2); c.translate(x + Math.sin(tempo * 3 + b.w) * 10, y); c.rotate(Math.sin(tempo * 4 + b.w) * .12); c.save(); c.scale(z, z); REAZIONI.disegna(c, b.k, 37, tempo); c.restore(); c.rotate(-Math.sin(tempo * 4 + b.w) * .12); S.etichetta(0, 52, b.p.nome, colore(b.p), 15); c.restore(); } }
 function vela(t, s) { $('vela') && $('vela').remove(); const d = document.createElement('div'); d.className = 'vela'; d.id = 'vela'; d.innerHTML = `<h2>${esc(t)}</h2><p>${esc(s)}</p>`; $('palco').append(d); }
 function comando(o) {
   const p = per(o.id); if (!p || p !== capo()) return; SUONI.accendi();
@@ -73,7 +80,7 @@ const lobby = {
 function attesa() { return { piano: true, entra() { sopra('<div class="vela"><h2>Aspettiamo i giocatori</h2><p>La partita riprende appena siete almeno in due.</p></div>'); }, ui: () => ({ f: 'attesa', titolo: 'Un attimo', testo: 'La partita riprende appena siete almeno in due.' }), disegna() { V.ingresso(attivi(), tempo); }, passo() { if (this.t > 2.5 && attivi().length > 1) prossimo(); } }; }
 // Le regole restano finché tutti non toccano «Sono pronto!». Chi ha perso la linea non blocca gli altri.
 function intro(id, gia) {
-  const D = G.GIOCHI[id], g = attivi(), sq = D.squadre ? G.squadre(g) : null, gioco = G.crea(id, g, sq, cfg.livello), nomi = s => s.map(p => esc(p.nome)).join(', '), pronti = new Set(gia || []), mancano = () => g.filter(p => p.on && P.includes(p) && !pronti.has(p.id)); let via = 0, forza = false;
+  const D = G.GIOCHI[id], g = attivi(), sq = D.squadre ? G.squadre(g) : null, gioco = G.crea(id, g, sq, cfg.livello), nomi = s => s.map(p => esc(p.nome)).join(', '), pronti = new Set(gia || []), provano = new Set(), prova = !D.turni && nuovo(id), mancano = () => g.filter(p => p.on && P.includes(p) && !pronti.has(p.id)); let via = 0, forza = false;
   return { piano: true, avanti() {
       if(this.t<=1)return;
       // Se durante le regole qualcuno entra o esce, le squadre si rifanno; se la prova non va più bene se ne sceglie un'altra.
@@ -82,27 +89,32 @@ function intro(id, gia) {
         if(!G.disponibili(ora.length,[id]).length){partita.giro--;prossimo();return}
         if(ora.length!==g.length||ora.some(p=>!g.includes(p))){vai(intro(id,pronti));return}
       }
+      if (provano.size) { const q = G.crea(id, g, sq, cfg.livello), gruppi = q.campi && !q.coppia ? q.campi : [q]; const uno = k => vai(k < gruppi.length ? campo(id, gruppi[k], g, sq, { k, tot: gruppi.length, poi: () => uno(k + 1), salta: () => uno(99) }) : serio(id, () => vai(campo(id, gioco, g, sq)))); return uno(0); }
       vai(campo(id, gioco, g, sq));
     },
     gente() { if (attivi().some(p => !g.includes(p))) { if (!G.disponibili(attivi().length, [id]).length) { partita.giro--; return prossimo(); } iscrivi(); return vai(intro(id, pronti)); } this.lista(); },
-    giu(i) { if (pronti.has(i) || !g.some(p => p.id === i)) return; pronti.add(i); SUONI.fx('ghianda'); this.lista(); aggiorna(); },
-    lista() { const e = $('pronti'); if (e) e.innerHTML = g.filter(p => p.on && P.includes(p)).map(p => `<span class="${pronti.has(p.id) ? 'si' : ''}" style="--c:${colore(p)}"><i>${pronti.has(p.id) ? '✓' : ''}</i>${esc(p.nome)}</span>`).join(''); },
-    entra() { if (!gia) SUONI.fx('via'); const round = partita.modo !== 'tabellone' ? `Minigioco ${partita.giro} di ${partita.tot}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
+    giu(i, lato) { if (prova && lato === 1 && g.some(p => p.id === i) && !pronti.has(i)) provano.add(i); if (pronti.has(i) || !g.some(p => p.id === i)) return; pronti.add(i); SUONI.fx('ghianda'); this.lista(); aggiorna(); },
+    lista() { const e = $('pronti'); if (e) e.innerHTML = g.filter(p => p.on && P.includes(p)).map(p => `<span class="${pronti.has(p.id) ? 'si' : ''}" style="--c:${colore(p)}"><i>${pronti.has(p.id) ? '✓' : ''}</i>${esc(p.nome)}${provano.has(p.id) ? ' · prova' : ''}</span>`).join(''); },
+    entra() { if (!gia) SUONI.fx('via'); const round = partita.modo !== 'tabellone' ? `${finale() ? 'Gran finale: vale doppio!' : `Minigioco ${partita.giro} di ${partita.tot}`}` : partita.st.doppia ? 'Ghiande doppie!' : `Minigioco ${partita.giro}`;
       sopra(`<div class="scheda intro"><span style="font-size:24px">${round}${cfg.livello ? ' · Veloce' : ''}</span><h2>${esc(D.nome)}</h2><p>${esc(D.regola)}</p>${gioco.campi ? `<p style="font-size:24px;margin:10px 0 0"><b>${gioco.coppia ? 'Siete in tanti: due partite insieme, schermo diviso' : 'Siete in tanti: due turni, ' + gioco.campi.map(q => q.om.size).join(' + ')}. Classifica unica.</b></p>` : ''}<div class="comandi">${D.comandi.map(x => `<div>${esc(x)}</div>`).join('')}</div>${sq ? `<div class="sq"><div class="a"><strong>Rossi</strong>${nomi(sq[0])}</div><div class="b"><strong>Blu</strong>${nomi(sq[1])}</div></div>` : ''}<div class="pronti" id="pronti"></div></div>`); this.lista(); },
-    ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p), pronto: pronti.has(p.id), mancano: pronti.has(p.id) ? mancano().map(q => q.nome) : [], forza: forza && p === capo() }),
+    ui: p => ({ f: 'regole', nome: D.nome, regola: D.regola, comandi: D.comandi, sq: sq ? (sq[0].includes(p) ? 'Rossi' : sq[1].includes(p) ? 'Blu' : null) : null, dentro: g.includes(p), prova, provano: provano.size, pronto: pronti.has(p.id), mancano: pronti.has(p.id) ? mancano().map(q => q.nome) : [], forza: forza && p === capo() }),
     disegna() { V.sfondo(id); S.velo(.3); }, passo(dt) { if (!forza && this.t > 15) { forza = true; aggiorna(); } if (attivi().length && !mancano().length) { via += dt; if (via > .7) this.avanti(); } else via = 0; } };
 }
 const SUONA = { puzza: p => SUONI.puzzetta(p.colore), ritmo: x => SUONI.battuta(x) };
-function campo(id, gioco, g, sq) {
-  const D = G.GIOCHI[id]; let conto = 3.6, ult = 4, acc = 0, dopo = 0, chi=gioco.chi;
-  return { piano: true, inGioco: true, zitta: !!D.ritmo,
+// Tra la prova e la sfida vera
+function serio(id, poi) { let fatto = false; return { piano: true, avanti() { if (!fatto) { fatto = true; poi(); } }, entra() { SUONI.fx('via'); }, ui: () => ({ f: 'attesa', titolo: 'Ora si fa sul serio!', testo: 'Prova finita: adesso i punti contano.' }), disegna() { V.sfondo(id); S.velo(.35); S.grido('Si fa sul serio!', '#ffc62e', this.t * .8); }, passo() { if (this.t > 1.9) this.avanti(); } }; }
+const PROVA = { banda: 13, eco: 12.5, tamburo: 13, memoria: 9.5 }; // secondi di prova, dove 10 non bastano per capire
+function campo(id, gioco, g, sq, prova) {
+  const D = G.GIOCHI[id]; const durata = PROVA[id] || 10; let conto = prova ? 2.6 : 3.6, ult = 4, giocato = 0, acc = 0, dopo = 0, chi=gioco.chi;
+  return { piano: true, inGioco: true, zitta: !!D.ritmo, entra() { if (!prova) segna(id); }, avanti: prova ? () => prova.salta() : undefined,
     ui(p){
       if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
+      if(prova&&!gioco.om.has(p.id))return {f:'attesa',titolo:'Prova',testo:'Ora prova l’altro gruppo.',avanti:'Inizia la sfida'};
       const q=gioco.coppia?gioco.di(p.id):gioco;
       if(D.turni&&q&&q.chi!==p.id)return {f:'attesa',titolo:!q.ora?'Classifica':q.ora.p.id===p.id?'Guarda la TV':'Tocca a '+q.ora.p.nome,testo:'Turno '+q.turno+' di '+(q.turni||2)+' · Guarda lo schermo'};
       const sqName=sq?(sq[0].includes(p)?'Rossi':'Blu'):null;
       const info=conto>.6?{testo:String(Math.ceil(conto-.6)),sub:'Preparati · Guarda la TV',stato:'attesa',leva:!!D.leva}:G.comando(id,gioco,p.id);
-      return {f:'btn',gioco:id,sq:sqName,...info};
+      return {f:'btn',gioco:id+(prova?'-prova'+prova.k:''),prova:!!prova,sq:sqName,...info};
     },
     giu(i,lato){if(conto<=.6){gioco.giu(i,lato);if(per(i))mandaUI(per(i))}},
     leva(i,x,y){if(gioco.leva)gioco.leva(i,x,y)},
@@ -110,7 +122,8 @@ function campo(id, gioco, g, sq) {
     su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }
-      acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; gioco.passo(1 / 60); }
+      acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; gioco.passo(1 / 60); giocato += 1 / 60; }
+      if (prova) { for (const [n, x] of gioco.eventi.splice(0)) SUONA[n] ? SUONA[n](x) : SUONI.fx(n); if (this.t >= (this.prossimoSegnale || 0)) { aggiorna(); this.prossimoSegnale = this.t + .033; } if ((giocato >= durata || gioco.finito) && !dopo) SUONI.fx('fischio'); if (giocato >= durata || gioco.finito || dopo) { dopo += dt; if (dopo > .9) prova.poi(); } return; }
       if(D.turni){
         for(const q of gioco.campi||[gioco])if(q.fase==='pronti'&&!per(q.chi)?.on)q.f=8;
         if(chi!==gioco.chi){chi=gioco.chi;aggiorna()}
@@ -120,21 +133,21 @@ function campo(id, gioco, g, sq) {
       for (const [n, x] of gioco.eventi.splice(0)) SUONA[n] ? SUONA[n](x) : SUONI.fx(n);
       if (gioco.finito) { if (!dopo) SUONI.fx('fischio'); dopo += dt; if (dopo > 1.8) { const cl = gioco.classifica(), s = G.ghiande(cl, D.squadre); for (const k in s) if (!per(k)) delete s[k]; vai(esito(id, gioco, cl, s)); } }
     },
-    disegna(dt) { V.gioco(id, gioco, conto > .6 || gioco.finito ? 0 : dt); if (conto > .6) S.grido(String(Math.ceil(conto - .6)), '#ffc62e', 1 - (conto - .6) % 1); else if (conto > 0) S.etichetta(112,60,'VIA!', '#2ea55a',28); else if (dopo) S.grido('FINE!', '#ffc62e', dopo); } };
+    disegna(dt) { V.gioco(id, gioco, conto > .6 || gioco.finito ? 0 : dt); if (conto > .6) S.grido(String(Math.ceil(conto - .6)), '#ffc62e', 1 - (conto - .6) % 1); else if (conto > 0) S.etichetta(112,60,'VIA!', '#2ea55a',28); else if (dopo) S.grido(prova ? 'Fine prova!' : 'FINE!', '#ffc62e', dopo); if (prova) { S.etichetta(132, 34, 'PROVA' + (prova.tot > 1 ? ` ${prova.k + 1} di ${prova.tot}` : '') + ' · ' + Math.max(0, Math.ceil(durata - giocato)) + ' s', '#7c55cf', 24); } } };
 }
 function esito(id, gioco, cl, s) {
-  const r = cl.flat().map(per).filter(Boolean), rad = partita.st.doppia ? 2 : 1; let fatto = false; const posti = G.posti(cl), primi = cl.length === 1 ? [] : cl[0];
-  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; if (partita.modo === 'tabellone') return vai(tabellone(s)); const prima = Object.assign({}, partita.st.tot); for (const k in s) partita.st.tot[k] = (partita.st.tot[k] || 0) + s[k]; if (partita.giro >= partita.tot || (partita.modo === 'scelta' && !G.disponibili(attivi().length, partita.mazzo).length)) vai(podio()); else vai(classifica(prima, s)); },
+  const r = cl.flat().map(per).filter(Boolean), rad = partita.st.doppia || finale() ? 2 : 1; let fatto = false; const posti = G.posti(cl), primi = cl.length === 1 ? [] : cl[0];
+  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; if (partita.modo === 'tabellone') return vai(tabellone(s)); const prima = Object.assign({}, partita.st.tot), v = {}; for (const k in s) { v[k] = s[k] * rad; partita.st.tot[k] = (partita.st.tot[k] || 0) + v[k]; } vai(classifica(prima, v, partita.giro >= partita.tot || (partita.modo === 'scelta' && !G.disponibili(attivi().length, partita.mazzo).length))); },
     entra() { SUONI.fx('festa'); }, passo() { if (this.t > (partita.modo === 'tabellone' ? 6 : 4.2)) this.avanti(); },
     ui: p => { const k = s[p.id]; return { f: 'attesa', titolo: !k ? 'Guarda la TV' : cl.length === 1 ? 'Pareggio!' : ['Ghianda d’oro!', 'Ghianda d’argento!', 'Ghianda di bronzo!'][posti[p.id] - 1] || `Sei ${posti[p.id]}°`, medaglia: cl.length > 1 && posti[p.id] < 4 ? posti[p.id] : 0, testo: k ? `${k * rad} ${k * rad === 1 ? 'ghianda' : 'ghiande'} per te.` : '', avanti: 'Avanti' }; },
     disegna() { V.esito(r, s, posti, this.t, rad > 1, cl.length === 1); } };
 }
 // Tra un gioco e l'altro, nelle sfide a giochi: la classifica che si aggiorna sotto gli occhi.
-function classifica(prima, s) {
+function classifica(prima, s, ultima) {
   const st = partita.st, ids = Object.keys(st.tot).filter(per), posti = f => { const v = [...new Set(ids.map(f))].sort((a, b) => b - a); return i => v.indexOf(f(i)) + 1; }, pa = posti(i => prima[i] || 0), pb = posti(i => st.tot[i]);
-  const file = ids.map(id => ({ id, da: prima[id] || 0, a: st.tot[id], vinte: s[id] || 0, postoDa: pa(id), postoA: pb(id) })).sort((a, b) => a.postoDa - b.postoDa || per(a.id).colore - per(b.id).colore), c = { file, giro: partita.giro, tot: partita.tot }, T0 = V.tempiClassifica(c), riga = i => file.find(r => r.id === i); let suoni = 0, sorpasso = false, finale = false, fatto = false, visto = false;
+  const file = ids.map(id => ({ id, da: prima[id] || 0, a: st.tot[id], vinte: s[id] || 0, postoDa: pa(id), postoA: pb(id) })).sort((a, b) => a.postoDa - b.postoDa || per(a.id).colore - per(b.id).colore), c = { file, giro: partita.giro, tot: partita.tot, titolo: ultima ? 'Classifica finale' : 'Classifica', doppio: ['sprint', 'maratona'].includes(partita.modo), nota: !ultima && ['sprint', 'maratona'].includes(partita.modo) && partita.giro === partita.tot - 1 ? 'Ultimo gioco: vale doppio!' : '' }, T0 = V.tempiClassifica(c), riga = i => file.find(r => r.id === i); let suoni = 0, sorpasso = false, finale = false, fatto = false, visto = false;
   const colpi = file.flatMap((r, i) => Array.from({ length: r.vinte }, (_, q) => T0.C0 + q * T0.passo + i * .035 + .42)).sort((a, b) => a - b), cambia = file.some(r => r.postoDa !== r.postoA);
-  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; prossimo(); },
+  return { piano: true, avanti() { if (fatto || this.t < 1) return; fatto = true; ultima ? vai(podio()) : prossimo(); },
     passo() { let n = 0; while (suoni < colpi.length && this.t >= colpi[suoni]) { suoni++; n++; } if (n) SUONI.fx('ghianda'); if (!sorpasso && this.t > T0.C1) { sorpasso = true; if (cambia) SUONI.fx('folata'); aggiorna(); } if (!finale && this.t > T0.C2) { finale = true; SUONI.fx('via'); aggiorna(); } if (this.t > T0.C2 + 2.6) this.avanti(); },
     ui: p => { const r = riga(p.id); if (!r) return { f: 'attesa', titolo: 'Classifica', testo: 'Guarda la TV.', avanti: 'Avanti' }; if (!sorpasso) return { f: 'attesa', titolo: 'Classifica', testo: r.vinte ? `Arrivano ${r.vinte} ${r.vinte === 1 ? 'ghianda' : 'ghiande'} per te!` : 'Guarda la TV.', avanti: 'Avanti' };
       const altri = file.filter(q => q !== r && q.postoDa <= r.postoDa && q.postoA > r.postoA).map(q => per(q.id)).filter(Boolean).map(q => q.nome); return { f: 'attesa', titolo: `Sei ${r.postoA}°`, medaglia: r.postoA < 4 ? r.postoA : 0, testo: `${r.a} ghiande in tutto.${altri.length ? ` Hai superato ${altri.length > 2 ? altri.length + ' scoiattoli' : altri.join(' e ')}!` : ''}`, avanti: 'Avanti' }; },
@@ -184,7 +197,7 @@ function podio() {
     disegna() { V.podio(ids, per, posto, this.t, st, tab); const c = MONDO.c; S.testo('Che festa!', 640, 56, 58, '#ffc62e'); for (const q of cor) { const y = (q[1] + this.t * q[2]) % (H + 20) - 10; c.save(); c.translate(q[0] + Math.sin(this.t * 2 + q[3]) * 20, y); c.rotate(this.t * 3 + q[3]); c.fillStyle = A.COLORI[q[3] % 8]; c.fillRect(-7, -4, 14, 8); c.restore(); } } };
 }
 let prec = 0;
-function giro(ms) { requestAnimationFrame(giro); const dt = Math.min(.1, (ms - prec) / 1000 || 0); MONDO.ritmo(ms - prec); prec = ms; if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } MONDO.inizio(scala); scena.disegna(dt); MONDO.fine(); }
+function giro(ms) { requestAnimationFrame(giro); const dt = Math.min(.1, (ms - prec) / 1000 || 0); MONDO.ritmo(ms - prec); prec = ms; if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } MONDO.inizio(scala); scena.disegna(dt); disegnaBolle(); MONDO.fine(); }
 window.TV = { avvia() { $('tv').hidden = false; cv = $('c'); try { MONDO.avvia($('c3'), cv); } catch (e) { console.error(e); return vela('Questo schermo non regge il 3D', 'Apri il gioco su un computer collegato alla TV.'); } addEventListener('resize', misura); misura(); addEventListener('pointerdown', SUONI.accendi); addEventListener('keydown', SUONI.accendi); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {} setInterval(() => { ws && ws.readyState === 1 && ws.send('{"t":"ping"}'); }, 25000);
   if (!SUONI.acceso()) setTimeout(() => { if (!SUONI.acceso()) { const a = $('avviso'); a.textContent = 'Clicca o premi OK sulla TV per accendere il suono.'; a.classList.add('tv', 'on'); setTimeout(() => a.classList.remove('on'), 12000); const f = () => a.classList.remove('on'); addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); } }, 1200);
   Promise.all([document.fonts.load('40px Chango'), document.fonts.load('800 20px Grandstander')]).finally(() => { collega(); requestAnimationFrame(giro); }); }, get scena() { return scena; }, get partita() { return partita; }, vai: s => vai(s) };

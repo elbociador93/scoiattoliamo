@@ -124,8 +124,10 @@ function mostraTasto(b){
   }
   b.dataset.esito=ui.esito||0;
 }
-function testa() { return `<div class="testa"><span>${esc(io.nome)}${ui.sq ? ' · squadra ' + ui.sq : ''}</span>${ui.capo ? '<button id="stop">Interrompi</button>' : ''}</div>`; }
-function testa() { return `<div class="testa"><span>${esc(io.nome)}${ui.sq ? ' · squadra ' + ui.sq : ''}</span>${ui.capo ? '<button id="stop">Interrompi</button>' : ''}</div>`; }
+function testa() { return `<div class="testa"><span>${esc(io.nome)}${ui.sq ? ' · squadra ' + ui.sq : ''}</span>${ui.capo && ui.prova && ui.f === 'btn' ? '<button id="salta">Inizia la sfida</button>' : ui.capo ? '<button id="stop">Interrompi</button>' : ''}</div>`; }
+// Mentre si aspetta: reazioni che volano sulla TV
+let ultimaFaccina = 0;
+function faccine() { const d = document.createElement('div'); d.className = 'faccine'; d.innerHTML = REAZIONI.LISTA.map(([, n], k) => `<button data-r="${k}" aria-label="${n}"><canvas width="120" height="120"></canvas></button>`).join(''); tel.append(d); d.querySelectorAll('button').forEach((b, k) => { const c = b.firstChild.getContext('2d'); c.translate(60, 60); REAZIONI.disegna(c, k, 48, .1); b.onclick = () => { if (Date.now() - ultimaFaccina < 380) return; ultimaFaccina = Date.now(); vibra(15); manda({ t: 'r', k }); b.classList.remove('su'); void b.offsetWidth; b.classList.add('su'); }; }); }
 function disegna() {
   if (!io || !ui) return; if (ui.f !== 'btn') lascia(); if (ui.f === 'lobby') return lobby(); if ($('guscio')) { $('guscio').remove(); scritto = {}; } if (ui.f === 'regole') passo = 2;
   scrollTo(0, 0); tel.className = ui.f === 'btn' ? 'gioco' : ''; tel.style.setProperty('--mio', ui.sq ? (ui.sq === 'Rossi' ? '#e8433a' : '#2f7be0') : A.COLORI[io.colore]);
@@ -157,10 +159,12 @@ function disegna() {
     b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)premi()}};
     b.onkeyup=e=>{if(dito===null&&(e.key===' '||e.key==='Enter'))lascia()};
   }
-  if (ui.f === 'regole') { tel.innerHTML = testa() + `<div class="centro"><div class="box"><h2>${esc(ui.nome)}</h2><p>${esc(ui.regola)}</p>${ui.dentro ? ui.comandi.map(x => `<p><b>${esc(x)}</b></p>`).join('') : '<p>Entri dal prossimo minigioco.</p>'}</div>${!ui.dentro ? '' : ui.pronto ? `<div class="sonopronto">✓ Sei pronto<small>${ui.mancano.length ? 'Aspettiamo ' + esc(ui.mancano.length > 3 ? ui.mancano.length + ' amici' : ui.mancano.join(', ')) : 'Si parte!'}</small></div>` : '<button class="via" id="pr">Sono pronto!</button>'}${ui.forza && (ui.pronto || !ui.dentro) && ui.mancano.length ? '<button class="b c" id="av">Parti senza aspettare</button>' : ''}</div>`; if ($('pr')) $('pr').onclick = () => { vibra(25); manda({ t: 'b', d: 1 }); manda({ t: 'b', d: 0 }); }; }
+  if (ui.f === 'regole') { tel.innerHTML = testa() + `<div class="centro"><div class="box"><h2>${esc(ui.nome)}</h2><p>${esc(ui.regola)}</p>${ui.dentro ? ui.comandi.map(x => `<p><b>${esc(x)}</b></p>`).join('') : '<p>Entri dal prossimo minigioco.</p>'}</div>${!ui.dentro ? '' : ui.pronto ? `<div class="sonopronto">✓ Sei pronto<small>${ui.provano ? 'Prima si fa una prova. ' : ''}${ui.mancano.length ? 'Aspettiamo ' + esc(ui.mancano.length > 3 ? ui.mancano.length + ' amici' : ui.mancano.join(', ')) : 'Si parte!'}</small></div>` : `<button class="via" id="pr">${ui.prova ? 'Inizia subito' : 'Sono pronto!'}</button>${ui.prova ? '<button class="b c" id="pv">Prima una prova di 10 secondi</button>' : ''}`}${ui.forza && (ui.pronto || !ui.dentro) && ui.mancano.length ? '<button class="b c" id="av">Parti senza aspettare</button>' : ''}</div>`; if ($('pv')) $('pv').onclick = () => { vibra(25); manda({ t: 'b', d: 1, l: 1 }); manda({ t: 'b', d: 0 }); }; if ($('pr')) $('pr').onclick = () => { vibra(25); manda({ t: 'b', d: 1 }); manda({ t: 'b', d: 0 }); }; }
   if (ui.f === 'attesa') tel.innerHTML = testa() + `<div class="centro"><div class="box">${medaglia(ui.medaglia)}${ui.scudo ? `<span class="medaglia scudo">${icona('scudo')}</span>` : ''}<h2>${esc(ui.titolo)}</h2><p>${esc(ui.testo)}</p></div>${ui.capo && ui.avanti ? `<button class="b" id="av">${esc(ui.avanti)}</button>` : ''}</div>`;
   if (ui.f === 'podio') tel.innerHTML = `<div class="testa"><span>${esc(io.nome)}</span></div><div class="centro"><div class="box">${medaglia(ui.medaglia)}<h2>${esc(ui.titolo)}</h2>${ui.capo ? '<button class="b r" id="ri">Giochiamo ancora</button><button class="b c" id="me">Cambia sfida o look</button>' : `<p>${esc(ui.capoNome || '')} decide se fare un’altra partita.</p>`}<button class="b c" id="pz">Puzzetta della vittoria</button></div></div>`;
+  if (ui.f === 'attesa' || (ui.f === 'regole' && ui.pronto) || ui.f === 'podio') faccine();
   if ($('av')) $('av').onclick = () => cmd('avanti'); if ($('ri')) $('ri').onclick = () => cmd('via'); if ($('me')) $('me').onclick = () => cmd('menu'); if ($('pz')) $('pz').onclick = () => { manda({ t: 'b', d: 1 }); manda({ t: 'b', d: 0 }); };
+  if ($('salta')) $('salta').onclick = () => cmd('avanti');
   if ($('stop')) $('stop').onclick = e => { const b = e.currentTarget; if (b.dataset.ok) cmd('menu'); else { b.dataset.ok = 1; b.textContent = 'Tocca ancora per uscire'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Interrompi'; } }, 2500); } };
 }
 setInterval(() => { if (io) manda({ t: 'ping' }); }, 25000);
