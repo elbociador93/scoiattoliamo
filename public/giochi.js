@@ -228,7 +228,6 @@ class Volley extends Base {
 }
 // Prove simultanee. Il server inoltra solo pressione e rilascio, la TV simula a 60 Hz.
 const prove={
- ostacoli:['Salta i funghi','Supera i funghi senza inciampare.','Tocca sul verde per superare il fungo','Aspetta di atterrare per saltare ancora','Salta'],
  raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca nel verde: ghianda +2, ghianda d’oro +5','Api e prese sbagliate: -1. Diventa sempre più veloce','Prendi'],
  razzo:['Tra le nuvole','Resta nella fascia verde che cambia quota.','Tieni premuto per salire','Lascia per scendere. Evita il soffitto','Vola'],
  sprint:['Scatto nel bosco','Corri senza surriscaldarti.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
@@ -260,7 +259,6 @@ class Piste extends Base{
    o.down=true;o.last=this.t;
    const d=Math.abs(o.val-o.target);
    switch(this.id){
-    case 'ostacoli':if(o.h===0)o.v=7;break;
     case 'raccolta':
       if(!o.used){this.premio(o,!this.ape&&Math.abs(this.phase-1.56)<.30?this.tipo==='oro'?5:2:-1);o.used=true}break;
     case 'sprint':o.val+=this.variante?.18:.14;if(o.val>=1){o.lock=1.3;this.premio(o,0);o.v=0}else o.v=Math.min(12,o.v+2.6);break;
@@ -281,10 +279,9 @@ class Piste extends Base{
    if(this.finito)return;
    this.tempo(dt);this.dur=Math.max(0,this.totale-this.t);
    const id=this.id,fast=this.variante, t=Math.min(this.t,this.totale-.00001);
-   const period=id==='memoria'?7:id==='pesca'||id==='lampi'?3.75:id==='ritmo'?1:id==='ostacoli'?(fast?1.56:2):2;
+   const period=id==='memoria'?7:id==='pesca'||id==='lampi'?3.75:id==='ritmo'?1:2;
    const time=id==='ritmo'?t*(.86+.012*t+fast*.12):t;
    this.turn=Math.floor(time/period);this.phase=time%period;
-   if(id==='ostacoli')this.phase*=2/period;
    if(id==='raccolta'){ // parte svelto e accelera: in mezzo minuto passano circa 27 oggetti
      const giri=(.66+.0085*t)*t*(fast?1.18:1);this.turn=Math.floor(giri);this.phase=giri%1*2;
      const c=this.cesto=this.cesto||['ghianda'];
@@ -301,9 +298,6 @@ class Piste extends Base{
      }
      o.lock=Math.max(0,o.lock-dt);o.flash=Math.sign(o.flash)*Math.max(0,Math.abs(o.flash)-dt);
      switch(id){
-       case 'ostacoli':
-        o.v-=18*dt;o.h=Math.max(0,o.h+o.v*dt);if(!o.h)o.v=0;
-        if(!o.judged&&f>=1.55){this.premio(o,o.h>.48?1:0);o.judged=true}break;
        case 'sprint':o.val=Math.max(0,o.val-dt*.42);o.v*=Math.exp(-dt*1.1);o.pts+=o.v*dt;break;
        case 'mira':o.val=.5+.49*Math.sin(t*(3+fast));o.target=.5+.29*Math.sin(t*1.8);break;
        case 'razzo':
@@ -660,7 +654,6 @@ function comando(id,G,pid){
  if(o.lock>0)return hint('Pausa',id==='sprint'?'Raffreddati':'Attendi il prossimo tentativo','attesa');
  if(o.used)return hint(o.delta>0?'Preso!':'Mancato','Aspetta il prossimo segnale','attesa');
  switch(id){
-  case 'ostacoli':if(o.h>0)return hint('Salto','Aspetta di atterrare','attesa');if(f>=.98&&f<1.46)return hint('Salta!','Un tocco','via');break;
   case 'raccolta':if(G.ape)return hint('Ape!','Non toccare','stop');if(Math.abs(f-1.56)<.30)return hint(G.tipo==='oro'?'Oro!':'Prendi!',G.tipo==='oro'?'Vale 5 punti':'Un tocco','via');break;
   case 'lampi':return f>=G.signal?hint('VIA!','Tocca subito','via'):hint('Aspetta','Chi anticipa perde il punto','stop');
   case 'pesca':return f>=G.signal&&f<G.signal+(G.variante?.41:.63)?hint('Lascia!','Il pesce ha abboccato','via'):hint('Tieni','Lascia quando abbocca');

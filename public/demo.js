@@ -97,7 +97,6 @@ function bots(dt){
      else game.leva(pid,d<.35?0:dx/d*.95,d<.35?0:dz/d*.95);continue}
    let hold=false,tap=false;
    switch(id){
-     case 'ostacoli':tap=f>1.05&&f<1.38&&rand<.66;break;
      case 'raccolta':tap=f>1.4&&(!game.ape||rand<.03)&&rand<.55;break;
      case 'razzo':case 'equilibrio':hold=o.val+o.v*.28<o.target+(rand-.5)*.49;break;
      case 'sprint':tap=o.val<.75&&rand<.45;break;

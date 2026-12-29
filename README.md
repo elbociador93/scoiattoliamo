@@ -1,4 +1,4 @@
-# Scoiattoliamo • 25 prove
+# Scoiattoliamo • 24 prove
 
 Gioco da festa in 3D per 2–10 persone con uno schermo condiviso e un telefono per giocatore.
 
@@ -29,26 +29,25 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 3. **Volley** — Rotella per muoversi, Puzzetta per alzare la ghianda dove punti, due veloci per mandarla lontano. Si segna solo quando tocca terra. In 8 e 10 le ghiande sono due.
 4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
 5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici.
-6. **Salta i funghi** — Tocca poco prima del passaggio e aspetta di atterrare per saltare ancora.
-7. **Il raccolto** — Prendi le ghiande nel cerchio (+2, d'oro +5) ed evita le api. Accelera fino alla fine.
-8. **Tra le nuvole** — Resta nella fascia verde. Tieni premuto per salire e lascia per scendere.
-9. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
-10. **Tiro al centro** — Tocca quando i due indicatori coincidono.
-11. **Tamburi di corteccia** — Tocca quando l’anello si chiude. Il ritmo accelera.
-12. **Conta le lucciole** — Ognuno conta i lampi della sua lucciola e li ripete con un tocco. Cinque turni, stesso totale per tutti.
-13. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde. Attento ai falsi segnali.
-14. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
-15. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
-16. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
-17. **Semaforo** — Tocca appena diventa verde. Se anticipi perdi la prova in corso.
-18. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
-19. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
-20. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Il campo cresce con i giocatori: una ghianda fino a 4, due da 5 a 9, tre in 10.
-21. **Rompi le pignatte** — Lanciati con la fionda. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia per 3 secondi.
-22. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano.
-23. **Passa l'alveare** — Rotella per correre: passa da solo appena tocchi qualcuno. Tasto Puzzetta per uno scatto. Chi lo tiene quando escono le api è fuori.
-24. **Cardioscoiattolo** — Corsa sul nastro: ostacolo giallo un salto, rosso doppio salto, con le ghiande sopra. Chi resta fino alla fine prende 5 punti.
-25. **Centrascoiattolo** — Dondola sulla liana e vola sul bersaglio: 3, 2 o 1 punto. La ghianda in aria raddoppia.
+6. **Il raccolto** — Prendi le ghiande nel cerchio (+2, d'oro +5) ed evita le api. Accelera fino alla fine.
+7. **Tra le nuvole** — Resta nella fascia verde. Tieni premuto per salire e lascia per scendere.
+8. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
+9. **Tiro al centro** — Tocca quando i due indicatori coincidono.
+10. **Tamburi di corteccia** — Tocca quando l’anello si chiude. Il ritmo accelera.
+11. **Conta le lucciole** — Ognuno conta i lampi della sua lucciola e li ripete con un tocco. Cinque turni, stesso totale per tutti.
+12. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde. Attento ai falsi segnali.
+13. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
+14. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
+15. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
+16. **Semaforo** — Tocca appena diventa verde. Se anticipi perdi la prova in corso.
+17. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
+18. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.
+19. **Ruba la ghianda d'oro** — Sali fino al terzo piano. Chi si scontra torna indietro; i rami verticali del secondo piano rimandano indietro, ma si possono saltare. Il campo cresce con i giocatori: una ghianda fino a 4, due da 5 a 9, tre in 10.
+20. **Rompi le pignatte** — Lanciati con la fionda. Pignatta 1, d'oro 3, alveare -2. Il tamburo raddoppia per 3 secondi.
+21. **Scoiattocanestro** — Entra nel canestro dall'alto, con puzzette infinite finché sei in volo. Noce e tamburo raddoppiano.
+22. **Passa l'alveare** — Rotella per correre: passa da solo appena tocchi qualcuno. Tasto Puzzetta per uno scatto. Chi lo tiene quando escono le api è fuori.
+23. **Cardioscoiattolo** — Corsa sul nastro: ostacolo giallo un salto, rosso doppio salto, con le ghiande sopra. Chi resta fino alla fine prende 5 punti.
+24. **Centrascoiattolo** — Dondola sulla liana e vola sul bersaglio: 3, 2 o 1 punto. La ghianda in aria raddoppia.
 
 ## Sviluppo
 

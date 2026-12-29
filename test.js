@@ -13,10 +13,10 @@ for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k
 for (const id of Object.keys(T.GIOCHI)) { const g = gente(id === 'volley' ? 4 : 5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
 { // Orso: chi si muove da sveglio scappa, chi sta fermo no.
   const g = gente(2), G = T.crea('orso', g); G.stato = 'sveglio'; G.su0 = 0; G.f = 5; for (const o of G.om.values()) o.x = 400; G.giu('g0'); for (let i = 0; i < 40; i++) G.passo(DT); assert(G.om.get('g0').x < 400); assert.equal(G.om.get('g1').x, 400); }
-assert.equal(Object.keys(T.GIOCHI).length,25);
+assert.equal(Object.keys(T.GIOCHI).length,24);
 for(let n=2;n<=10;n++){
  const g=gente(n);
- assert.equal(T.disponibili(n).length,25-(n>6)-n%2);
+ assert.equal(T.disponibili(n).length,24-(n>6)-n%2);
  for(const id of ['miniera','volley']){
    const si=id==='volley'?n%2===0:n<=6;assert.equal(T.disponibili(n).includes(id),si);
    if(!si)assert.throws(()=>T.crea(id,g,T.squadre(g)),RangeError);
@@ -156,4 +156,4 @@ for(const n of [2,3,6,7,10])for(const livello of [0,1]){
 for(const v of [0,1])for(let k=0;k<20;k++){const G=T.crea('slalom',gente(2),null,v),o=G.om.get('g0');let prese=0,morsi=0;while(!G.finito){const q=G.cose.find(q=>q.t==='ghianda'&&q.d-G.S>-.6);if(q)(q.l>0?G.giu('g0'):G.su('g0'));const p=o.pts;G.passo(DT);if(o.pts>p)prese++;if(o.pts<p)morsi++}assert.equal(morsi,0);assert(prese>28,'slalom superabile '+prese)}
 { let s=0;for(let k=0;k<300;k++){const G=T.crea('centra',gente(2));assert(G.oro&&G.oro.d<1,'ghianda raggiungibile');s=Math.max(s,G.oro.d)}}
 for(const id of ['bowling','ruba','pignatte','canestro','alveare','cardio','centra','miniera','tronco','slalom'])for(const n of id==='miniera'?[2,6]:[2,10]){let s=0;for(let q=0;q<6;q++){const g=gente(n),G=T.crea(id,g);let t=0,k=0;while(!G.finito){if(++k%6===0)for(const p of g){const c=T.comando(id,G,p.id);if(Math.random()<.25)G.giu(p.id,c.doppio?1:undefined);else if(Math.random()<.3)G.su(p.id)}G.passo(DT);G.eventi.length=0;t+=DT}s+=t}console.log(`${id} in ${n}: ${Math.round(s/6)} secondi`)}
-console.log('25 prove completate, limiti e lanci verificati.');
+console.log('24 prove completate, limiti e lanci verificati.');

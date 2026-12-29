@@ -217,10 +217,10 @@ function segnale(c,x,y,w,id,G,o){
    const s=G.side;
    c.save();c.translate(x,y);c.scale(s,1);c.beginPath();c.moveTo(-25,0);c.lineTo(24,0);c.moveTo(5,-18);c.lineTo(24,0);c.lineTo(5,18);c.strokeStyle=oro;c.lineWidth=9;c.lineJoin='round';c.lineCap='round';c.stroke();c.restore();
    indicatore(c,x,y+44,wide,(o.dir+1)/2,s>0?.87:.13,.14);
- }else if(id==='ostacoli'||id==='raccolta'){
+ }else if(id==='raccolta'){
    const danger=id==='raccolta'&&G.ape;
    scrivi(c,danger?'APE':o.used||o.judged?'·':k.stato==='via'?k.testo:'Pronti',x,y-13,22,danger?rosso:color,w-10);
-   indicatore(c,x,y+23,wide,f/2,id==='ostacoli'?.61:.78,id==='ostacoli'?.12:.15,danger);
+   indicatore(c,x,y+23,wide,f/2,.78,.15,danger);
  }else{
    const heat=id==='sprint',size={forno:.105,miniera:.045,razzo:.145,equilibrio:.18}[id];
    const name={sprint:o.lock?'STOP':'Calore',forno:'Cottura',miniera:'Cristallo',equilibrio:'Centro',razzo:'Quota'}[id];
@@ -248,7 +248,7 @@ const pista={
      });
    }
    const via=f>=G.signal;
-   let label=({ostacoli:'Salta nel verde',raccolta:G.ape?'Ape! Non toccare':G.tipo==='oro'?'Ghianda d’oro: +5!':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',ritmo:Math.abs(f-.8)<.145?'BATTI!':'Segui il cerchio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
+   let label=({raccolta:G.ape?'Ape! Non toccare':G.tipo==='oro'?'Ghianda d’oro: +5!':'Prendi nel verde',razzo:'Resta nella fascia verde',sprint:'Corri senza surriscaldarti',mira:'Centra il bersaglio',ritmo:Math.abs(f-.8)<.145?'BATTI!':'Segui il cerchio',memoria:f<3.5?'Conta i lampi':'Ripeti i lampi!',pesca:via&&f<G.signal+(G.variante?.41:.63)?'TIRA!':via?'Aspetta':'Tieni la lenza',equilibrio:'Resta al centro',forno:'Lascia nel verde',miniera:'Fermati nel verde',lampi:via?'VIA!':'Aspetta…',slalom:G.side>0?'Tieni per andare a destra':'Lascia per andare a sinistra'})[id];
    box(c,640,52,705,72,29,'#142d35ee');scrivi(c,label,640,55,36,id==='raccolta'&&G.ape?'#ffa28a':label.endsWith('!')?'#8affaa':'#fff3ca',660);
    P.orologio(G.dur);
    if(id==='memoria'){
@@ -259,7 +259,6 @@ const pista={
      const x=place(o.i),cx=M.punto(x,0,2.7)[0],dx=x+o.dir*gap*.246;
      let z=2.7,h=o.h,run=false;
      if(id==='sprint'){z=3.32-3.1*(1-Math.exp(-o.pts/82));run=o.v>.5}
-     if(id==='ostacoli')M.fungone(x,.08,z+(f-1.55)*4.35,.68,1);
      if(id==='raccolta'&&!o.used){
        // Gli oggetti entrano sotto gli indicatori e arrivano sul cerchio al segnale.
        const zz=z+(f-1.56)*2.36;
@@ -289,7 +288,7 @@ const pista={
      }
      if(id==='lampi'&&via&&!o.used)M.ghianda(x,1,-1.9,.8,t,true);
      M.anello(dx,h+.06,z,.69*scale,C(o.p),1);
-     M.scoiattolo(o.p,{x:dx,z,y:h+.05,s:scale,ang:run?Math.PI:id==='ostacoli'||id==='raccolta'?2.45:0,rz:id==='equilibrio'?(.5-o.val)*1.6:0,t:t+o.i,corre:run,um:o.flash>0?'felice':o.flash<0?'ko':''});
+     M.scoiattolo(o.p,{x:dx,z,y:h+.05,s:scale,ang:run?Math.PI:id==='raccolta'?2.45:0,rz:id==='equilibrio'?(.5-o.val)*1.6:0,t:t+o.i,corre:run,um:o.flash>0?'felice':o.flash<0?'ko':''});
      if(id!=='memoria'||f>=3.5){
        box(c,cx,176,width,124,21,'#102b36ee');box(c,cx,120,width*.6,6,3,C(o.p));
        segnale(c,cx,175,width,id,G,o);
@@ -301,7 +300,7 @@ const pista={
    }
  }
 };
-for(const id of ['ostacoli','raccolta','razzo','sprint','mira','ritmo','equilibrio','lampi'])GIOCO[id]=pista;
+for(const id of ['raccolta','razzo','sprint','mira','ritmo','equilibrio','lampi'])GIOCO[id]=pista;
 
 // ---- Sette giochi nuovi
 const LATO = [[0, 5.6, 22], [0, 4.75, 0], 40];
