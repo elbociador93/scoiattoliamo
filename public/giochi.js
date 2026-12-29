@@ -372,13 +372,14 @@ class Banda extends Base { // ghiande che cadono sul tamburo: normale, doppia, l
 }
 class Eco extends Base { // il gufo suona un ritmo, poi tutti lo ripetono insieme
   constructor(g) { super(g); this.turno = -1; this.fase = 'ascolta'; this.f = 0; this.colpi = []; this.L = 8; this.k = -1; this.gufo = -9; g.forEach((p, i) => { const o = { p, i, pts: 0, segni: [], presi: new Set(), punti: 0, colpo: -9 }; o.giu = () => this.batti(o); o.su = () => {}; this.om.set(p.id, o); }); }
-  get ott() { return (this.variante ? .25 : .3) * (1 - Math.max(0, this.turno) * .025); }
+  get ott() { return this.variante ? .34 : .44; }
+  get aiuto() { return this.turno < 2; }
   durata(f = this.fase) { return f === 'pronti' ? this.ott * 6 : f === 'fine' ? 1.8 : this.L * this.ott + (f === 'ripeti' ? .25 : 0); }
-  nuovo() { this.turno++; this.fase = 'ascolta'; this.f = 0; this.k = -1; this.L = this.turno < 3 ? 8 : 16; const n = [3, 4, 5, 7, 9][this.turno], posti = mesc(Array.from({ length: this.L - 1 }, (_, i) => i + 1)).slice(0, n - 1); if (this.L > 8 && !posti.some(x => x > 11)) posti[0] = 12; this.colpi = [0, ...posti].sort((a, b) => a - b); for (const o of this.om.values()) { o.segni = []; o.presi = new Set(); o.punti = 0; o.errori = 0; } }
+  nuovo() { this.turno++; this.fase = 'ascolta'; this.f = 0; this.k = -1; const n = [3, 3, 4, 5, 6][this.turno]; let posti; do posti = mesc([1, 2, 3, 4, 5, 6, 7]).slice(0, n - 1); while (this.turno < 2 && [0, ...posti].some(x => posti.includes(x + 1))); /* i primi due senza colpi attaccati */ this.colpi = [0, ...posti].sort((a, b) => a - b); for (const o of this.om.values()) { o.segni = []; o.presi = new Set(); o.punti = 0; o.errori = 0; } }
   batti(o) {
     if (this.finito) return; let x; if (this.fase === 'ripeti') x = this.f; else if (this.fase === 'pronti' && this.durata() - this.f < .3) x = this.f - this.durata(); else return;
-    x -= RIT; o.colpo = this.t; this.ev('tam'); let j = -1, m = .21; this.colpi.forEach((c, i) => { const d = Math.abs(c * this.ott - x); if (!o.presi.has(i) && d < m) { m = d; j = i; } });
-    const v = j < 0 ? -1 : m <= .1 ? 3 : 1; if (j >= 0) o.presi.add(j); else o.errori++; o.segni.push({ x: Math.max(0, x / this.ott / this.L), v }); o.punti = Math.max(0, o.punti + v);
+    x -= RIT; o.colpo = this.t; this.ev('tam'); let j = -1, m = .3; this.colpi.forEach((c, i) => { const d = Math.abs(c * this.ott - x); if (!o.presi.has(i) && d < m) { m = d; j = i; } });
+    const v = j < 0 ? -1 : m <= .15 ? 3 : 1; if (j >= 0) o.presi.add(j); else o.errori++; o.segni.push({ x: Math.max(0, x / this.ott / this.L), v }); o.punti = Math.max(0, o.punti + v);
   }
   passo(dt) {
     if (this.finito) return; this.tempo(dt); if (this.turno < 0) this.nuovo(); this.f += dt; const k = Math.floor(this.f / this.ott);
@@ -656,7 +657,7 @@ class Centra extends Base {
 }
 const NUOVI = {
   banda: { nome: 'La banda del bosco', C: Banda, ritmo: true, regola: 'Batti il tamburo quando arriva la ghianda. Attento alle api!', comandi: ['Ghianda: un tocco. Doppia: due tocchi veloci. Lunga: tieni premuto', 'Dieci giuste di fila: punti doppi. Nel finale valgono il doppio per tutti'], tasto: ['Batti', 'Un tocco sul tamburo'] },
-  eco: { nome: 'Ripeti il ritmo', C: Eco, ritmo: true, regola: 'Ascolta il gufo e ripeti il suo ritmo tutti insieme.', comandi: ['Prima ascolta, poi batti gli stessi colpi al momento giusto', 'Cinque ritmi sempre più lunghi. Tutto giusto: 3 punti in più'], tasto: ['Batti', 'Ripeti il ritmo del gufo'] },
+  eco: { nome: 'Ripeti il ritmo', C: Eco, ritmo: true, regola: 'Ascolta il gufo e ripeti il suo ritmo tutti insieme.', comandi: ['Prima ascolta, poi batti gli stessi colpi al momento giusto', 'Nei primi due i colpi restano segnati sulla TV. Tutto giusto: 3 punti in più'], tasto: ['Batti', 'Ripeti il ritmo del gufo'] },
   tamburo: { nome: 'L’ultimo tamburo', C: UltimoTamburo, ritmo: true, regola: 'Batti a tempo, sempre più veloce. Vince l’ultimo che resta!', comandi: ['Un tocco quando il cerchio si chiude', 'Cerchio rosso: non toccare! Hai tre vite'], tasto: ['Batti', 'Quando il cerchio si chiude'] },
   bowling: { nome: 'Bowling', C: Bowling, turni: true, regola: 'Butta giù i funghi. Spare vale 15, strike 20.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per tirare', 'Mentre rotola hai una puzzetta: tasto sinistra o destra'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   ruba: { nome: 'Ruba la ghianda d’oro', C: Ruba, regola: 'Tieni la ghianda d’oro più a lungo di tutti.', comandi: ['Corri da solo. Tocca per saltare, tocca ancora per il doppio salto', 'Chi si scontra torna indietro. Vai addosso a chi ha la ghianda per rubarla'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
@@ -670,7 +671,7 @@ const NUOVI = {
 };
 function comandoNuovi(id, G, pid, o, hint) {
   if (id === 'banda') return o.lungo ? hint('Tieni!', 'Rullo: non lasciare', 'via') : hint('Batti', G.finale ? 'Finale: tutto vale doppio!' : o.fila >= 10 ? 'Punti doppi!' : 'Doppia: due tocchi · Ape: fermo', 'via');
-  if (id === 'eco') return G.fase === 'ascolta' ? hint('Ascolta', 'Il gufo sta suonando', 'attesa') : G.fase === 'fine' ? hint(o.tutto ? 'Perfetto!' : '+' + o.punti, 'Turno ' + (G.turno + 1) + ' di 5', 'attesa') : hint('Batti', G.fase === 'pronti' ? 'Preparati…' : 'Ripeti il ritmo!', 'via');
+  if (id === 'eco') return G.fase === 'ascolta' ? hint('Ascolta', 'Il gufo sta suonando', 'attesa') : G.fase === 'fine' ? hint(o.tutto ? 'Perfetto!' : '+' + o.punti, 'Turno ' + (G.turno + 1) + ' di 5', 'attesa') : hint('Batti', G.fase === 'pronti' ? 'Preparati…' : G.aiuto ? 'Segui i cerchi sulla TV' : 'Ripeti a memoria!', 'via');
   if (id === 'tamburo') return o.vivo ? hint('Batti', 'Vite: ' + '♥'.repeat(o.vite), 'via') : hint('Fuori', 'Guarda la TV', 'attesa');
   if (id === 'bowling') { if (G.chi !== pid) return hint(G.ora ? 'Tira ' + G.ora.p.nome : 'Classifica', 'Guarda lo schermo', 'attesa'); if (G.fase === 'carica') return hint('Lascia!', 'Più tieni, più cambia la forza', 'via'); if (G.fase === 'pronti') return hint('Mira', (G.tiro ? 'Secondo tiro' : 'Primo tiro') + ' · Tieni premuto quando la freccia è giusta'); return G.gas && !G.palla.canale && G.palla.z > -12.6 ? { ...hint('Puzzetta!', 'Una sola: scegli da che parte spingere la ghianda', 'via'), doppio: true } : hint('Rotola…', 'Guarda la TV', 'attesa'); }
   if (id === 'ruba') return o.fermo ? hint('Rubata!', 'Riprenditela', 'attesa') : o.oro >= 0 ? hint('Scappa!', 'Hai la ghianda d’oro · Tocca per saltare', 'via') : hint('Salta', 'Vai addosso a chi ha la ghianda d’oro');

@@ -34,7 +34,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 8. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
 9. **Tiro al centro** — Tocca quando i due indicatori coincidono.
 10. **La banda del bosco** — Batti quando la ghianda arriva sul tamburo: normale un tocco, doppia due, lunga tieni premuto, ape fermo. Dieci di fila raddoppiano i punti, il finale vale doppio.
-11. **Ripeti il ritmo** — Ascolta il gufo e ripeti il ritmo insieme agli altri. Cinque ritmi sempre più lunghi.
+11. **Ripeti il ritmo** — Ascolta il gufo e ripeti il ritmo insieme agli altri. Cinque ritmi, da 3 a 6 colpi: nei primi due i colpi restano segnati.
 12. **L'ultimo tamburo** — Un colpo a battito, sempre più veloce. Rosso: fermo. Tre vite, vince chi resta.
 13. **Conta le lucciole** — Ognuno conta i lampi della sua lucciola e li ripete con un tocco. Cinque turni, stesso totale per tutti.
 14. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde. Attento ai falsi segnali.
