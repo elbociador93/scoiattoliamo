@@ -1,5 +1,5 @@
 (()=>{
-const NUOVI=['volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno'];
+const NUOVI=['volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno','memoria'];
 for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{SUONI.accendi();SUONI.piano(true)});
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
 let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
@@ -87,6 +87,7 @@ function bots(dt){
      continue;
    }
    if(id==='orso'){if(game.stato==='dorme'||rand<.085)game.giu(pid);else game.su(pid);continue}
+   if(id==='memoria'){if(o.sbaglio!==game.turno){o.sbaglio=game.turno;o.meta=o.n+(rand<.13?1:rand>.88?-1:0)}if(game.fase==='ripeti'&&o.tocchi<o.meta&&rand<.42)game.giu(pid);continue}
    if(id==='volley'){
      const mie=game.palle.filter(b=>b.viva&&(b.tx<0)===(o.s===0)).sort((a,b)=>a.arrivo-b.arrivo),comp=[...game.om.values()].filter(q=>q.s===o.s),b=mie.find(b=>comp.every(q=>q===o||Math.hypot(q.x-b.tx,q.z-b.tz)>=Math.hypot(o.x-b.tx,o.z-b.tz)))||null,ka=comp.indexOf(o);
      if(o.quando&&game.t-o.quando<.45&&!o.doppia&&o.vuole){if(rand<.6)game.giu(pid);continue}
@@ -101,7 +102,6 @@ function bots(dt){
      case 'sprint':tap=o.val<.75&&rand<.45;break;
      case 'mira':tap=Math.abs(o.val-o.target)<.16&&rand<.65;break;
      case 'ritmo':tap=f>.69&&rand<.4;break;
-     case 'memoria':tap=f>3.5&&o.tries<game.numero&&rand<.27;break;
      case 'pesca':hold=f<game.signal+o.i*.083;break;
      case 'forno':hold=o.val<o.target+(rand-.45)*.12;break;
      case 'lampi':tap=f>game.signal&&rand<.36;break;

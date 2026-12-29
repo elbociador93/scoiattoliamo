@@ -301,7 +301,7 @@ const pista={
    }
  }
 };
-for(const id of ['ostacoli','raccolta','razzo','sprint','mira','ritmo','memoria','equilibrio','lampi'])GIOCO[id]=pista;
+for(const id of ['ostacoli','raccolta','razzo','sprint','mira','ritmo','equilibrio','lampi'])GIOCO[id]=pista;
 
 // ---- Sette giochi nuovi
 const LATO = [[0, 5.6, 22], [0, 4.75, 0], 40];
@@ -361,23 +361,34 @@ GIOCO.pesca = { cam: [[0, 3.5, 21.6], [0, 3.05, 0], 40], scena(g) { base(g, { y:
     const lato = (o.i + G.turn) % 2 ? 1 : -1; let d = f < .5 ? 1.7 - f * 1.6 : finta ? .62 + Math.abs(Math.sin(f * 21)) * .3 : f < G.signal ? .95 : via ? .5 : .5 + (f - fin) * 2.2; if (o.used && !preso) d = .8 + (f - 1) * .8; if (!o.down && !preso && !o.used) d = 1.25; if (preso) { const q = M.pesce(px, ly - .55, 1.05, .95 * k, G.t * 2, 1, CP[(o.i + G.turn) % 5]); q.rotation.z = Math.PI / 2; } else if (d < gap * .62) M.pesce(hx + lato * d * k, -2 + Math.sin(G.t * 2 + o.i) * .1, 1.05, .95 * k, G.t * (morde ? 3 : 1), -lato, CP[(o.i + G.turn) % 5]);
     const [a, b] = M.punto(px, 5.75, 1); if (morde) { P.disco(a, b, 27, 27, '#1c5a34'); P.disco(a, b, 23, 23, '#7dff9b'); P.testo('!', a, b + 1, 34, '#fff'); } else if (finta && o.down && !o.used) { P.disco(a, b, 19, 19, '#7a4a10'); P.disco(a, b, 16, 16, '#ffc94d'); scrivi(M.c, '?', a, b + 2, 25, '#3a2118', 30); } else if (preso) P.testo('+3', a, b, 38, '#ffe14d'); }
   for (const o of O) M.nome(o.p, (o.i - (n - 1) / 2) * gap, 2.6, 1.2, 0, n > 7 ? 15 : 18); P.orologio(G.dur); P.cartello(via ? 'LASCIA!' : finta ? 'È una finta…' : 'Tieni giù la lenza', via ? '#2ea55a' : finta ? '#ffc62e' : '#fff4d9'); tabella(G, o => o.pts); } };
+// Lucciole: di notte, su due file sfalzate (una sul ramo, una a terra). Ognuno ha la sua lucciola.
+GIOCO.memoria = { cam: [[0, 5.5, 20.5], [0, 4.55, 0], 40], scena(g) { base(g, { ny: 14 }); M.foresta(g, [...M.siepe(-8, -27, 27, 2.7, 1.2, 151), ...M.siepe(-15, -33, 33, 3.3, 1.7, 153)]); M.foglie(g, 120, 40, 12); for (const [x, z, q, k] of [[-12.2, 1.6, .9], [12.4, 1.2, 1, '#e58a2b']]) M.fungo(g, x, z, q, k); }, disegna(G) {
+  const O = [...G.om.values()], n = O.length, gap = Math.min(4.6, 22.6 / n), s = Math.min(1.35, gap * .55), c = M.c, alto = o => o.i % 2 === 1, X = o => (o.i - (n - 1) / 2) * gap, Y = o => alto(o) ? 4.75 : .25;
+  M.ramo(0, 4.75, 13.6); for (const o of O) M.scoiattolo(o.p, { x: X(o), y: Y(o), z: alto(o) ? 0 : .9, s, ang: 0, t: G.t + o.i, um: o.esito > 0 ? 'felice' : o.esito < 0 ? 'ko' : G.acceso(o) ? 'urlo' : '' });
+  c.fillStyle = 'rgba(16,18,58,.5)'; c.fillRect(0, 0, 1280, 720);
+  for (const o of O) { const y = Y(o) + 2.05 * s + .75, vola = G.t * 1.6 + o.i * 2, [a, b] = M.punto(X(o) + Math.sin(vola) * .1, y + Math.cos(vola * 1.3) * .06, alto(o) ? .4 : 1.3), su = G.acceso(o), R = n > 7 ? 21 : 25;
+    if (G.fase === 'conta') { if (su) { const q = c.createRadialGradient(a, b, 4, a, b, R * 2.9); q.addColorStop(0, '#fffbd0'); q.addColorStop(.3, '#ffe95ccc'); q.addColorStop(1, '#ffe95c00'); c.fillStyle = q; c.beginPath(); c.arc(a, b, R * 2.9, 0, TAU); c.fill(); }
+      const ala = Math.sin(G.t * 40) * .25; c.fillStyle = 'rgba(225,240,255,.6)'; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(a + d * R * .55, b - R * .55, R * .6, R * .28, d * (-.6 + ala), 0, TAU); c.fill(); } P.disco(a, b, R * .62, R * .78, '#2a1712'); P.disco(a, b + R * .12, R * .48, R * .58, su ? '#fff36b' : '#6b6a4a'); P.disco(a, b - R * .62, R * .36, R * .32, '#2a1712'); }
+    else { const fine = G.fase === 'fine', ok = o.esito > 0, r = R * (G.t - o.quando < .12 ? 1.25 : 1.05); P.disco(a, b, r + 4, r + 4, '#2a1712'); P.disco(a, b, r, r, fine ? ok ? '#59d97c' : '#ff8f77' : '#fff4d9'); scrivi(c, o.tocchi, a, b + 2, r * 1.35, '#2a1712', r * 1.8); if (fine) P.testo(ok ? '+5' : 'Erano ' + o.n, a, b - r - 19, ok ? 30 : 21, ok ? '#ffe14d' : '#ffd0c4'); }
+    const [e, f] = M.punto(X(o), Y(o), alto(o) ? .5 : 1.4); P.etichetta(e, f + 17, o.p.nome, C(o.p), n > 7 ? 16 : 18); }
+  P.orologio(G.dur); P.cartello(G.fase === 'conta' ? `Turno ${G.turno + 1} di 5 · Conta la tua!` : G.fase === 'ripeti' ? 'Ripeti i lampi!' : 'Fine turno', G.fase === 'ripeti' ? '#59d97c' : '#fff4d9'); tabella(G, o => o.pts); } };
 // Biscotti: ognuno dietro al suo fornello, con il biscotto grande davanti e la barra di cottura sotto.
-GIOCO.forno = { cam: [[0, 4.9, 17.6], [0, 2.35, 0], 38], scena(g) { base(g); M.foresta(g, [...M.siepe(-9, -26, 26, 2.7, 1.2, 131), ...M.siepe(-16, -32, 32, 3.3, 1.6, 133)]); M.foglie(g, 160, 40, 12);
+GIOCO.forno = { cam: [[0, 5.3, 16.6], [0, 2.75, 0], 38], scena(g) { base(g); M.foresta(g, [...M.siepe(-9, -26, 26, 2.7, 1.2, 131), ...M.siepe(-16, -32, 32, 3.3, 1.6, 133)]); M.foglie(g, 160, 40, 12);
   legno(g, 0, .75, .9, 27, 1.5, 2.6, '#9a6038'); legno(g, 0, 1.56, .9, 27.4, .16, 2.9, '#e2b272'); for (let i = 0; i < 28; i++) legno(g, -13.5 + i, .75, 2.21, .05, 1.4, .04, '#6f4124');
   const u = g.userData; u.post = Array.from({ length: 10 }, () => { const q = new T.Group(), b = new T.Group(), m = new T.MeshStandardMaterial({ roughness: .85 }), chip = mat('#4a2412'); q.userData.vivo = 1;
     const teglia = mesh(new T.CylinderGeometry(1.12, 1, .14, 32), mat('#4b555c'), 0, 1.72, 1); const fuoco = mesh(new T.CylinderGeometry(1.05, 1.05, .05, 32), new T.MeshBasicMaterial({ color: '#ff7a1f' }), 0, 1.66, 1); teglia.scale.setScalar(1);
     b.add(mesh(new T.CylinderGeometry(.92, .98, .3, 36), m, 0, 0, 0)); const top = new T.Mesh(new T.SphereGeometry(.93, 28, 12, 0, TAU, 0, Math.PI / 2), m); top.scale.y = .2; top.position.y = .14; b.add(top); [[0, -.1], [.45, .25], [-.42, .3], [.38, -.42], [-.45, -.32], [.02, .58], [0, -.62]].forEach(([x, z], k) => b.add(palla(chip, x, .3 - Math.hypot(x, z) * .1, z, .13, .09, .13)));
     q.add(teglia, fuoco, b); q.traverse(o => { o.userData.vivo = 1; }); g.add(q); return { q, b, m, fuoco }; }); }, disegna(G) {
-  const O = [...G.om.values()], n = O.length, gap = Math.min(5, 21 / n), s = Math.min(1.5, gap / 2.05), k = Math.min(1.25, gap / 2.35), u = M.gruppo.userData, X = o => (o.i - (n - 1) / 2) * gap, c = M.c, cot = (u.col = u.col || [['#f6dfae', 0], ['#f0c67c', .4], ['#d9913f', .7], ['#a3581f', .88], ['#2b1a14', 1]].map(([h, v]) => [new T.Color(h), v]));
+  const O = [...G.om.values()], n = O.length, gap = Math.min(4.7, 17.8 / n), s = Math.min(1.5, gap / 1.75), k = Math.min(1.15, gap / 2.75), u = M.gruppo.userData, X = o => (o.i - (n - 1) / 2) * gap, c = M.c, cot = (u.col = u.col || [['#f6dfae', 0], ['#f0c67c', .4], ['#d9913f', .7], ['#a3581f', .88], ['#2b1a14', 1]].map(([h, v]) => [new T.Color(h), v]));
   u.post.forEach((w, i) => { w.q.visible = i < n; });
   for (const o of O) { const w = u.post[o.i], x = X(o), serve = o.lock > 0, v = serve ? o.cotto || 0 : o.val, bene = serve && o.delta > 0, dur = v >= 1 ? .9 : .45, a = serve ? 1 - o.lock / dur : 0;
     let j = 1; while (j < 4 && v > cot[j][1]) j++; const q = (v - cot[j - 1][1]) / (cot[j][1] - cot[j - 1][1]); w.m.color.copy(cot[j - 1][0]).lerp(cot[j][0], Math.max(0, Math.min(1, q)));
     w.q.position.x = x; w.q.scale.set(k, 1, k); w.b.scale.set(1, k, 1); w.fuoco.visible = o.down && !serve; w.b.position.set(0, 1.95 + (serve ? Math.sin(Math.min(1, a) * Math.PI) * (bene ? 1.1 : .35) : o.down ? Math.sin(G.t * 38) * .012 : 0), 1.02); w.b.rotation.set(serve && bene ? .55 + a * TAU : .55, 0, 0);
-    M.scoiattolo(o.p, { x, y: .35, z: -1.35, s: s * 1.05, ang: 0, t: G.t + o.i, um: serve ? bene ? 'felice' : 'ko' : o.down ? 'sforzo' : '' });
+    M.scoiattolo(o.p, { x, y: 2.1 - s * .75, z: -1.2, s: s * 1.05, ang: 0, t: G.t + o.i, um: serve ? bene ? 'felice' : 'ko' : o.down ? 'sforzo' : '' });
     if (v > .3 && !serve) for (let e = 0; e < 2; e++) { const y = (G.t * .9 + e * .5 + o.i * .17) % 1; c.globalAlpha = (1 - y) * .55 * v; const [px, py] = M.punto(x + Math.sin(y * 7 + e) * .22, 2.4 + y * 1.3, 1.2); P.disco(px, py, 7 + y * 9, 7 + y * 9, v > .9 ? '#4b4040' : '#fffaf0'); c.globalAlpha = 1; }
     if (serve) { const [a0, b0] = M.punto(x, 3.5 + a * .7, 1.2); P.testo(bene ? '+3' : v >= 1 ? 'Bruciato!' : 'Mancato', a0, b0, bene ? 40 : Math.min(26, gap * 9), bene ? '#ffe14d' : '#ff8f77'); }
     // barra di cottura, dal crudo al bruciato
-    const [cx, cy] = M.punto(x, .75, 2.3), W0 = Math.min(230, (M.punto(gap, 0, 2.3)[0] - 640) * .86), h = 30, sx = cx - W0 / 2, zona = o.verde || .17, da = Math.max(0, o.target - zona), al = Math.min(1, o.target + zona), nel = Math.abs(o.val - o.target) < zona && o.down;
+    const cx = M.punto(x, 1.7, 1)[0], cy = M.punto(x, .75, 2.3)[1], W0 = Math.min(230, (M.punto(gap, 1.7, 1)[0] - 640) * .86), h = 30, sx = cx - W0 / 2, zona = o.verde || .17, da = Math.max(0, o.target - zona), al = Math.min(1, o.target + zona), nel = Math.abs(o.val - o.target) < zona && o.down;
     box(c, cx, cy, W0 + 12, h + 12, 15, nel ? '#fff4d9' : '#2a1712'); box(c, cx, cy, W0, h, 10, '#7c5a45'); c.fillStyle = '#c9452e'; c.beginPath(); c.roundRect(sx + W0 * .97, cy - h / 2, W0 * .03, h, [0, 10, 10, 0]); c.fill(); c.fillStyle = nel ? '#7dff9b' : '#3fc566'; c.fillRect(sx + W0 * da, cy - h / 2, W0 * (al - da), h); const mx = sx + W0 * Math.min(1, serve ? v : o.val); box(c, mx, cy, 9, h + 16, 4, '#2a1712'); box(c, mx, cy, 5, h + 12, 2, '#ffffff');
     P.etichetta(cx, cy + 42, o.p.nome, C(o.p), n > 7 ? 15 : 18); }
   P.orologio(G.dur); P.cartello('Lascia quando è nel verde'); tabella(G, o => o.pts); } };

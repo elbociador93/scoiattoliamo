@@ -234,7 +234,7 @@ const prove={
  sprint:['Scatto nel bosco','Corri senza surriscaldarti.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
  mira:['Tiro al centro','Centra il bersaglio in movimento.','Tocca quando il cursore passa sul bersaglio','Più sei vicino al centro, più punti fai','Lancia'],
  ritmo:['Tamburi di corteccia','Segui il battito visivo del bosco.','Tocca quando l’anello si chiude','Un tocco per battito. Il ritmo accelera','Batti'],
- memoria:['Conta le lucciole','Ricorda quanti lampi hai visto.','Aspetta il segnale e ripeti il numero di lampi','Un tocco per lampo. Cinque sequenze','Ripeti'],
+ memoria:['Conta le lucciole','Conta solo i lampi della tua lucciola!','Guarda la lucciola sopra il tuo scoiattolo','Al segnale, un tocco per ogni lampo. Cinque turni','Ripeti'],
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde. Attento ai falsi segnali','Pesca'],
  equilibrio:['Sul filo','Resta in equilibrio con il vento.','Tieni per inclinarti a destra','Lascia per inclinarti a sinistra. Resta al centro','Bilancia'],
  forno:['Biscotti di ghianda','Cuoci ogni biscotto al punto giusto.','Tieni premuto fino alla zona verde','Rilascia per servire. Ogni 10 punti il verde si stringe','Cuoci'],
@@ -318,6 +318,25 @@ class Piste extends Base{
    if(!this.dur)this.finito=true;
  }
  classifica(){return pos([...this.om.values()],o=>Math.round(o.pts))}
+}
+// Lucciole: ognuno conta la sua. Stessi numeri per tutti, in ordine e momenti diversi, così il totale finale è uguale.
+class Lucciole extends Base {
+  constructor(g) { super(g); this.turno = -1; this.fase = 'conta'; this.f = 0; this.numeri = null; mesc(g).forEach((p, i) => { const o = { p, i, pts: 0, n: 0, lampi: [], tocchi: 0, tot: 0, esito: 0, avuti: 0, quando: -9 }; o.giu = () => { if (this.fase === 'ripeti' && o.tocchi < 12) { o.tocchi++; o.quando = this.t; this.ev('passo'); } }; o.su = () => {}; this.om.set(p.id, o); }); this.dur = 5 * 8.4; }
+  tempi() { return this.variante ? { conta: 3.5, ripeti: 2.9, fine: 1.3 } : { conta: 4.3, ripeti: 3.2, fine: 1.3 }; }
+  nuovo() {
+    this.turno++; this.fase = 'conta'; this.f = 0; this.numeri = this.numeri || mesc(this.variante ? [3, 4, 5, 6, 7] : [2, 3, 4, 5, 6]); const T = this.tempi().conta - .45;
+    for (const o of this.om.values()) { o.n = this.numeri[(this.turno + o.i * 2) % 5]; o.tot += o.n; o.tocchi = 0; o.esito = 0; const z = T / o.n; o.lampi = Array.from({ length: o.n }, (_, k) => .35 + z * k + Math.random() * Math.max(0, z - .42)); }
+  }
+  acceso(o) { return this.fase === 'conta' && o.lampi.some(x => this.f >= x && this.f < x + .25); }
+  passo(dt) {
+    if (this.finito) return; this.tempo(dt); if (this.turno < 0) this.nuovo(); this.f += dt; const D = this.tempi(), ord = ['conta', 'ripeti', 'fine'], k = ord.indexOf(this.fase);
+    this.dur = Math.max(0, (5 - this.turno) * (D.conta + D.ripeti + D.fine) - this.f - (k > 0 ? D.conta : 0) - (k > 1 ? D.ripeti : 0));
+    if (this.f < D[this.fase]) return; this.f = 0;
+    if (k === 0) { this.fase = 'ripeti'; this.ev('fischio'); }
+    else if (k === 1) { this.fase = 'fine'; let bene = 0; for (const o of this.om.values()) { o.esito = o.tocchi === o.n ? 1 : -1; if (o.esito > 0) { o.pts += 5; bene = 1; } } this.ev(bene ? 'ghianda' : 'urto'); }
+    else if (this.turno >= 4) this.finito = true; else this.nuovo();
+  }
+  classifica() { return pos([...this.om.values()], o => o.pts); }
 }
 // ---- 4. Non svegliare l’orso
 class Orso extends Base {
@@ -594,6 +613,7 @@ Object.assign(GIOCHI, NUOVI);
 for(const [id,[nome,regola,a,b,testo]] of Object.entries(prove)){
  GIOCHI[id]={nome,regola,comandi:[a,b],tasto:[testo,a+' · '+b],C:class extends Piste{constructor(g){super(g,id)}}};
 }
+GIOCHI.memoria.C=Lucciole;
 function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Math.random() < .5 ? [m.slice(0, k), m.slice(k)] : [m.slice(k), m.slice(0, k)]; }
 // Ghiande: primo terzo 3, secondo 2, ultimo 1. A squadre e in due: chi vince 3, chi perde 1, pari 2.
 function ghiande(gruppi, aSquadre) { const n = gruppi.reduce((s, g) => s + g.length, 0), r = {}; let i = 0; for (const g of gruppi) { for (const id of g) r[id] = aSquadre || n === 2 ? (gruppi.length === 1 ? 2 : i === 0 ? 3 : 1) : i < Math.ceil(n / 3) ? 3 : i < Math.ceil(2 * n / 3) ? 2 : 1; i += g.length; } return r; }
@@ -623,6 +643,7 @@ function comando(id,G,pid){
    const b=o.ultima,due=b&&b.viva&&b.da===o&&!o.doppia&&G.t-o.quando<DOPPIA,sotto=G.palle.some(b=>b.viva&&b.y<3.5&&Math.hypot(b.x-o.x,b.z-o.z)<TOCCO);
    return {...(due?hint('Ancora!','Seconda puzzetta: va lontano','via'):hint('Puzzetta',sotto?'Adesso!':'Vai nel cerchio della ghianda','via')),leva:true};
  }
+ if(id==='memoria')return G.fase==='ripeti'?hint(o.tocchi?String(o.tocchi):'Ripeti','Un tocco per ogni lampo','via'):G.fase==='fine'?hint(o.esito>0?'Giusto!':'Erano '+o.n,'I tuoi tocchi: '+o.tocchi,'attesa'):hint('Conta','Guarda la tua lucciola','attesa');
  if(id==='tronco')return o.vivo?{...hint('Puzzetta',o.aria<1?'In ricarica…':'Spingi via chi ti sta vicino',o.aria<1?'attesa':'via'),leva:true}:hint('Fuori','Guarda chi resta sul tronco','attesa');
  if(id==='calcio'){
    return {...hint('Puzzetta',o.aria<1?'In ricarica…':'Vicino alla ghianda: tiro lungo',o.aria<1?'attesa':'via'),leva:true};
@@ -633,7 +654,6 @@ function comando(id,G,pid){
  switch(id){
   case 'ostacoli':if(o.h>0)return hint('Salto','Aspetta di atterrare','attesa');if(f>=.98&&f<1.46)return hint('Salta!','Un tocco','via');break;
   case 'raccolta':if(G.ape)return hint('Ape!','Non toccare','stop');if(Math.abs(f-1.56)<.30)return hint('Prendi!','Un tocco','via');break;
-  case 'memoria':return f<3.5?hint('Conta','Guarda le lucciole','attesa'):hint('Ripeti','Un tocco per ogni lampo','via');
   case 'lampi':return f>=G.signal?hint('VIA!','Tocca subito','via'):hint('Aspetta','Chi anticipa perde il punto','stop');
   case 'pesca':return f>=G.signal&&f<G.signal+(G.variante?.41:.63)?hint('Lascia!','Il pesce ha abboccato','via'):hint('Tieni','Lascia quando abbocca');
   case 'ritmo':if(Math.abs(f-.8)<.145)return hint('Batti!','Un tocco','via');break;

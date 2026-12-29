@@ -35,7 +35,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 9. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
 10. **Tiro al centro** — Tocca quando i due indicatori coincidono.
 11. **Tamburi di corteccia** — Tocca quando l’anello si chiude. Il ritmo accelera.
-12. **Conta le lucciole** — Ricorda i lampi e ripetili con un tocco per lampo.
+12. **Conta le lucciole** — Ognuno conta i lampi della sua lucciola e li ripete con un tocco. Cinque turni, stesso totale per tutti.
 13. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde. Attento ai falsi segnali.
 14. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
 15. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
