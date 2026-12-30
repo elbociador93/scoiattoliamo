@@ -48,7 +48,7 @@ function bots(dt){
    if(id==='centra'){const m=game.mira,dx=m.x-o.x,dy=m.y-.75-o.y,lungo=dx>14;
      if(o.st==='mira'){if(o.a>(lungo?.72:.62)&&o.a<(lungo?1:1.15)&&rand<.55)game.giu(pid)}
      else if(o.st==='carica'){const k=Math.cos(o.a),q=2*k*k*(dx*Math.tan(o.a)-dy),v=q>0?Math.sqrt(15*dx*dx/q):18;if(o.forza>=Math.min(.96,(v-6.5)/11.5)-(o.i%3)*.03&&o.f<1.05||o.f>1.7)game.su(pid)}
-     else if(o.gas&&o.vy<-1&&dx>1&&dx<9&&o.y<m.y+.3&&rand<.4)game.giu(pid);continue}
+     else{const q=game.vicino(o);if(q){if(dx>5&&o.vy<2&&rand<.35)game.giu(pid)}else if(o.gas&&o.vy<-1&&dx>1&&dx<9&&o.y<m.y+.3&&rand<.4)game.giu(pid)}continue}
    if(id==='canestro'){const c=game.ceste[o.gr],dx=c.x-o.x,dy=c.y+.6-o.y;
      if(o.st==='mira'){if((dx>0?o.a>.8&&o.a<1.2:o.a>1.95&&o.a<2.4)&&rand<.5)game.giu(pid)}
      else if(o.st==='carica'){const k=Math.cos(o.a),q=2*k*k*(dx*Math.tan(o.a)-dy),v=q>0?Math.sqrt(15*dx*dx/q):17;if(o.forza>=Math.min(.97,(v-6.5)/11.5)-(o.i%4)*.05&&o.f<1.1||o.f>1.6)game.su(pid)}
