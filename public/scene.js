@@ -108,7 +108,7 @@ const GIOCO = {
     cam: [[4, 5.2, 19], [4, 4.6, 0], 40],
     disegna(G, dt, R) {
       const u = M.gruppo.userData, v = G.v, vola = G.fase === 'vola' || G.fase === 'fermo', o = G.ora, cx = Math.max(0, v.x - 1), X = x => x - cx; u.scorre.position.x = -(cx % 40); u.scorre.updateMatrix(); u.prato.offset.x = cx * 14 / 220 % 1; u.leva.position.x = X(0); u.leva.visible = cx < 25; u.leva.updateMatrix(); const pc = v.p * (G.fase === 'carica' ? 1 : 0);
-      if (R) M.camera([12.6, 6.5, 30], [12.8, 5.6, 0], 24.8); else M.camera([6.6 + (vola ? Math.min(1, G.f) * .6 : 0), 7.3, 26], [6.8, 7.2, 0], 41); // più lontano e spostato avanti: si vede cosa arriva
+      if (R) M.camera([12.6, 5.6, 30], [12.8, 4.5, 0], 28); else M.camera([6.6 + (vola ? Math.min(1, G.f) * .6 : 0), 7.3, 26], [6.8, 7.2, 0], 41); // più lontano e spostato avanti: si vede cosa arriva
       if (cx < 25) M.fungone(X(0), 1, 0, .95, 1 - pc * .45);
       for (const q of G.pista) { const x = X(q.x); if (x < -17 || x > (R ? 40 : 26)) continue; if (q.t === 'tronco') M.palo(x, q.h, q.r); if (q.t === 'fungo') M.fungone(x, 0, 0, 1.65, 1-.34*Math.exp(-8*(G.t-q.urto))*Math.cos(24*(G.t-q.urto)),q.oro); if (q.t === 'ape') M.ape(x, q.y + Math.sin(G.t * 2 + q.f) * .8, 0, G.t); if (q.t === 'cerchio') M.cerchio(x, q.y, 0, G.t); if (q.t === 'ghianda' && !q.preso) M.ghianda(x, q.y, 0, .74, G.t * 2.5 + q.x, true); }
       const c = M.c;
@@ -120,9 +120,10 @@ const GIOCO = {
         for(let j=0;j<1+4*v.forza;j++){box(c,ax-80-j*12,ay+(j-2)*12,(40+j*10)*v.forza,5,3,j%2?'#ffd645':'#fff8c6')}
         c.restore();
       }
-      for (let m = Math.max(50, Math.ceil((cx - 14) / 50) * 50); m < cx + (R ? 36 : 24); m += 50) { const q = M.punto(X(m), .1, 2.1); P.etichetta(q[0], q[1], m + ' m', '#fff', 20); }
+      for (let m = Math.max(50, Math.ceil((cx - 14) / 50) * 50); !R && m < cx + 24; m += 50) { const q = M.punto(X(m), .1, 2.1); P.etichetta(q[0], q[1], m + ' m', '#fff', 20); }
       if (o) { const y = G.fase === 'pronti' || G.fase === 'carica' ? 1.72 - pc * .33 : v.y; const ro = v.rotola && G.fase === 'vola' ? v.x * 1.1 % TAU : 0; M.scoiattolo(o.p, { x: X(v.x) - Math.sin(ro) * 1.15, y: y + (1 - Math.cos(ro)) * 1.15, z: 0, s: 1.15, ang: Math.PI / 2 - (vola && G.fase !== 'fermo' ? .25 : .75), rx: G.fase === 'vola' && !v.fermo ? v.rotola ? ro : .85 - Math.max(-.5, Math.min(.5, v.vy * .07)) : 0, t: G.t, gonfio: pc * .7, um: v.male > 0 ? 'ko' : G.fase === 'carica' ? 'sforzo' : G.fase === 'fermo' || v.bene > 0 ? 'felice' : '' }); if(!vola)M.nome(o.p,X(v.x),y+2.55,0,-12,18); }
       for (const n of G.nubi) M.nube(X(n.x), n.y, 0, n.r, n.v);
+      barraArrivi(G, R ? R.w : 1280, R ? R.h - 2 : 714);
       if (R) { if (G.fase === 'vola') lampo(R.w / 2, 74, 32); return hudLancio(G, R, vola); }
       if (G.fase === 'vola') lampo(640, 160, 50);
       // La classifica lascia spazio alla traiettoria durante il volo.
@@ -461,6 +462,16 @@ function hudBowling(G, R) { const c = M.c, X = R.w / 2, o = G.ora, b = G.palla; 
   if (G.fase === 'pronti') P.testo('Tocca a ' + o.p.nome + '!', X + 60, 92, 34, chiaro(o.p)); if (G.fase === 'carica') { box(c, X + 60, 98, 330, 42, 16, M.INK); const l = Math.max(14, 316 * G.p); box(c, X + 60 - 158 + l / 2, 98, l, 28, 10, G.p > .75 ? '#e8433a' : G.p > .4 ? '#2ea55a' : '#ffc62e'); scrivi(c, 'Forza', X + 60, 134, 19, '#fff4d9', 160); }
   if (G.fase === 'rotola' && G.gas && !b.canale && b.z > -12.6) { box(c, X, 676, 440, 46, 20, '#142d35e8'); scrivi(c, '◀  Una puzzetta per correggere  ▶', X, 678, 21, '#8effac', 420); }
   if (G.fase === 'conta') { P.testo(G.esito || (G.presi ? G.presi + (G.presi === 1 ? ' fungo' : ' funghi') : b.canale ? 'Nel canale!' : 'Zero!'), X, 210, 54, G.esito ? '#ffc62e' : '#fff4d9'); if (G.chiuso) P.testo('+' + G.valore + ' punti', X, 272, 34, '#ffc62e'); } }
+// Barra in basso del Lancio: dove è atterrato ognuno in questo turno, e chi vola che avanza in diretta.
+function barraArrivi(G, w, base) { if (G.fase === 'classifica') return; const c = M.c, v = G.v, k = G.turno - 1, L = [...G.om.values()].filter(o => o.metri[k] !== undefined).sort((a, b) => b.metri[k] - a.metri[k]).map(o => ({ o, m: o.metri[k], posto: 1 + [...G.om.values()].filter(q => q.metri[k] > o.metri[k]).length })); if (G.ora && G.fase !== 'fermo') L.push({ o: G.ora, m: Math.round(v.x), vivo: true });
+  const fondo = Math.max(150, ...L.map(q => q.m * 1.12)); if (G._barra === undefined || Math.abs(G._barra - fondo) < 1) G._barra = fondo; else G._barra += (fondo - G._barra) * .12; const x0 = 44, lung = w - 88, X = m => x0 + Math.min(1, m / G._barra) * lung, y = base - 15;
+  box(c, w / 2, base - 27, w - 20, 50, 15, '#142d35e8'); box(c, w / 2, y, lung + 10, 8, 4, '#486064'); const passo = G._barra > 320 ? 100 : 50; for (let m = passo; m < G._barra; m += passo) box(c, X(m), y, 2, 14, 1, '#8fb3b0');
+  // Le targhette restano in fila: chi è troppo vicino si sposta di lato, il puntino resta al posto giusto.
+  c.font = '800 16px Grandstander'; L.sort((a, b) => a.m - b.m); for (const q of L) { q.testo = (q.vivo ? '' : q.posto + '° ') + q.o.p.nome + ' ' + q.m + ' m'; q.w = Math.min(190, c.measureText(q.testo).width + 18); q.x = Math.max(16 + q.w / 2, Math.min(w - 16 - q.w / 2, X(q.m))); }
+  for (let n = 0; n < 40; n++) for (let i = 1; i < L.length; i++) { const e = (L[i - 1].w + L[i].w) / 2 + 5 - (L[i].x - L[i - 1].x); if (e > 0) { L[i - 1].x -= e / 2; L[i].x += e / 2; } } if (L.length) L[0].x = Math.max(16 + L[0].w / 2, L[0].x);
+  for (let i = 1; i < L.length; i++) L[i].x = Math.max(L[i].x, L[i - 1].x + (L[i - 1].w + L[i].w) / 2 + 5); let limite = w - 16; for (let i = L.length - 1; i >= 0; i--) { L[i].x = Math.min(L[i].x, limite - L[i].w / 2); limite = L[i].x - L[i].w / 2 - 5; }
+  for (const q of L) { const col = C(q.o.p); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(q.x, base - 30); c.lineTo(X(q.m), y); c.stroke(); }
+  for (const q of L) { const col = C(q.o.p); P.disco(X(q.m), y, q.vivo ? 10 : 8, q.vivo ? 10 : 8, '#fff4d9'); P.disco(X(q.m), y, q.vivo ? 7 : 5.5, q.vivo ? 7 : 5.5, col); box(c, q.x, base - 39, q.w, 22, 8, col); if (q.vivo) { c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(q.x - q.w / 2, base - 50, q.w, 22, 8); c.stroke(); } scrivi(c, q.testo, q.x, base - 38, 16, [1, 3, 5].reduce((n, i, j) => n + parseInt(col.slice(i, i + 2), 16) * [.3, .59, .11][j], 0) > 150 ? '#2a1712' : '#fff', q.w - 10); } }
 function hudLancio(G, R, vola) { const c = M.c, o = G.ora, v = G.v; if (G.fase === 'classifica') return classificaMeta(G, R, G.turno < 2 ? 'Dopo il turno 1' : 'Classifica finale');
   P.etichetta(R.w / 2, 24, `Turno ${G.turno} di 2`, '#154737', 20); if (!vola) elenco(G, R, 12, 26, 172, 30);
   if (G.fase === 'pronti') { P.testo('Tocca a ' + o.p.nome + '!', R.w / 2, 82, 40, chiaro(o.p)); P.etichetta(R.w / 2, 122, 'Tieni premuto entro ' + Math.ceil(7 - G.f) + ' s', '#154737', 19); }

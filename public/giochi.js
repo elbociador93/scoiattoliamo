@@ -97,7 +97,7 @@ class Lancio extends Base {
   get potenza(){return SPINTE[this.v.spinte]||0}
   constructor(g) {
     super(g);
-    g.forEach((p,i)=>this.om.set(p.id,{p,i,punti:[],tot:0}));
+    g.forEach((p,i)=>this.om.set(p.id,{p,i,punti:[],metri:[],tot:0}));
     this.ordine=mesc([...this.om.values()]);
     this.scritte=[];this.record=null;
     this.turno=0; this.apriTurno();
@@ -198,7 +198,7 @@ class Lancio extends Base {
   atterra(){
     const o=this.ora,v=this.v;
     v.y=0;v.metri=Math.round(v.x);v.tot=v.metri+v.gh;
-    o.punti.push(v.tot);o.tot+=v.tot;this.fase='fermo';this.f=0;this.ev('fischio');
+    o.punti.push(v.tot);o.metri.push(v.metri);o.tot+=v.tot;this.fase='fermo';this.f=0;this.ev('fischio');
     v.male=0;if(v.metri>0&&(!this.record||v.metri>this.record.m))this.record={m:v.metri,p:o.p};
   }
   chiave(o) { return o.tot; }
