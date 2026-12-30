@@ -1,5 +1,7 @@
 // La TV: fa girare tutto il gioco. I telefoni mandano solo "premuto" e "lasciato".
 (function () {
+// Contro il computer (contro.js) rete, indirizzo e memoria sono finti e vivono nella pagina.
+const { WebSocket, location, history, localStorage } = window.SOLO || window, solo = !!window.SOLO;
 const $ = i => document.getElementById(i), A = SCOIATTOLO, G = GIOCHI, T = TAB, S = MONDO.piatto, V = SCENE, L = 1280, H = 720;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = { get() { try { return JSON.parse(localStorage.getItem('sco_tv') || 'null'); } catch { return null; } }, set(v) { try { localStorage.setItem('sco_tv', JSON.stringify(v)); } catch {} } };
@@ -9,7 +11,7 @@ const nuovo = id => attivi().some(p => !(visti[id] || []).includes(p.id)), segna
 const finale = () => ['sprint', 'maratona'].includes(partita.modo) && partita.giro === partita.tot; // l'ultimo gioco vale doppio
 const cfg = { modo: 'tabellone', livello: 0, giochi: [], musica: true };
 const attivi = () => P.filter(p => p.on), capo = () => attivi()[0], per = id => P.find(p => p.id === id), colore = p => A.COLORI[p.colore];
-function misura() { const k = Math.min(innerWidth / L, innerHeight / H); $('palco').style.transform = `scale(${k}) translate(-50%,-50%)`; scala = Math.min(1.5, Math.max(1, k * (devicePixelRatio || 1))); cv.width = L * scala; cv.height = H * scala; MONDO.misura(scala); }
+function misura() { const k = Math.min(($('tv').clientWidth || innerWidth) / L, ($('tv').clientHeight || innerHeight) / H); $('palco').style.transform = `scale(${k}) translate(-50%,-50%)`; scala = Math.min(1.5, Math.max(1, k * (devicePixelRatio || 1))); cv.width = L * scala; cv.height = H * scala; MONDO.misura(scala); }
 const sopra = h => { $('sopra').innerHTML = h; }, qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
 // ---- Telefoni
 const ultimoUI = new Map();
@@ -69,7 +71,7 @@ function prossimo() {
 const ICONE = { tabellone: '<path fill-rule="evenodd" d="M11 4h26a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7V11a7 7 0 0 1 7-7zm3.500 6a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm19 0a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM24 19.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM14.500 29a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm19 0a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/>', scelta: '<path d="M6 10h8v8H6zM6 22h8v8H6zM6 34h8v8H6zM19 11h23v6H19zM19 23h23v6H19zM19 35h23v6H19z"/>', sprint: '<path d="M28 2 8 27h13l-3 19 22-27H26z"/>', maratona: '<path d="M12 4h24v5h8c0 10-4 15-11 16-1 3-3 5-6 6v6h7v7H14v-7h7v-6c-3-1-5-3-6-6C8 24 4 19 4 9h8zm-3 9c1 4 2 6 4 7V13zm30 0h-4v7c2-1 3-3 4-7z"/>' };
 const lobby = {
   piano: false,
-  entra() { const u = location.origin + '/?s=' + stanza.code; for (const p of P) p.salta = undefined; sopra(`<h1 class="logo ch home">Scoiattoliamo</h1><div class="scheda entra"><p>Inquadra e gioca</p>${qr(u)}<p>oppure apri <b class="sito">${esc(location.host)}</b></p><p class="codice">Codice <strong>${stanza.code}</strong></p></div><div class="insegna" id="stato"></div>`); this.testo(); },
+  entra() { const u = location.origin + '/?s=' + stanza.code; for (const p of P) p.salta = undefined; sopra(`<h1 class="logo ch home">Scoiattoliamo</h1>${solo ? window.SOLO.scheda : `<div class="scheda entra"><p>Inquadra e gioca</p>${qr(u)}<p>oppure apri <b class="sito">${esc(location.host)}</b></p><p class="codice">Codice <strong>${stanza.code}</strong></p></div>`}<div class="insegna" id="stato"></div>`); this.testo(); },
   testo() { const e = $('stato'); if (!e) return; const n = attivi().length, k = capo(), c = sfida(); e.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONE[c.modo]}</svg><div><small>La sfida</small><h2>${esc(c.nome)}</h2><p>${esc(c.info)}</p><p class="chi">${!n ? 'Da 2 a 10 giocatori, un telefono a testa' : n < 2 ? `Ciao ${esc(k.nome)}! Manca almeno un amico` : `Siete in ${n}: ${esc(k.nome)} fa partire il gioco`}</p></div>`; },
   gente() { this.testo(); },
   ui: p => ({ f: 'lobby', n: attivi().length, capoNome: capo() && capo().nome, sfida: sfida(), gente: P.map(q => ({ id: q.id, nome: q.nome, colore: q.colore, on: q.on })) }),
@@ -122,7 +124,7 @@ function campo(id, gioco, g, sq, prova) {
     su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }
-      acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; gioco.passo(1 / 60); giocato += 1 / 60; }
+      acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; if (solo) window.SOLO.bots(id, gioco, 1 / 60); gioco.passo(1 / 60); giocato += 1 / 60; }
       if (prova) { for (const [n, x] of gioco.eventi.splice(0)) SUONA[n] ? SUONA[n](x) : SUONI.fx(n); if (this.t >= (this.prossimoSegnale || 0)) { aggiorna(); this.prossimoSegnale = this.t + .033; } if ((giocato >= durata || gioco.finito) && !dopo) SUONI.fx('fischio'); if (giocato >= durata || gioco.finito || dopo) { dopo += dt; if (dopo > .9) prova.poi(); } return; }
       if(D.turni){
         for(const q of gioco.campi||[gioco])if(q.fase==='pronti'&&!per(q.chi)?.on)q.f=8;
@@ -159,7 +161,7 @@ function tabellone(ghiande) {
   // In tanti si va più svelti, così il giro delle caselle non diventa lungo.
   const calma = attivi().length > 6 ? .72 : 1, fermi = () => Object.keys(st.pos).every(i => Math.abs(vis[i] - st.pos[i]) < .01), parato = e => e.parati && e.parati[0] ? `<br><em>Lo scudo protegge ${nm(e.parati[0])}!</em>` : '';
   // Uno o due dadi: ognuno ferma il suo dal telefono, altrimenti si fermano da soli.
-  function* tira(ids, facce) { dadi = ids.map(id => ({ id, facce, v: facce[0], fermo: false, t: 0, f: 0 })); aggiorna(); yield () => dadi.every(d => d.fermo || (d.t > (per(d.id) && per(d.id).on ? 7 : 1.5) && ferma(d))); aggiorna(); yield .7; return dadi.map(d => d.v); }
+  function* tira(ids, facce) { dadi = ids.map(id => ({ id, facce, v: facce[0], fermo: false, t: 0, f: 0 })); aggiorna(); yield () => dadi.every(d => d.fermo || (d.t > (solo && !window.SOLO.umano(d.id) ? 1 + d.id.charCodeAt(0) % 5 * .2 : per(d.id) && per(d.id).on ? 7 : 1.5) && ferma(d))); aggiorna(); yield .7; return dadi.map(d => d.v); }
   function* casella(i) { const quale = st.pos[i], tipo = st.c[quale]; if (!T.SPEC[tipo] || !per(i)) return; const [t, , d] = T.SPEC[tipo]; let tiri = null; evid = i;
     if (tipo === 'dado') { msg(`<strong>${t}</strong><br>${nm(i)}: pari avanti, dispari indietro`); tiri = yield* tira([i], [1, 2, 3, 4]); }
     if (tipo === 'duello') { const r = T.rivale(st, i); if (!r) return; msg(`<strong>${t}</strong><br>${nm(i)} contro ${nm(r)}`); tiri = [...yield* tira([i, r], [1, 2, 3, 4]), r]; }
@@ -199,6 +201,6 @@ function podio() {
 let prec = 0;
 function giro(ms) { requestAnimationFrame(giro); const dt = Math.min(.1, (ms - prec) / 1000 || 0); MONDO.ritmo(ms - prec); prec = ms; if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } MONDO.inizio(scala); scena.disegna(dt); disegnaBolle(); MONDO.fine(); }
 window.TV = { avvia() { $('tv').hidden = false; cv = $('c'); try { MONDO.avvia($('c3'), cv); } catch (e) { console.error(e); return vela('Questo schermo non regge il 3D', 'Apri il gioco su un computer collegato alla TV.'); } addEventListener('resize', misura); misura(); addEventListener('pointerdown', SUONI.accendi); addEventListener('keydown', SUONI.accendi); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {} setInterval(() => { ws && ws.readyState === 1 && ws.send('{"t":"ping"}'); }, 25000);
-  if (!SUONI.acceso()) setTimeout(() => { if (!SUONI.acceso()) { const a = $('avviso'); a.textContent = 'Clicca o premi OK sulla TV per accendere il suono.'; a.classList.add('tv', 'on'); setTimeout(() => a.classList.remove('on'), 12000); const f = () => a.classList.remove('on'); addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); } }, 1200);
+  if (!solo && !SUONI.acceso()) setTimeout(() => { if (!SUONI.acceso()) { const a = $('avviso'); a.textContent = 'Clicca o premi OK sulla TV per accendere il suono.'; a.classList.add('tv', 'on'); setTimeout(() => a.classList.remove('on'), 12000); const f = () => a.classList.remove('on'); addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); } }, 1200);
   Promise.all([document.fonts.load('40px Chango'), document.fonts.load('800 20px Grandstander')]).finally(() => { collega(); requestAnimationFrame(giro); }); }, get scena() { return scena; }, get partita() { return partita; }, vai: s => vai(s) };
 })();

@@ -722,7 +722,7 @@ for(const [id,[nome,regola,a,b,testo]] of Object.entries(prove)){
 }
 GIOCHI.memoria.C=Lucciole;
 // Più di 6 (5 nella ghianda d'oro): due turni a tutto schermo. Bowling da 6 e lancio da 7: due partite insieme.
-for(const id of ['alveare','pesca','forno','memoria','banda','eco','tamburo','raccolta','lampi','orso','centra','pignatte','canestro','miniera'])GIOCHI[id].gruppo=6;
+for(const id of ['alveare','pesca','forno','memoria','banda','eco','tamburo','raccolta','lampi','orso','centra','pignatte','canestro','miniera','razzo','sprint','mira','equilibrio'])GIOCHI[id].gruppo=6;
 GIOCHI.ruba.gruppo=5;GIOCHI.bowling.coppia=5;GIOCHI.lancio.coppia=6;GIOCHI.alveare.perPosto=GIOCHI.tamburo.perPosto=true;
 function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Math.random() < .5 ? [m.slice(0, k), m.slice(k)] : [m.slice(k), m.slice(0, k)]; }
 // Ghiande: primo terzo 3, secondo 2, ultimo 1. A squadre e in due: chi vince 3, chi perde 1, pari 2.

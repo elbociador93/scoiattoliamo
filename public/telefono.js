@@ -1,5 +1,7 @@
 // Il telefono: entri, vesti il tuo scoiattolo, scegli la sfida e poi hai un solo pulsante.
 (function () {
+// Contro il computer (contro.js) rete, indirizzo e memoria sono finti e vivono nella pagina.
+const { WebSocket, location, history, localStorage } = window.SOLO || window, solo = !!window.SOLO;
 const $ = i => document.getElementById(i), tel = $('tel'), A = SCOIATTOLO, esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = { get(k) { try { return localStorage.getItem('sco_' + k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem('sco_' + k) : localStorage.setItem('sco_' + k, v); } catch {} } };
 const LOGO = '<h1 class="logo ch">Scoiattoliamo</h1>';
@@ -39,6 +41,7 @@ function guscio(tipo) { if ($('guscio') && tel.dataset.tipo === tipo) return; sc
   tel.innerHTML = `<div id="guscio"><header id="su"></header><div id="scena"><div class="raggi"></div><div class="ceppo"></div><div id="lati"></div></div><div id="corpo"></div><footer id="giu"></footer></div>`; palco(); }
 function casa(cod) {
   tel.className = ''; $('guscio') && $('guscio').remove(); guscio('casa'); tel.style.setProperty('--mio', '#ff8a1f'); metti('su', LOGO);
+  if (solo) { metti('corpo', `<form class="carta" id="f"><h2>Contro il computer</h2><label>Il tuo nome<input type="text" id="nome" maxlength="12" autocomplete="given-name" value="${esc(mem.get('nome') || '')}" placeholder="Come ti chiami?" required></label><button class="via">Gioca</button></form>`); $('f').onsubmit = e => { e.preventDefault(); SUONI.accendi(); sess = { code: window.SOLO.codice() }; collega($('nome').value); }; return; }
   metti('corpo', `<form class="carta" id="f"><h2>Entra nel bosco</h2><label>Codice sulla TV<input type="text" id="cod" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(urlCode || cod || '')}" required></label><label>Il tuo nome<input type="text" id="nome" maxlength="12" autocomplete="given-name" value="${esc(mem.get('nome') || '')}" required></label><button class="via">Entra</button></form><button class="link" id="usaTv">Questo è lo schermo grande? Usalo come TV</button>`);
   $('f').onsubmit = e => { e.preventDefault(); sess = { code: $('cod').value.trim().toUpperCase() }; collega($('nome').value); }; $('usaTv').onclick = () => { SUONI.accendi(); tel.hidden = true; tel.innerHTML = ''; history.replaceState(null, '', '/tv'); TV.avvia(); };
 }
@@ -55,7 +58,7 @@ function lobby() {
     ${capo ? `<div class="carta riga ritmo"><h2>Velocità</h2><div class="doppio">${[[0, 'Normale'], [1, 'Veloce']].map(([a, t]) => `<button data-k="livello" data-v="${a}" aria-pressed="${c.livello === a}">${t}</button>`).join('')}</div></div>` : ''}
     <div class="carta"><h2>Nel bosco siete in ${ui.gente.length}</h2><div class="gente">${ui.gente.map(q => `<span style="--c:${A.COLORI[q.colore]}"><i></i>${esc(q.nome)}${capo && q.id !== io.id ? `<button data-f="${q.id}" aria-label="Fai uscire ${esc(q.nome)}">✕</button>` : ''}</span>`).join('')}</div></div>`) && ($('corpo').scrollTop = y); }
   const altro = `<button class="altro" data-passo="${passo === 1 ? 2 : 1}">${icona(passo === 1 ? c.modo : 'armadio')}<span>${passo === 1 ? 'Sfida' : 'Look'}</span></button>`, pronto = n > 1 && c.pronta;
-  metti('giu', altro + (capo ? `<button class="via" data-via ${pronto ? '' : 'disabled'}>${pronto ? 'Si comincia!' : n < 2 ? 'Manca un amico' : 'Scegli un gioco'}<small>${pronto ? esc(c.nome + ' · ' + (c.info.match(/circa \d+ min/) || [''])[0]) : n < 2 ? 'Fagli inquadrare il QR sulla TV' : 'Tocca le immagini qui sopra'}</small></button>` : `<div class="aspetta"><b>${esc(ui.capoNome || 'Il capo')} fa partire il gioco</b><small>${esc(c.nome)}</small></div>`));
+  metti('giu', altro + (capo ? `<button class="via" data-via ${pronto ? '' : 'disabled'}>${pronto ? 'Si comincia!' : n < 2 ? solo ? 'Aggiungi un avversario' : 'Manca un amico' : 'Scegli un gioco'}<small>${pronto ? esc(c.nome + ' · ' + (c.info.match(/circa \d+ min/) || [''])[0]) : n < 2 ? solo ? 'Con il tasto + in alto' : 'Fagli inquadrare il QR sulla TV' : 'Tocca le immagini qui sopra'}</small></button>` : `<div class="aspetta"><b>${esc(ui.capoNome || 'Il capo')} fa partire il gioco</b><small>${esc(c.nome)}</small></div>`));
 }
 let mosso = false; tel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !$('guscio') || !io || !ui || ui.f !== 'lobby') return; const d = b.dataset; vibra(12);
   if (d.passo) { passo = +d.passo; scritto.corpo = null; lobby(); $('corpo').scrollTop = 0; }
@@ -130,7 +133,7 @@ let ultimaFaccina = 0;
 function faccine() { const d = document.createElement('div'); d.className = 'faccine'; d.innerHTML = REAZIONI.LISTA.map(([, n], k) => `<button data-r="${k}" aria-label="${n}"><canvas width="120" height="120"></canvas></button>`).join(''); tel.append(d); d.querySelectorAll('button').forEach((b, k) => { const c = b.firstChild.getContext('2d'); c.translate(60, 60); REAZIONI.disegna(c, k, 48, .1); b.onclick = () => { if (Date.now() - ultimaFaccina < 380) return; ultimaFaccina = Date.now(); vibra(15); manda({ t: 'r', k }); b.classList.remove('su'); void b.offsetWidth; b.classList.add('su'); }; }); }
 function disegna() {
   if (!io || !ui) return; if (ui.f !== 'btn') lascia(); if (ui.f === 'lobby') return lobby(); if ($('guscio')) { $('guscio').remove(); scritto = {}; } if (ui.f === 'regole') passo = 2;
-  scrollTo(0, 0); tel.className = ui.f === 'btn' ? 'gioco' : ''; tel.style.setProperty('--mio', ui.sq ? (ui.sq === 'Rossi' ? '#e8433a' : '#2f7be0') : A.COLORI[io.colore]);
+  if (!solo) scrollTo(0, 0); tel.className = ui.f === 'btn' ? 'gioco' : ''; tel.style.setProperty('--mio', ui.sq ? (ui.sq === 'Rossi' ? '#e8433a' : '#2f7be0') : A.COLORI[io.colore]);
   // Bowling: due tasti, la puzzetta spinge la ghianda da quella parte.
   if(ui.f==='btn'&&ui.leva){
     let b=$('puz');
@@ -168,5 +171,7 @@ function disegna() {
   if ($('stop')) $('stop').onclick = e => { const b = e.currentTarget; if (b.dataset.ok) cmd('menu'); else { b.dataset.ok = 1; b.textContent = 'Tocca ancora per uscire'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Interrompi'; } }, 2500); } };
 }
 setInterval(() => { if (io) manda({ t: 'ping' }); }, 25000);
+// Comandi da tastiera per la partita contro il computer
+window.TEL = { get io() { return io; }, get ui() { return ui; }, giu() { if (!io || !ui) return; if (ui.f === 'btn') { if (ui.leva) { manda({ t: 'b', d: 1 }); manda({ t: 'b', d: 0 }); } else if (!ui.doppio) premi(); return; } const b = $('pr') || $('av') || $('ri') || tel.querySelector('[data-via]:not([disabled])'); if (b) b.click(); }, su() { lascia(); }, lato(l) { if (ui && ui.f === 'btn' && ui.doppio) { const b = tel.querySelector(`#due [data-l="${l}"]`); if (b) b.onkeydown({ repeat: false, key: ' ', preventDefault() {} }); } }, leva(x, y) { if (ui && ui.f === 'btn' && ui.leva) { manda({ t: 'j', x, y }); const i = $('base') && $('base').querySelector('i'); if (i) i.style.transform = `translate(${x * 60}%,${y * 60}%)`; } } };
 if (location.pathname === '/tv') TV.avvia(); else { tel.hidden = false; if (sess && sess.token && (!urlCode || urlCode === sess.code)) { tel.innerHTML = LOGO; collega(); } else { sess = null; casa(); } }
 })();

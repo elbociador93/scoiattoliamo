@@ -4,7 +4,7 @@ Gioco da festa in 3D per 2–10 persone con uno schermo condiviso e un telefono 
 
 ## Prova subito
 
-Apri [la demo](https://scoiattoliamo.onrender.com/demo) per giocare contro il computer. Sei lo scoiattolo rosso. Scegli il numero di partecipanti e la variante Classica o Sprint. Usa la barra spaziatrice o il pulsante sullo schermo. Premi Esc per tornare alla scelta.
+Apri [la demo](https://scoiattoliamo.onrender.com/demo) per una partita completa contro il computer: abiti, avversari, sfida e podio. Spazio è il tasto, le frecce muovono la rotella. Per allenarti su un gioco solo c'è [l'allenamento](https://scoiattoliamo.onrender.com/allenamento). Sei lo scoiattolo rosso. Scegli il numero di partecipanti e la variante Classica o Sprint. Usa la barra spaziatrice o il pulsante sullo schermo. Premi Esc per tornare alla scelta.
 
 ## Gioca con gli amici
 

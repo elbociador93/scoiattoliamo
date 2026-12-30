@@ -1,5 +1,6 @@
 // Stanze: chi è collegato, nomi, cappelli e vestiti. Il gioco vero gira sulla TV; qui si passano i messaggi.
-const crypto = require('crypto');
+(function (W) {
+const crypto = typeof require === 'function' ? require('crypto') : { randomBytes: n => ({ toString: () => [...W.crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('') }), randomInt: n => Math.floor(Math.random() * n) }; // nel browser serve alla partita contro il computer
 const MAX_G = 10, MAX_STANZE = 300, CAPPELLI = ['ghianda', 'foglia', 'fungo', 'paglia', 'festa', 'lana', 'corona', 'niente'], VESTITI = ['sport', 'salopette', 'scout', 'gala', 'eroe'], VISI = ['m', 'f'];
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ', R = new Map();
 const id = n => crypto.randomBytes(n).toString('hex');
@@ -64,4 +65,6 @@ function apri(ws) {
 }
 // Dieci minuti senza TV e la stanza sparisce.
 function pulisci(ora = Date.now()) { for (const [c, r] of R) if (!r.tv && ora - r.via > 600000) { for (const q of r.g) if (q.ws) { q.ws.send({ t: 'err', m: 'La partita è finita.', via: 1 }); q.ws.close(); } R.delete(c); } }
-module.exports = { apri, pulisci, R };
+W.STANZE = { apri, pulisci, R };
+if (typeof module !== 'undefined') module.exports = W.STANZE;
+})(typeof window !== 'undefined' ? window : globalThis);
