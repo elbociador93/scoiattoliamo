@@ -7,7 +7,7 @@ for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) for (let k
   if (S) { assert(Math.abs(sq[0].length - sq[1].length) <= 1); assert.equal(sq[0].length + sq[1].length, n); }
   const G = T.crea(id, g, sq, k % 2); if (S) assert.equal(sq[0].length, sq[1].length, 'squadre sempre pari');
   let t = 0; const giu = {}; while (!G.finito && t < 900) { for (const p of g) if (Math.random() < .06) { giu[p.id] = !giu[p.id]; giu[p.id] ? G.giu(p.id) : G.su(p.id); } G.passo(DT); G.eventi.length = 0; t += DT; for (const o of G.om.values()) assert(!Number.isNaN(o.x === undefined ? o.alt : o.x)); }
-  assert(G.finito, `${id} con ${n} deve finire`); const c = G.classifica(); assert.deepEqual(c.flat().sort(), g.map(p => p.id).sort(), id); const s = T.ghiande(c, S); for (const p of g) assert(s[p.id] >= 0 && s[p.id] <= 4); if (c.length > 1) assert(c[0].every(x => s[x] === 4));
+  assert(G.finito, `${id} con ${n} deve finire`); const c = G.classifica(); assert.deepEqual(c.flat().sort(), g.map(p => p.id).sort(), id); const s = T.ghiande(c, S); for (const p of g) assert(s[p.id] >= 0 && s[p.id] <= 4); if (c.length > 1) assert(c[0].every(x => s[x] === (S ? 3 : 4)));
 }
 // Nessuno tocca niente: i giochi finiscono lo stesso.
 for (const id of Object.keys(T.GIOCHI)) { const g = gente(T.GIOCHI[id].pari ? 4 : 5), G = T.crea(id, g, T.squadre(g)); let t = 0; while (!G.finito && t < 900) { G.passo(DT); t += DT; } assert(G.finito, id + ' da fermi'); }
@@ -103,7 +103,7 @@ for (const m of [0, 1]) { for (let k = 0; k < 6; k++) {
   for (const k in B.CARTE) for (let i = 0; i < 40; i++) { const q = st(4 + i % 9, 1 + i % 13, ''); if (i % 3 === 0) B.scudo(q, 'a'); const p = q.pos.a, dav = Object.values(q.pos).some(v => v > p); if ((k === 'ladro' || k === 'ponte') && !dav) continue; B.carta(q, 'a', { id: 'a' }, k); if (i % 3 === 0) assert(q.pos.a >= p, k + ' con lo scudo non si arretra'); } }
 // Punti per posto e chi tira il dado
 { for (let n = 2; n <= 10; n++) { const v = T.PUNTI[n], r = T.ghiande(gente(n).map(p => [p.id]), false); assert.equal(v.length, n); assert.deepEqual(Object.values(r), v); assert(v.every((x, i) => !i || x <= v[i - 1])); }
-  assert.deepEqual(T.PUNTI[4], [4, 3, 2, 1]); assert.deepEqual(T.PUNTI[10], [4, 3, 3, 2, 2, 1, 1, 1, 0, 0]); assert.deepEqual(T.ghiande([['a', 'b'], ['c'], ['d']], false), { a: 4, b: 4, c: 3, d: 2 }); assert.deepEqual(T.ghiande([['a', 'b'], ['c', 'd']], true), { a: 4, b: 4, c: 1, d: 1 });
+  assert.deepEqual(T.PUNTI[4], [4, 3, 2, 1]); assert.deepEqual(T.PUNTI[10], [4, 3, 3, 2, 2, 1, 1, 1, 0, 0]); assert.deepEqual(T.ghiande([['a', 'b'], ['c'], ['d']], false), { a: 4, b: 4, c: 3, d: 2 }); assert.deepEqual(T.ghiande([['a', 'b'], ['c', 'd']], true), { a: 3, b: 3, c: 1, d: 1 }); assert.deepEqual(T.ghiande([['a', 'b', 'c', 'd']], true), { a: 2, b: 2, c: 2, d: 2 });
   for (let k = 0; k < 300; k++) { const n = 2 + k % 9, st = B.nuovo('medio', gente(n).map(p => p.id)), ids = Object.keys(st.pos); ids.forEach(i => { st.pos[i] = Math.floor(Math.random() * 20); }); const u = B.ultimi(st), altri = ids.filter(i => !u.includes(i)); assert.equal(u.length, n > 6 ? 2 : 1); assert(u.every(i => altri.every(q => st.pos[i] <= st.pos[q])), 'tira chi è in fondo'); assert.equal(B.classifica(st)[0].posto, 1); } }
 // Durata
 for (const l of ['corto', 'medio', 'lungo']) { const c = B.caselle(l); assert.equal(c[0], ''); assert.equal(c[c.length - 1], 'fine'); }

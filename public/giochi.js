@@ -726,9 +726,9 @@ for(const id of ['alveare','pesca','forno','memoria','banda','eco','tamburo','ra
 GIOCHI.ruba.gruppo=5;GIOCHI.bowling.coppia=5;GIOCHI.lancio.coppia=6;GIOCHI.alveare.perPosto=GIOCHI.tamburo.perPosto=true;
 function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Math.random() < .5 ? [m.slice(0, k), m.slice(k)] : [m.slice(k), m.slice(0, k)]; }
 // Ghiande: primo terzo 3, secondo 2, ultimo 1. A squadre e in due: chi vince 3, chi perde 1, pari 2.
-// Ghiande per posto, da 2 a 10 giocatori. Chi è pari prende le stesse. A squadre: 4 a chi vince, 1 a chi perde. Tutti pari: 2 a testa.
+// Ghiande per posto, da 2 a 10 giocatori. Chi è pari prende le stesse. A squadre: 3 a chi vince, 1 a chi perde. Tutti pari: 2 a testa.
 const PUNTI = { 1: [4], 2: [4, 3], 3: [4, 3, 2], 4: [4, 3, 2, 1], 5: [4, 3, 2, 1, 0], 6: [4, 3, 2, 1, 1, 0], 7: [4, 3, 2, 2, 1, 1, 0], 8: [4, 3, 3, 2, 2, 1, 1, 0], 9: [4, 3, 3, 2, 2, 1, 1, 0, 0], 10: [4, 3, 3, 2, 2, 1, 1, 1, 0, 0] };
-function ghiande(gruppi, aSquadre) { const n = Math.min(10, gruppi.reduce((s, g) => s + g.length, 0)), r = {}; gruppi.forEach((g, k) => g.forEach(id => { r[id] = gruppi.length === 1 ? 2 : aSquadre ? (k ? 1 : 4) : PUNTI[n][k] || 0; })); return r; }
+function ghiande(gruppi, aSquadre) { const n = Math.min(10, gruppi.reduce((s, g) => s + g.length, 0)), r = {}; gruppi.forEach((g, k) => g.forEach(id => { r[id] = gruppi.length === 1 ? 2 : aSquadre ? (k ? 1 : 3) : PUNTI[n][k] || 0; })); return r; }
 // ---- Quando si è in tanti
 // Turni: due gruppi, uno dopo l'altro a tutto schermo, una classifica sola. Coppia: due partite nello stesso momento.
 class Tanti {
