@@ -1,7 +1,7 @@
 // Il bosco in 3D: luci, alberi, oggetti e telecamera. Sopra c'è un canvas piatto per nomi, tempo e scritte.
 (function (W) {
 const T = W.THREE, S = W.SCOIATTOLO, INK = '#3a2118', L = 1280, H = 720; if (!T) return;
-const { mat, mesh, palla, tornio, COLORI } = S; let r, sc, cam, c, sole, scenari = {}, ora = null, vivo = [], qual = 2, lento = 0, scala = 1;
+const { mat, mesh, palla, tornio, COLORI } = S; let r, sc, cam, c, sole, scenari = {}, ora = null, vivo = [], scala = 1, gradino = 0, tempi = [], media = 0, male = 0, inizio = 0, salta = 0, fermo = false, a30 = !!W.LEGGERO, quando = 0, scarto = 0; const GRADI = W.LEGGERO ? [[.8, 0], [.65, 0], [.5, 0], [.4, 0]] : [[1, 2048], [.8, 2048], [.7, 1024], [.7, 0], [.5, 0]]; // quanti punti, quanto sono fini le ombre
 const seme = n => { let x = n * 9301 + 49297; return () => (x = (x * 9301 + 49297) % 233280) / 233280; };
 const tela = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 // ---- Oggetti ripetuti: si riusano da un fotogramma all'altro
@@ -58,22 +58,22 @@ function coccodrillo(x, y, z, s, t) { const q = prendi('cocco', () => { const g 
 function pesce(x, y, z, s, t, verso, col) { const q = prendi('pesce', () => { const m = new T.MeshStandardMaterial({ color: '#ff8a1f', roughness: .45 }), g = new T.Group(), c = new T.Group(); g.add(palla(m, 0, 0, 0, .72, .46, .3), palla(matC('#fff4d9'), .1, -.12, 0, .55, .3, .26)); for (const a of [-1, 1]) g.add(palla(matC('#ffffff'), .42, .12, a * .22, .13, .14, .08), palla(matC('#2a1712'), .47, .12, a * .28, .07, .08, .05)); c.position.x = -.65; for (const a of [-1, 1]) { const o = palla(m, -.25, a * .2, 0, .34, .15, .07); o.rotation.z = -a * .6; c.add(o); } g.add(c, palla(m, -.05, .45, 0, .3, .16, .06)); g.userData = { m, c }; return g; }); q.userData.m.color.set(col); q.position.set(x, y, z); q.scale.setScalar(s); q.rotation.set(0, verso > 0 ? 0 : Math.PI, 0); q.userData.c.rotation.y = Math.sin(t * 9) * .5; return q; }
 // ---- Alberi, prati, colline
 const CH = ['#e58a2b', '#d7602a', '#efb53a', '#7fae45', '#b7b53d', '#c9482c'];
-function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = new T.InstancedMesh(new T.CylinderGeometry(.24, .42, 3, 9), mat('#7a4c2c'), n), k = 10, ch = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff', roughness: 1 }), n * k), o = new T.Object3D(), q = new T.Color(); let j = 0;
+function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = new T.InstancedMesh(new T.CylinderGeometry(.24, .42, 3, 9), mat('#7a4c2c'), n), k = W.LEGGERO ? 7 : 10, ch = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff', roughness: 1 }), n * k), o = new T.Object3D(), q = new T.Color(); let j = 0;
   posti.forEach(([x, z, s = 1, y = 0], i) => { o.rotation.set(0, i, .19*Math.sin(i*12)); o.position.set(x, y + 1.4 * s, z); o.scale.set(s, s, s); o.updateMatrix(); tr.setMatrixAt(i, o.matrix); const h = CH[Math.floor(R() * CH.length)]; for (let a = 0; a < k; a++) { const w = a * 2.39996, u = a === k - 1; o.position.set(x + (u ? 0 : Math.cos(w) * .95 * s), y + (u ? 4.9 : 3.05 + R() * 1.58) * s, z + (u ? 0 : Math.sin(w) * .95 * s)); const e = (u ? 1.35 : .69 + R() * .62) * s; o.scale.set(e, e * (.7+R()*.48), e); o.updateMatrix(); ch.setMatrixAt(j, o.matrix); q.set(h).offsetHSL((R() - .5) * .02, 0, (R() - .5) * .07); ch.setColorAt(j++, q); } }); tr.castShadow = ch.castShadow = true; ch.receiveShadow = true; tr.frustumCulled = ch.frustumCulled = false; g.add(tr, ch);
   // Rami e felci raggruppati in due sole chiamate.
-  const foglie=new T.InstancedMesh(new T.SphereGeometry(1,6,4),mat('#ffffff'),n*28);
+  const nf=W.LEGGERO?5:28, foglie=new T.InstancedMesh(new T.SphereGeometry(1,6,4),mat('#ffffff'),n*nf);
   const rami=new T.InstancedMesh(new T.CylinderGeometry(.065,.19,1.94,7),mat('#784a2a'),n*2);
   posti.forEach(([x,z,s=1,y=0],i)=>{
     for(let k=0;k<2;k++){
       const d=k?1:-1; o.position.set(x+d*.53*s,y+2.42*s,z);
       o.scale.setScalar(s);o.rotation.set(0,0,-d*.84);o.updateMatrix();rami.setMatrixAt(i*2+k,o.matrix);
     }
-    for(let k=0;k<28;k++){
+    for(let k=0;k<nf;k++){
       const a=k*2.4, h=.21+R()*.61, d=.42+R()*1.34;
       o.position.set(x+Math.cos(a)*d*s,y+h*.38*s,z+Math.sin(a)*d*s);
       o.rotation.set(.7*Math.sin(a),a,.87*Math.cos(a)); o.scale.set(.16*s,h*s,.088*s);
-      o.updateMatrix();foglie.setMatrixAt(i*28+k,o.matrix);
-      foglie.setColorAt(i*28+k,q.set(['#48843b','#80b641','#b5ca45','#387452'][k%4]));
+      o.updateMatrix();foglie.setMatrixAt(i*nf+k,o.matrix);
+      foglie.setColorAt(i*nf+k,q.set(['#48843b','#80b641','#b5ca45','#387452'][k%4]));
     }
   });
   foglie.receiveShadow=true;g.add(rami,foglie); }
@@ -119,11 +119,11 @@ const piatto = {
 // ---- Motore
 const mira = { p: new T.Vector3(0, 8, 14), l: new T.Vector3(), f: 40 }, adesso = { p: mira.p.clone(), l: mira.l.clone(), f: 40 };
 const M = W.MONDO = Object.assign({ scoiattolo, foglieVive, bolla, crescente, nuvoletta, uccello, palloncino, sbuffo, bandiera, neve, ostacolo, carrello, coccodrillo, pesce, ramo, corda, pignatta, alveare, tamburo, cesta, chicco, birillo, striscia, rullo, frecciaPiatta, oro: () => { const v = vasche.go; return v && v.l[v.n - 1]; }, fungone, palo, ape, cerchio, nube, freccia, anello, ghianda, pallone, orso: disOrso, prato, foresta, siepe, colline, nuvole, fungo, sasso, ceppo, cerchi, corteccia, foglie, tela, faiGhianda, seme, piatto, T, INK, CH,
-  avvia(cv3, cv2) { r = new T.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; c = cv2.getContext('2d'); M.c = c; sc = new T.Scene(); cam = new T.PerspectiveCamera(40, 16 / 9, .5, 160);
-    sc.background = tela(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#419ecc'); g.addColorStop(.55, '#ffe2ad'); g.addColorStop(1, '#ffe9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); sc.fog = new T.Fog('#ffe8ce', 20, 67); sc.add(M.cielo = new T.HemisphereLight('#e4f4ff', '#9a7d45', 1.9)); sole = new T.DirectionalLight('#ffe2b0', 2.5); sole.position.set(-11, 19, 8); sole.castShadow = true; Object.assign(sole.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 }); sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -.0006; sole.shadow.normalBias = .03; sole.shadow.radius=3;
+  avvia(cv3, cv2) { const op = { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }; r = new T.WebGLRenderer({ canvas: cv3, context: cv3.getContext('webgl2', op) || undefined, ...op }); r.shadowMap.enabled = !W.LEGGERO; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; c = cv2.getContext('2d'); M.c = c; sc = new T.Scene(); cam = new T.PerspectiveCamera(40, 16 / 9, .5, 160);
+    sc.background = tela(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#419ecc'); g.addColorStop(.55, '#ffe2ad'); g.addColorStop(1, '#ffe9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); sc.fog = new T.Fog('#ffe8ce', 20, 67); sc.add(M.cielo = new T.HemisphereLight('#e4f4ff', '#9a7d45', 1.9)); sole = new T.DirectionalLight('#ffe2b0', 2.5); sole.position.set(-11, 19, 8); sole.castShadow = !W.LEGGERO; Object.assign(sole.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 }); sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -.0006; sole.shadow.normalBias = .03; sole.shadow.radius=3;
     const bordo=new T.DirectionalLight('#ffda94',1.64);
-    bordo.position.set(6,7,-9); sc.add(sole,sole.target,bordo); },
-  misura(k) { scala = k; M.risoluzione(); }, risoluzione() { r.setPixelRatio(1); const q = scala * [.6, .8, 1][qual]; r.setSize(Math.round(L * q), Math.round(H * q), false); },
+    bordo.position.set(6,7,-9); sc.add(sole,sole.target,bordo); if (W.LEGGERO) M.grado(0); },
+  misura(k) { scala = k; M.risoluzione(); }, risoluzione() { r.setPixelRatio(1); const q = scala * GRADI[gradino][0]; r.setSize(Math.round(L * q), Math.round(H * q), false); },
   scenario(id, crea) { const v = id; if (ora === v) return; ora = v; for (const k in scenari) scenari[k].visible = false; if (!scenari[v]) { const g = scenari[v] = new T.Group(); crea(g); g.traverse(o => { if (o.isMesh && !o.userData.vivo) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); sc.add(g); } scenari[v].visible = true; const cl = scenari[v].userData.clima, lu = scenari[v].userData.luce || ['#e4f4ff', '#9a7d45', 1.9, '#ffe2b0', 2.5]; M.cielo.color.set(lu[0]); M.cielo.groundColor.set(lu[1]); M.cielo.intensity = lu[2]; sole.color.set(lu[3]); sole.intensity = lu[4]; M.giorno = M.giorno || [sc.background, sc.fog]; sc.background = cl ? cl[0] : M.giorno[0]; sc.fog = cl ? cl[1] : M.giorno[1]; M.taglio = true; return scenari[v]; }, get gruppo() { return scenari[ora]; }, butta(id) { if (scenari[id]) { sc.remove(scenari[id]); delete scenari[id]; if (ora === id) ora = null; } },
   camera(p, l, f = 40, morbida = 0) { mira.p.set(...p); mira.l.set(...l); mira.f = f; const k = !morbida || M.taglio ? 1 : morbida; M.taglio = false; adesso.p.lerp(mira.p, k); adesso.l.lerp(mira.l, k); adesso.f += (mira.f - adesso.f) * k; cam.position.copy(adesso.p); cam.lookAt(adesso.l); if (cam.fov !== adesso.f) { cam.fov = adesso.f; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); },
   punto(x, y, z) { const v = new T.Vector3(x, y, z).project(cam); const g = M.reg; return g ? [(v.x + 1) * g.w / 2, (1 - v.y) * g.h / 2] : [(v.x + 1) * L / 2, (1 - v.y) * H / 2]; },
@@ -140,8 +140,23 @@ const M = W.MONDO = Object.assign({ scoiattolo, foglieVive, bolla, crescente, nu
   viste: null, cams: [], info: () => r.info.render,
   fine() {
     if (M.fatto) return; if (!M.viste) return r.render(sc, cam); const W0 = r.domElement.width / L, tot = r.shadowMap.autoUpdate; r.setScissorTest(false); r.clear(); r.setScissorTest(true);
-    M.viste.forEach((v, i) => { const k = M.cams[i] || (M.cams[i] = new T.PerspectiveCamera(60, 1, .3, 120)); k.fov = v.f; k.aspect = v.w / v.h; k.position.set(...v.p); k.lookAt(...v.l); k.updateProjectionMatrix(); r.setViewport(v.x * W0, (H - v.y - v.h) * W0, v.w * W0, v.h * W0); r.setScissor(v.x * W0, (H - v.y - v.h) * W0, v.w * W0, v.h * W0); r.render(sc, k); r.shadowMap.autoUpdate = false; });
+    M.viste.forEach((v, i) => { const k = M.cams[i] || (M.cams[i] = new T.PerspectiveCamera(60, 1, .3, 120)); k.fov = v.f; k.aspect = v.w / v.h; k.position.set(...v.p); k.lookAt(...v.l); k.updateProjectionMatrix(); r.setViewport(v.x * W0, (H - v.y - v.h) * W0, v.w * W0, v.h * W0); r.setScissor(v.x * W0, (H - v.y - v.h) * W0, v.w * W0, v.h * W0); r.render(sc, k); r.shadowMap.autoUpdate = false; sc.matrixWorldAutoUpdate = false; });
+    sc.matrixWorldAutoUpdate = true;
     r.shadowMap.autoUpdate = tot; r.setScissorTest(false); r.setViewport(0, 0, r.domElement.width, r.domElement.height); M.viste = null; },
-  // Se lo schermo fatica, si alleggerisce da solo: prima meno punti, poi niente ombre.
-  ritmo(ms) { if (location.hash === '#alta') return; lento = ms > 42 && ms < 400 ? lento + 1 : Math.max(0, lento - .5); if (lento > 50 && qual > 0) { lento = 0; qual--; if (!qual) { r.shadowMap.enabled = false; sole.castShadow = false; } M.risoluzione(); } }, get qualita() { return qual; } });
+  // Tempo di ogni fotogramma: al massimo circa 60 al secondo (sui monitor a 120 o 144 Hz si salta), passi tutti uguali.
+  // null = questo fotogramma non si disegna.
+  scandisci(ms) { const g = ms - quando; if (quando && g < (a30 ? 25 : 12.5)) return null; quando = ms; M.ritmo(g); const vero = Math.max(0, Math.min(.1, g / 1000 || 0)), n = Math.round(vero * 60); let d = n && Math.abs(vero - n / 60) < .003 ? n / 60 : vero; scarto = Math.max(-.05, Math.min(.05, scarto + vero - d)); const k = scarto * .02; scarto -= k; return Math.max(0, d + k); },
+  // Un gioco avanza di quanto è passato davvero: niente fotogrammi fermi seguiti da passi doppi.
+  avanza(dt, fn) { const n = Math.max(1, Math.ceil(dt * 60 - .25)); if (dt > 0) for (let i = 0; i < n; i++) fn(dt / n); },
+  // Se lo schermo fatica si alleggerisce da solo, un gradino alla volta. Se non serve a niente (schermo a 30 Hz) torna bello com'era.
+  ritmo(ms) {
+    if (!(ms > 0) || ms > 250) { tempi = []; return; } tempi.push(ms); if (tempi.length < 50) return;
+    const t = tempi.sort((a, b) => a - b).slice(0, 45), m = t.reduce((a, b) => a + b, 0) / 45; tempi = []; media = m; if (location.hash === '#alta' || fermo) return; if (salta) { salta--; return; }
+    const lim = a30 ? 38 : 19.5; if (m <= lim) { male = 0; return; } if (++male < 2) return;
+    if (!gradino) inizio = m;
+    if (gradino < GRADI.length - 1) return M.grado(gradino + 1);
+    fermo = true; if (m > inizio * .92) M.grado(0); else if (m > 21 && m < 31) a30 = true; },
+  grado(k) { gradino = k; salta = 1; male = 1; const [, ombra] = GRADI[k]; sole.castShadow = r.shadowMap.enabled = ombra > 0; if (ombra && sole.shadow.mapSize.x !== ombra) { sole.shadow.mapSize.set(ombra, ombra); if (sole.shadow.map) { sole.shadow.map.dispose(); sole.shadow.map = null; } } M.risoluzione(); },
+  // Per capire come va su uno schermo (tasto P sulla TV)
+  stato() { const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return { fps: media ? Math.round(1000 / media) : 0, punti: r.domElement.width + '×' + r.domElement.height, grado: gradino, tutti: GRADI.length - 1, a30, scheda: String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) }; } });
 })(window);

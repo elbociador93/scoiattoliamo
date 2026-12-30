@@ -2,17 +2,17 @@
 const NUOVI=['banda','eco','tamburo','volley','calcio','miniera','slalom','pesca','cardio','ruba','pignatte','canestro','alveare','centra','lancio','tronco','bowling','forno','memoria','raccolta'];
 for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{SUONI.accendi();SUONI.piano(true)});
 const $=id=>document.getElementById(id),M=MONDO,T=GIOCHI,D=T.GIOCHI;
-let touch=null,k=1,last=0,game=null,id='',playing=false,botClock=0,acc=0;
+let touch=null,k=1,game=null,id='',playing=false,botClock=0;
 const players=['Chicco','Pino','Pip','Moka','Nina','Teo','Mirtillo','Rosa','Lampo','Ricky'].map((nome,i)=>({nome,id:'p'+i,on:true,colore:i,cappello:Object.keys(SCOIATTOLO.CAPPELLI)[i%8]}));
 function size(){
  const z=Math.min(innerWidth/1280,innerHeight/844);
  $('palco').style.transform='scale('+z+') translate(-50%,-50%)';
- k=Math.min(1.4,Math.max(1,z*devicePixelRatio));$('c').width=1280*k;$('c').height=720*k;M.misura(k)
+ k=window.LEGGERO?1:Math.min(1.4,Math.max(1,z*devicePixelRatio));$('c').width=1280*k;$('c').height=720*k;M.misura(k)
 }
 function choose(next){
  id=next;const n=+$('count').value,g=players.slice(0,n),sq=D[id].squadre?[g.filter((_,i)=>!(i%2)),g.filter((_,i)=>i%2)]:null;
  if(!T.disponibili(n).includes(id))return;
- game=T.crea(id,g,sq,+$('speed').value);playing=false;acc=botClock=0;
+ game=T.crea(id,g,sq,+$('speed').value);playing=false;botClock=0;
  if(game.campi)game.metti('p0');
  if(id==='bowling'||id==='lancio')for(const q of game.campi||[game]){q.ordine.sort((a,b)=>(b.p.id==='p0')-(a.p.id==='p0'));q.k=-1;q.prossimo()}
  SUONI.zitta(!!D[id].ritmo);$('stick').hidden=!D[id].leva;$('menu').hidden=true;$('hud').hidden=false;$('intro').hidden=false;
@@ -50,12 +50,12 @@ function catalogo(){
 $('count').onchange=catalogo;catalogo();
 function bots(dt){BOTS(id,game,dt,'p0')}
 function step(now){
- const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+ const dt=M.scandisci(now);if(dt===null)return requestAnimationFrame(step);
  M.inizio(k);
  if(!game)SCENE.ingresso([],now/1000);
  else{
    if(playing){
-     acc+=dt;while(acc>=1/60&&!game.finito){bots(1/60);game.passo(1/60);acc-=1/60}
+     M.avanza(dt,d=>{if(!game.finito){bots(d);game.passo(d)}});
      for(const [n,x] of game.eventi.splice(0))n==='puzza'?SUONI.puzzetta(x.colore):n==='ritmo'?SUONI.battuta(x):SUONI.fx(n);
      const info=T.comando(id,game,'p0'),action=$('action');
      if(action.textContent!==info.testo)action.textContent=info.testo;

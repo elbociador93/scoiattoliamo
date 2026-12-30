@@ -149,3 +149,4 @@ body{background:radial-gradient(ellipse at 30% 0%,#378572 0%,#165553 44%,#0a3135
 /* Reazioni dal telefono */
 .faccine{flex:none;display:flex;justify-content:center;gap:8px;padding:8px 0 4px}.faccine button{flex:1;max-width:74px;aspect-ratio:1;border:4px solid #4d2716;border-radius:20px;background:#fff4d9;box-shadow:0 5px 0 #4d2716;padding:4px;touch-action:manipulation}.faccine canvas{display:block;width:100%;height:100%}.faccine button:active{transform:translateY(4px);box-shadow:0 1px 0 #4d2716}.faccine .su canvas{animation:salta .35s ease-out}@keyframes salta{40%{transform:translateY(-9px) scale(1.18)}}
 #salta{background:#ffc62e!important;color:#3a2118!important}
+.prestazioni{position:absolute;left:0;top:0;z-index:9;background:#102d32e8;color:#fff;font:700 16px/1.4 Grandstander,sans-serif;padding:6px 14px;border-radius:0 0 12px 0;max-width:62%}

@@ -3,6 +3,25 @@
 const COLORI = ['#e8433a', '#2f7be0', '#ffc62e', '#2ea55a', '#8a4fd0', '#ff8a1f', '#ff7fb5', '#1fbfb8', '#fff6e0', '#3d4a6b'];
 const CAPPELLI = { ghianda: 'Ghianda', foglia: 'Foglia', fungo: 'Fungo', paglia: 'Paglia', festa: 'Festa', lana: 'Lana', corona: 'Corona', niente: 'Niente' };
 const VESTITI = { sport: 'Sportivo', salopette: 'Salopette', scout: 'Esploratore', gala: 'Elegante', eroe: 'Supereroe' }, VISI = { m: 'Maschio', f: 'Femmina' };
+// ---- Grafica leggera: chiavette, TV e altri schermi con un chip da telefono. Stesse forme con meno facce, luce più semplice.
+// Si accende da sola guardando la scheda grafica. Per forzarla: /tv?leggera oppure /tv?piena
+W.LEGGERO = (() => { try {
+  const q = location.search; if (/[?&]leggera/.test(q)) return true; if (/[?&]piena/.test(q) || !/\/(tv|demo|allenamento)\/?$/.test(location.pathname)) return false;
+  if (/Android.*TV|GoogleTV|Google TV|CrKey|BRAVIA|AFT[A-Z]|SMART-TV|SmartTV|Tizen|Web0S|webOS|HbbTV/i.test(navigator.userAgent)) return true;
+  const g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'), n = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : ''; if (g) { const x = g.getExtension('WEBGL_lose_context'); x && x.loseContext(); }
+  return /Mali|PowerVR|Adreno|VideoCore|Vivante|SwiftShader|llvmpipe|Basic Render/i.test(n);
+} catch { return false; } })();
+if (W.LEGGERO && W.THREE) { const O = W.THREE, T = W.THREE = Object.assign({}, O), n = (v, k, m) => v === undefined ? v : Math.max(Math.min(v, m), Math.round(v * k));
+  T.SphereGeometry = function (r, a = 32, b = 16, ...z) { return new O.SphereGeometry(r, n(a, .42, 6), n(b, .42, 4), ...z); };
+  T.IcosahedronGeometry = function (r, d = 0) { return new O.IcosahedronGeometry(r, Math.min(d, 1)); };
+  T.CylinderGeometry = function (a, b, h, s = 32, ...z) { return new O.CylinderGeometry(a, b, h, n(s, .5, 6), ...z); };
+  T.ConeGeometry = function (r, h, s = 32, ...z) { return new O.ConeGeometry(r, h, n(s, .5, 6), ...z); };
+  T.TorusGeometry = function (r, t, a = 12, b = 48, ...z) { return new O.TorusGeometry(r, t, n(a, .5, 4), n(b, .5, 12), ...z); };
+  T.RingGeometry = function (a, b, s = 32, ...z) { return new O.RingGeometry(a, b, n(s, .6, 14), ...z); };
+  T.CircleGeometry = function (r, s = 32, ...z) { return new O.CircleGeometry(r, n(s, .6, 5), ...z); };
+  T.CapsuleGeometry = function (r, l, a = 4, b = 8) { return new O.CapsuleGeometry(r, l, 2, n(b, .5, 6)); };
+  T.LatheGeometry = function (p, s = 12, ...z) { return new O.LatheGeometry(p.filter((_, i) => i % 3 === 0 || i === p.length - 1), n(s, .45, 9), ...z); };
+  T.MeshStandardMaterial = function (o = {}) { const { roughness, metalness, ...z } = o; return new O.MeshLambertMaterial(z); }; }
 const T = W.THREE; if (!T) { W.SCOIATTOLO = { COLORI, CAPPELLI, VESTITI, VISI }; return; }
 const mat = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .82 }, o)), G = {}, M = {};
 const sfera = () => G.s || (G.s = new T.SphereGeometry(1, 28, 20));
@@ -12,6 +31,7 @@ function tornio(p, n = 28) { const s = new T.SplineCurve(p.map(q => new T.Vector
 // Coda: tubo che si allarga lungo una S, con ciuffi e punta chiara
 // Fibre corte a ventaglio. Un'unica geometria condivisa da tutti i giocatori.
 function ciuffi(geo, testa) {
+  if (W.LEGGERO) { const g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new T.Float32BufferAttribute([], 3)); return g; }
   const pos = geo.attributes.position, col = geo.attributes.color;
   const xyz = [], rgb = [], v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
   const tinta = new T.Color(), n = new T.Vector3();
@@ -44,7 +64,7 @@ function ciuffi(geo, testa) {
   out.computeVertexNormals(); return out;
 }
 function coda() {
-  const cv = new T.CatmullRomCurve3([[0, .3, -.2], [0, .2, -.55], [0, .5, -.95], [0, 1.05, -.98], [0, 1.5, -.86], [0, 1.85, -1.05], [0, 1.88, -1.46], [0, 1.66, -1.64]].map(p => new T.Vector3(...p))), N = 54, K = 32, P = [], C = [], I = [], a = new T.Color('#a94a22'), b = new T.Color('#d9743a'), d = new T.Color('#ffe2b4'), n = new T.Vector3(), X = new T.Vector3(1, 0, 0), q = new T.Color();
+  const cv = new T.CatmullRomCurve3([[0, .3, -.2], [0, .2, -.55], [0, .5, -.95], [0, 1.05, -.98], [0, 1.5, -.86], [0, 1.85, -1.05], [0, 1.88, -1.46], [0, 1.66, -1.64]].map(p => new T.Vector3(...p))), N = W.LEGGERO ? 20 : 54, K = W.LEGGERO ? 12 : 32, P = [], C = [], I = [], a = new T.Color('#a94a22'), b = new T.Color('#d9743a'), d = new T.Color('#ffe2b4'), n = new T.Vector3(), X = new T.Vector3(1, 0, 0), q = new T.Color();
   for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPoint(t), tg = cv.getTangent(t); n.crossVectors(tg, X).normalize(); const r = (.1 + .36 * Math.pow(Math.sin(Math.PI * Math.min(1, t * .93 + .03)), .8)) * (t > .985 ? .2 : 1);
     for (let k = 0; k <= K; k++) { const w = k / K * Math.PI * 2, f = r * (1 + .07 * Math.sin(w * 5 + t * 22) + .022 * Math.sin(t * 47)); P.push(p.x + Math.cos(w) * f * .92, p.y + n.y * Math.sin(w) * f, p.z + n.z * Math.sin(w) * f); q.copy(a).lerp(b, .5 + .5 * Math.sin(w)); if (t > .68) q.lerp(d, Math.max(0, Math.min(1, (t - .68) / .16 + .25 * Math.sin(w * 5)))); C.push(q.r, q.g, q.b); if (i < N && k < K) { const s = i * (K + 1) + k; I.push(s, s + 1, s + K + 1, s + 1, s + K + 2, s + K + 1); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;

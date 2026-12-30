@@ -11,7 +11,7 @@ const nuovo = id => attivi().some(p => !(visti[id] || []).includes(p.id)), segna
 const finale = () => ['sprint', 'maratona'].includes(partita.modo) && partita.giro === partita.tot; // l'ultimo gioco vale doppio
 const cfg = { modo: 'tabellone', livello: 0, giochi: [], musica: true };
 const attivi = () => P.filter(p => p.on), capo = () => attivi()[0], per = id => P.find(p => p.id === id), colore = p => A.COLORI[p.colore];
-function misura() { const k = Math.min(($('tv').clientWidth || innerWidth) / L, ($('tv').clientHeight || innerHeight) / H); $('palco').style.transform = `scale(${k}) translate(-50%,-50%)`; scala = Math.min(1.5, Math.max(1, k * (devicePixelRatio || 1))); cv.width = L * scala; cv.height = H * scala; MONDO.misura(scala); }
+function misura() { const k = Math.min(($('tv').clientWidth || innerWidth) / L, ($('tv').clientHeight || innerHeight) / H); $('palco').style.transform = `scale(${k}) translate(-50%,-50%)`; scala = window.LEGGERO ? 1 : Math.min(1.5, Math.max(1, k * (devicePixelRatio || 1))); cv.width = L * scala; cv.height = H * scala; MONDO.misura(scala); }
 const sopra = h => { $('sopra').innerHTML = h; }, qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
 // ---- Telefoni
 const ultimoUI = new Map();
@@ -107,7 +107,7 @@ const SUONA = { puzza: p => SUONI.puzzetta(p.colore), ritmo: x => SUONI.battuta(
 function serio(id, poi) { let fatto = false; return { piano: true, avanti() { if (!fatto) { fatto = true; poi(); } }, entra() { SUONI.fx('via'); }, ui: () => ({ f: 'attesa', titolo: 'Ora si fa sul serio!', testo: 'Prova finita: adesso i punti contano.' }), disegna() { V.sfondo(id); S.velo(.35); S.grido('Si fa sul serio!', '#ffc62e', this.t * .8); }, passo() { if (this.t > 1.9) this.avanti(); } }; }
 const PROVA = { banda: 13, eco: 12.5, tamburo: 13, memoria: 9.5 }; // secondi di prova, dove 10 non bastano per capire
 function campo(id, gioco, g, sq, prova) {
-  const D = G.GIOCHI[id]; const durata = PROVA[id] || 10; let conto = prova ? 2.6 : 3.6, ult = 4, giocato = 0, acc = 0, dopo = 0, chi=gioco.chi;
+  const D = G.GIOCHI[id]; const durata = PROVA[id] || 10; let conto = prova ? 2.6 : 3.6, ult = 4, giocato = 0, dopo = 0, chi=gioco.chi;
   return { piano: true, inGioco: true, zitta: !!D.ritmo, entra() { if (!prova) segna(id); }, avanti: prova ? () => prova.salta() : undefined,
     ui(p){
       if(!g.includes(p))return {f:'attesa',titolo:'Si gioca!',testo:'Entri dal prossimo minigioco.'};
@@ -124,7 +124,7 @@ function campo(id, gioco, g, sq, prova) {
     su(i){gioco.su(i);if(per(i))mandaUI(per(i))},
     passo(dt) {
       if (conto > 0) { conto -= dt; const k = Math.ceil(conto - .6); if (k !== ult) { ult = k; SUONI.fx(k > 0 ? 'tic' : 'via'); aggiorna(); } if (conto > .6) return; }
-      acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; if (solo) window.SOLO.bots(id, gioco, 1 / 60); gioco.passo(1 / 60); giocato += 1 / 60; }
+      MONDO.avanza(dt, d => { if (solo) window.SOLO.bots(id, gioco, d); gioco.passo(d); giocato += d; });
       if (prova) { for (const [n, x] of gioco.eventi.splice(0)) SUONA[n] ? SUONA[n](x) : SUONI.fx(n); if (this.t >= (this.prossimoSegnale || 0)) { aggiorna(); this.prossimoSegnale = this.t + .033; } if ((giocato >= durata || gioco.finito) && !dopo) SUONI.fx('fischio'); if (giocato >= durata || gioco.finito || dopo) { dopo += dt; if (dopo > .9) prova.poi(); } return; }
       if(D.turni){
         for(const q of gioco.campi||[gioco])if(q.fase==='pronti'&&!per(q.chi)?.on)q.f=8;
@@ -200,9 +200,13 @@ function podio() {
     ui: p => ({ f: 'podio', titolo: !(p.id in st.tot) ? 'Fine!' : posto(p.id) === 1 ? 'Hai vinto la festa!' : `Sei ${posto(p.id)}°`, medaglia: posto(p.id) < 4 ? posto(p.id) : 0, capoNome: capo() && capo().nome }),
     disegna() { V.podio(ids, per, posto, this.t, st, tab); const c = MONDO.c; S.testo('Che festa!', 640, 56, 58, '#ffc62e'); for (const q of cor) { const y = (q[1] + this.t * q[2]) % (H + 20) - 10; c.save(); c.translate(q[0] + Math.sin(this.t * 2 + q[3]) * 20, y); c.rotate(this.t * 3 + q[3]); c.fillStyle = A.COLORI[q[3] % 8]; c.fillRect(-7, -4, 14, 8); c.restore(); } } };
 }
-let prec = 0;
-function giro(ms) { requestAnimationFrame(giro); const dt = Math.min(.1, (ms - prec) / 1000 || 0); MONDO.ritmo(ms - prec); prec = ms; if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } MONDO.inizio(scala); scena.disegna(dt); disegnaBolle(); MONDO.fine(); }
+// Tasto P: quanto va veloce il gioco su questo schermo.
+let pannello = null, vistoP = 0;
+function apriPannello() { pannello = document.createElement('div'); pannello.className = 'prestazioni'; $('tv').append(pannello); prestazioni(); }
+function prestazioni() { const q = MONDO.stato(), hz = devicePixelRatio || 1; pannello.textContent = `${q.fps} fotogrammi al secondo${q.a30 ? ' (massimo 30)' : ''} · grafica ${window.LEGGERO ? 'leggera' : 'piena'} · ${q.punti} · gradino ${q.grado} su ${q.tutti} · schermo ${Math.round(innerWidth * hz)}×${Math.round(innerHeight * hz)} · ${q.scheda}`; }
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'p' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !scena || /INPUT|TEXTAREA/.test((e.target || {}).tagName)) return; if (pannello) { pannello.remove(); return void (pannello = null); } apriPannello(); });
+function giro(ms) { requestAnimationFrame(giro); const dt = MONDO.scandisci(ms); if (dt === null) return; if (pannello && ms - vistoP > 500) { vistoP = ms; prestazioni(); } if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } MONDO.inizio(scala); scena.disegna(dt); disegnaBolle(); MONDO.fine(); }
 window.TV = { avvia() { $('tv').hidden = false; cv = $('c'); try { MONDO.avvia($('c3'), cv); } catch (e) { console.error(e); return vela('Questo schermo non regge il 3D', 'Apri il gioco su un computer collegato alla TV.'); } addEventListener('resize', misura); misura(); addEventListener('pointerdown', SUONI.accendi); addEventListener('keydown', SUONI.accendi); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {} setInterval(() => { ws && ws.readyState === 1 && ws.send('{"t":"ping"}'); }, 25000);
   if (!solo && !SUONI.acceso()) setTimeout(() => { if (!SUONI.acceso()) { const a = $('avviso'); a.textContent = 'Clicca o premi OK sulla TV per accendere il suono.'; a.classList.add('tv', 'on'); setTimeout(() => a.classList.remove('on'), 12000); const f = () => a.classList.remove('on'); addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); } }, 1200);
-  Promise.all([document.fonts.load('40px Chango'), document.fonts.load('800 20px Grandstander')]).finally(() => { collega(); requestAnimationFrame(giro); }); }, get scena() { return scena; }, get partita() { return partita; }, vai: s => vai(s) };
+  Promise.all([document.fonts.load('40px Chango'), document.fonts.load('800 20px Grandstander')]).finally(() => { collega(); requestAnimationFrame(giro); if (/[?&]p\b/.test(location.search)) apriPannello(); if (/swiftshader|llvmpipe|basic render|software/i.test(MONDO.stato().scheda)) { const a = $('avviso'); a.textContent = 'Nel browser è spenta l’accelerazione grafica: il gioco andrà a scatti. Accendila nelle impostazioni del browser.'; a.classList.add('tv', 'on'); setTimeout(() => a.classList.remove('on'), 15000); } }); }, get scena() { return scena; }, get partita() { return partita; }, vai: s => vai(s) };
 })();
