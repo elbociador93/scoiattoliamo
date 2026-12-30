@@ -1,8 +1,12 @@
 // Suoni generati al momento: puzzette con quattro voci diverse, fischi, e una marcetta originale.
 (function (W) {
-let zitta = false, ac, out, mus, rum, vuoiMusica = true, passo = 0, prossimo = 0;
+let zitta = false, spenta = false, basso = false, ac, out, mus, rum, vuoiMusica = true, passo = 0, prossimo = 0;
+try { spenta = localStorage.getItem('sco_musica') === 'no'; } catch {}
+// Musica: nei giochi un po' più bassa, ma si deve sentire anche dall'altoparlante di un telefono.
+const volume = () => basso ? .21 : .34;
 function accendi() { try {
-  if (!ac) { ac = new (W.AudioContext || W.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 10; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .16; mus.connect(out);
+  if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: suona anche con il tasto silenzioso
+  if (!ac) { ac = new (W.AudioContext || W.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 10; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = volume(); mus.connect(out);
     rum = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = rum.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; setInterval(banda, 60); }
   if (ac.state !== 'running') ac.resume(); } catch {} }
 const ok = () => ac && ac.state === 'running';
@@ -40,9 +44,16 @@ const MEL2 = [69, 0, 72, 74, 76, 0, 74, 72, 71, 0, 74, 76, 77, 0, 76, 74, 76, 0,
 function battuta(x) { if (!ok()) return; const t = ac.currentTime + .005, k = x.k, i = k % 32, b = BAS2[i >> 2];
   if (k % 2 === 0) { if (!x.solo) nota('sine', 120, 45, t, .1, .5); nota('triangle', x.solo ? 900 : hz(b + (i % 4 ? 7 : 0)), x.solo ? 900 : hz(b + (i % 4 ? 7 : 0)), t, x.solo ? .035 : .17, x.solo ? .16 : .38); } else if (!x.solo) fruscio(t, .035, 7000, .12, 1);
   if (x.solo) return; const n = MEL2[i]; if (n) { nota('square', hz(n + (x.finale ? 12 : 0)), hz(n + (x.finale ? 12 : 0)), t, .13, .075); if (x.finale) nota('triangle', hz(n), hz(n), t, .13, .14); } }
-function banda() { if (!ok() || !vuoiMusica || zitta) { prossimo = 0; return; } if (!prossimo) prossimo = ac.currentTime + .1;
+function banda() { if (!ok() || !vuoiMusica || zitta || spenta) { prossimo = 0; return; } if (prossimo < ac.currentTime) prossimo = ac.currentTime + .1;
   while (prossimo < ac.currentTime + .2) { const i = passo % 32, q = passo % 64, m = i >> 2, t = prossimo, D = .19;
     if (i % 4 === 0) nota('triangle', hz(BASSI[m] - 0), hz(BASSI[m]), t, .2, 1, mus); if (i % 4 === 2) for (const n of ACC[m]) nota('square', hz(n - 12), hz(n - 12), t, .09, .16, mus);
     const n = MEL[i]; if (n) nota('square', hz(n - (q >= 32 ? 12 : 0)), hz(n - (q >= 32 ? 12 : 0)), t, .15, .2, mus); passo++; prossimo += D; } }
-W.SUONI = { accendi, fx, battuta, zitta(v) { zitta = v; }, puzzetta, musica(v) { vuoiMusica = v; }, piano(v) { if (mus) mus.gain.value = v ? .07 : .16; }, acceso: ok };
+W.SUONI = { accendi, fx, battuta, zitta(v) { zitta = v; }, puzzetta, musica(v) { vuoiMusica = v; }, piano(v) { basso = !!v; if (mus) mus.gain.value = volume(); }, acceso: ok,
+  // La scelta di questo dispositivo, che resta per le prossime volte
+  get spenta() { return spenta; }, cambia() { spenta = !spenta; try { localStorage.setItem('sco_musica', spenta ? 'no' : 'si'); } catch {} return !spenta; } };
+// I browser accendono l'audio solo dopo un tocco, e lo spengono quando si passa a un'altra app: a ogni tocco si controlla.
+// Il telefono usato solo come telecomando resta muto.
+const serve = () => ac || W.INSIEME || W.SOLO || (document.getElementById('tv') && !document.getElementById('tv').hidden);
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) W.addEventListener(n, () => { if (!ok() && serve()) accendi(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && !ok()) accendi(); });
 })(window);
