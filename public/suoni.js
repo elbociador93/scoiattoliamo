@@ -44,8 +44,10 @@ const MEL2 = [69, 0, 72, 74, 76, 0, 74, 72, 71, 0, 74, 76, 77, 0, 76, 74, 76, 0,
 function battuta(x) { if (!ok()) return; const t = ac.currentTime + .005, k = x.k, i = k % 32, b = BAS2[i >> 2];
   if (k % 2 === 0) { if (!x.solo) nota('sine', 120, 45, t, .1, .5); nota('triangle', x.solo ? 900 : hz(b + (i % 4 ? 7 : 0)), x.solo ? 900 : hz(b + (i % 4 ? 7 : 0)), t, x.solo ? .035 : .17, x.solo ? .16 : .38); } else if (!x.solo) fruscio(t, .035, 7000, .12, 1);
   if (x.solo) return; const n = MEL2[i]; if (n) { nota('square', hz(n + (x.finale ? 12 : 0)), hz(n + (x.finale ? 12 : 0)), t, .13, .075); if (x.finale) nota('triangle', hz(n), hz(n), t, .13, .14); } }
-function banda() { if (!ok() || !vuoiMusica || zitta || spenta) { prossimo = 0; return; } if (prossimo < ac.currentTime) prossimo = ac.currentTime + .1;
-  while (prossimo < ac.currentTime + .2) { const i = passo % 32, q = passo % 64, m = i >> 2, t = prossimo, D = .19;
+// Se lo schermo è lento (chiavette) si preparano più note in anticipo, così la musica non si spezza.
+let giro = 0, anticipo = .2;
+function banda() { const ora = performance.now(), vuoto = giro ? (ora - giro) / 1000 : 0; giro = ora; anticipo = Math.min(1.2, Math.max(.2, vuoto * 2.2, anticipo * .97)); if (!ok() || !vuoiMusica || zitta || spenta) { prossimo = 0; return; } if (prossimo < ac.currentTime) prossimo = ac.currentTime + .1;
+  while (prossimo < ac.currentTime + anticipo) { const i = passo % 32, q = passo % 64, m = i >> 2, t = prossimo, D = .19;
     if (i % 4 === 0) nota('triangle', hz(BASSI[m] - 0), hz(BASSI[m]), t, .2, 1, mus); if (i % 4 === 2) for (const n of ACC[m]) nota('square', hz(n - 12), hz(n - 12), t, .09, .16, mus);
     const n = MEL[i]; if (n) nota('square', hz(n - (q >= 32 ? 12 : 0)), hz(n - (q >= 32 ? 12 : 0)), t, .15, .2, mus); passo++; prossimo += D; } }
 W.SUONI = { accendi, fx, battuta, zitta(v) { zitta = v; }, puzzetta, musica(v) { vuoiMusica = v; }, piano(v) { basso = !!v; if (mus) mus.gain.value = volume(); }, acceso: ok,
