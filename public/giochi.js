@@ -1,12 +1,14 @@
 // I minigiochi: solo le regole (passo, giu, su, classifica), provate da test.js. Il disegno in 3D sta in mondo.js e scene.js.
 (function (W) {
 const TAU = Math.PI * 2, L = 1280, H = 720, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mesc = a => { a = a.slice(); for (let i = a.length; i--;) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Potenza a esponente intero, uguale su ogni dispositivo.
+const pot = (b, n) => { let r = 1; while (n-- > 0) r *= b; return r; };
 const caso = (a, b) => a + Math.random() * (b - a);
 const RICARICA = 2.6;
 
 // ---- Omino con la freccia che gira: usato nel calcio e sul tronco
 class Omino {
-  constructor(p, x, y, r) { Object.assign(this, { p, x, y, r, m: (r / 27) ** 2, a: caso(0, TAU), verso: 1, tieni: false, kx: 0, ky: 0, tGiu: -9, tSu: -9, breve: false, aria: 1, puzza: false, dir: 1, vivo: true, urto: 0 }); }
+  constructor(p, x, y, r) { Object.assign(this, { p, x, y, r, m: (r / 27) * (r / 27), a: caso(0, TAU), verso: 1, tieni: false, kx: 0, ky: 0, tGiu: -9, tSu: -9, breve: false, aria: 1, puzza: false, dir: 1, vivo: true, urto: 0 }); }
   giu(t) { if (this.breve && t - this.tSu < .3 && this.aria >= 1) { this.puzza = true; this.aria = 0; } this.tieni = true; this.tGiu = t; }
   su(t) { if (!this.tieni) return; this.tieni = false; this.breve = t - this.tGiu < .24; this.tSu = t; this.verso *= -1; }
   muovi(dt, vel) {
@@ -51,8 +53,8 @@ class Calcio extends Base {
     scontri(this, O, .75);
     for (const o of O) if (o.puzza) { o.puzza = false; this.nubi.push({ x: o.x, y: o.y - 20, r: 120, v: 0 }); this.ev('puzza', o.p); const R = 135 + o.r;
       
-      for (const q of [...O, b]) { if (q === o || q.s === o.s) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d > R) continue; if (q === b) { let nx = dx / d, ny = dy / d; const ax = Math.cos(o.a), ay = Math.sin(o.a); if (ax * nx + ay * ny > -.2) { nx = ax; ny = ay; } const F = 880 * this.K ** .5; b.vx = nx * F; b.vy = ny * F; this.ev('noce'); } // tiro lungo, dove punta la rotella
-        else { q.kx += dx / d * 520 / q.m ** .5; q.ky += dy / d * 520 / q.m ** .5; q.urto = .6; } } }
+      for (const q of [...O, b]) { if (q === o || q.s === o.s) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d > R) continue; if (q === b) { let nx = dx / d, ny = dy / d; const ax = Math.cos(o.a), ay = Math.sin(o.a); if (ax * nx + ay * ny > -.2) { nx = ax; ny = ay; } const F = 880 * Math.sqrt(this.K); b.vx = nx * F; b.vy = ny * F; this.ev('noce'); } // tiro lungo, dove punta la rotella
+        else { q.kx += dx / d * 520 / Math.sqrt(q.m); q.ky += dy / d * 520 / Math.sqrt(q.m); q.urto = .6; } } }
     if (this.ferma > 0) return;
     const f = Math.exp(-.75 * dt); b.vx *= f; b.vy *= f; const v = Math.hypot(b.vx, b.vy); if (v > 1000) { b.vx *= 1000 / v; b.vy *= 1000 / v; } b.x += b.vx * dt; b.y += b.vy * dt; b.giro += b.vx * dt / b.r;
     for (const o of O) { const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy) || 1, R = b.r + o.r; if (d >= R) continue; const nx = dx / d, ny = dy / d; b.x = o.x + nx * R; b.y = o.y + ny * R; const rel = (o.vx - b.vx) * nx + (o.vy - b.vy) * ny; if (rel > 0) { b.vx += nx * rel * 1.75; b.vy += ny * rel * 1.75; if (rel > 90) this.ev('noce'); } }
@@ -240,7 +242,7 @@ class Volley extends Base {
   puzza(o, k) { this.nubi.push({ x: o.x, y: .5, z: o.z, r: .8 * k, v: 0 }); this.ev('puzza', o.p); }
   passo(dt) {
     if (this.finito) return; this.tempo(dt); this.dur -= dt; this.pezzi = this.pezzi.filter(q => this.t - q.t < .9); if (this.dur <= 0) { this.finito = true; this.ev('fischio'); return; }
-    const O = [...this.om.values()], v = (this.variante ? 7.4 : 6.5) * this.K ** .5;
+    const O = [...this.om.values()], v = (this.variante ? 7.4 : 6.5) * Math.sqrt(this.K);
     for (const o of O) { o.fermo = Math.max(0, o.fermo - dt); o.salto = Math.max(0, o.salto - dt); if (o.tieni) { o.x += Math.cos(o.a) * v * o.passo * dt; o.z += Math.sin(o.a) * v * o.passo * dt; } }
     for (let i = 0; i < O.length; i++) for (let j = i + 1; j < O.length; j++) { const a = O[i], b = O[j]; if (a.s !== b.s) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .01; if (d < 1.1) { const s = (1.1 - d) / 2 / d; a.x -= dx * s; a.z -= dz * s; b.x += dx * s; b.z += dz * s; } }
     for (const o of O) { const d = o.s ? 1 : -1; o.x = d * clamp(d * o.x, .7, this.X - .4); o.z = clamp(o.z, -this.Z + .4, this.Z - .4); }
@@ -265,7 +267,7 @@ const prove={
  lampi:['Semaforo','Vince chi reagisce prima al verde.','Tocca appena diventa verde','Se anticipi perdi la prova in corso','Scatta']
 };
 // Biscotti: metà della zona verde. Parte larga e si stringe ogni 10 punti, mai sotto un minimo ancora fattibile.
-const verdeForno=pts=>Math.max(.05,.17*.82**Math.floor(pts/10));
+const verdeForno=pts=>Math.max(.05,.17*pot(.82,Math.floor(pts/10)));
 class Piste extends Base{
  constructor(g,id){
    super(g);this.id=id;this.dur=id==='memoria'?35:30;
@@ -426,7 +428,7 @@ class UltimoTamburo extends Base { // un colpo per battito, sempre più veloce. 
   constructor(g) { super(g); this.dur = 75; this.battiti = []; this.k0 = 0; g.forEach((p, i) => { const o = { p, i, vivo: true, vite: 3, bene: 0, fatti: new Set(), salvo: 0, colpo: -9, perso: -9, via: 9999 }; o.giu = () => this.batti(o); o.su = () => {}; this.om.set(p.id, o); }); }
   esce(id) { const o = this.om.get(id); if (o && o.vivo && !this.finito) { o.vivo = false; o.vite = 0; o.via = this.k0; } }
   larga(k) { return Math.max(.17, .28 - k * .0025); }
-  riempi() { const B = this.battiti, v = this.variante ? .82 : 1; if (!B.length) B.push({ t: 3.6, pausa: false }); while (B.at(-1).t < this.t + 6) { const k = B.length; B.push({ t: B.at(-1).t + Math.max(.56 * v, 1.2 * v * .983 ** k), pausa: k > 7 && !B[k - 1].pausa && Math.random() < .17 }); } }
+  riempi() { const B = this.battiti, v = this.variante ? .82 : 1; if (!B.length) B.push({ t: 3.6, pausa: false }); while (B.at(-1).t < this.t + 6) { const k = B.length; B.push({ t: B.at(-1).t + Math.max(.56 * v, 1.2 * v * pot(.983, k)), pausa: k > 7 && !B[k - 1].pausa && Math.random() < .17 }); } }
   perde(o, k, voto) { if (this.t < o.salvo) return; o.vite--; o.salvo = this.t + 1; o.perso = this.t; o.voto = voto; this.ev('stona'); if (!o.vite) { o.vivo = false; o.via = k; this.ev('cade'); } }
   batti(o) {
     if (this.finito || !o.vivo || !this.battiti.length) return; const x = this.t - RIT; o.colpo = this.t; let j = 0; this.battiti.forEach((b, k) => { if (Math.abs(b.t - x) < Math.abs(this.battiti[j].t - x)) j = k; }); const d = Math.abs(this.battiti[j].t - x);
@@ -475,7 +477,7 @@ class Ruba extends Base {
   salta(o) { if (o.fermo > 0 || o.salti > 1) return; o.vy = o.salti ? 10 : 11; o.salti++; o.terra = false; this.ev('passo'); }
   prende(o, k) { o.oro = k; o.scudo = 1.1; this.ori[k].chi = o; this.ev('ghianda'); }
   passo(dt) {
-    if (this.finito) return; this.tempo(dt); this.dur -= dt; const O = [...this.om.values()], v0 = (this.variante ? 6.9 : 5.4) * this.K ** .5, X = this.X - .4;
+    if (this.finito) return; this.tempo(dt); this.dur -= dt; const O = [...this.om.values()], v0 = (this.variante ? 6.9 : 5.4) * Math.sqrt(this.K), X = this.X - .4;
     for (const o of O) {
       o.fermo = Math.max(0, o.fermo - dt); o.scudo = Math.max(0, o.scudo - dt); o.giro = Math.max(0, o.giro - dt); const y0 = o.y, x0 = o.x;
       if (!o.fermo) o.x += o.dir * (o.oro < 0 ? v0 : v0 * .9) * dt;
@@ -627,7 +629,7 @@ class Cardio extends Base {
   }
   get vel() { return (this.variante ? 8.4 : 6.4) + this.t * .055; }
   passo(dt) {
-    if (this.finito) return; if (!this.meta) { this.meta = this.vel * this.dur + .0275 * this.dur ** 2; this.cose = this.cose.filter(q => q.d < this.meta - 1.5); }
+    if (this.finito) return; if (!this.meta) { this.meta = this.vel * this.dur + .0275 * this.dur * this.dur; this.cose = this.cose.filter(q => q.d < this.meta - 1.5); }
     this.tempo(dt); this.dur -= dt; this.S += this.vel * dt; const O = [...this.om.values()];
     for (const o of O) {
       o.male = Math.max(0, o.male - dt); o.scudo = Math.max(0, o.scudo - dt); o.x = clamp(o.x + (o.male ? -1.6 : .6) * dt, -3.2, 0); o.vy -= 25 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.salti = 0; }

@@ -66,3 +66,14 @@ Librerie incluse: `tre.js` è Three.js 0.188 (licenza MIT), `qrcode.js` è di Ka
 
 ## Grafica piena e leggera
 La TV sceglie da sola guardando la scheda grafica: sui computer grafica piena, su chiavette e TV (chip Mali, PowerVR, Adreno e simili) grafica leggera, con molte meno facce, niente ombre e al massimo 30 fotogrammi al secondo. Le regole sono identiche. Per forzarla: `/leggera` o `/tv?piena`. Con `/tv?p`, oppure col tasto P, si vede quanto va veloce il gioco su quello schermo. Se lo schermo fatica, il gioco scende da solo di un gradino alla volta.
+
+## I cinque indirizzi
+- `/tv` con gli amici, sulla TV: il telefono è il telecomando.
+- `/leggera` lo stesso, con la grafica per chiavette e TV poco potenti.
+- `/insieme` ognuno sul suo dispositivo: uno crea la partita, gli altri entrano con link, codice o QR, anche da case diverse. Tutto lo schermo è il tasto; la rotella è a sinistra in trasparenza.
+- `/demo` partita completa contro il computer.
+- `/allenamento` un gioco solo.
+
+### Come funziona `/insieme`
+Un dispositivo guida la partita (scene, tabellone, classifiche); nei minigiochi ogni dispositivo fa girare la stessa partita da sé (`sinc.js`: stesso seme per il caso, stessa matematica, passi da 1/60) e si scambiano solo i tocchi. Il tocco vale subito su chi lo fa; se arriva tardi agli altri, la partita torna a quell'istante (fino a 0,75 secondi) e si rifà. Ogni 2 secondi si confronta una firma. Se chi guida esce, il server passa la guida a un altro con l'ultimo salvataggio e il minigioco interrotto si rigioca.
+In `giochi.js` niente `**`, `Date` o funzioni matematiche nuove senza aggiungerle a `sinc.js`: altrimenti i dispositivi non coincidono più.
