@@ -166,7 +166,7 @@ GIOCO.volley={
    const k=1/G.K,u=v=>v*k,V=G.palle.filter(b=>b.viva);
    for(const b of G.palle)if(b.viva||b.attesa>.9&&b.scambi!==undefined){
      M.pallone(u(b.x),u(b.y),u(b.z),.6*k,b.viva?b.vx*k:0,b.viva?b.vz*k:0,b.viva?dt:0);
-     if(b.viva){const q=Math.max(0,Math.min(1,b.arrivo/1.8));M.anello(u(b.tx),.06,u(b.tz),(.75+q*1.3)*k,'#ffed51',1);M.anello(u(b.tx),.06,u(b.tz),.7*k,b.tx<0?SQ[0]:SQ[1],1);M.anello(u(b.x),.05,u(b.z),.4*k,'#704221',1)}
+     if(b.viva){const ok=G.pronta(b),q=Math.max(0,Math.min(1,(b.arrivo-G.finestra)/1.5));M.anello(u(b.tx),.06,u(b.tz),.8*k,ok?'#3ddc6b':b.tx<0?SQ[0]:SQ[1],1);M.anello(u(b.tx),.065,u(b.tz),(.8+q*1.5+(ok?.14:0))*k,ok?'#3ddc6b':'#ffed51',1);M.anello(u(b.x),.05,u(b.z),.4*k,'#704221',1)}
    }
    for(const o of G.om.values()){
      const x=u(o.x),z=u(o.z),y=Math.sin(o.salto*Math.PI/.5)*.8*k;if(o.tieni)o.guarda=verso(o.a);else o.guarda=o.s?-.96:.96;

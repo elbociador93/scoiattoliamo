@@ -135,7 +135,9 @@ for(const modo of [0,1]){
      const tot=v.gol[0]+v.gol[1];if(tot>prima){assert(v.palle.some(b=>!b.viva&&b.y===.45),'punto solo a terra');prima=tot}
    }assert(tocchi>5);
  }
- { const z=g.slice(0,2),prova=due=>{const v=T.crea('volley',z,[[z[0]],[z[1]]],modo);while(!v.palle[0].viva)v.passo(DT);const o=v.om.get('g0'),b=v.palle[0];Object.assign(o,{x:-6,z:0});Object.assign(b,{x:-6,z:0,y:1.5,vx:0,vy:-1,vz:0});v.giu('g0');for(let i=0;i<8;i++)v.passo(DT);if(due)v.giu('g0');return b.tx};assert(prova(true)>prova(false)+3,'due puzzette vanno più lontano'); }
+ // Volley: solo a cerchio chiuso; un tiro giusto va sempre di là, da ogni punto e con ogni direzione; il secondo tocco lo velocizza.
+ { const z=g.slice(0,2),tiro=(x,zz,a,arrivo,due)=>{const v=T.crea('volley',z,[[z[0]],[z[1]]],modo);while(!v.palle[0].viva)v.passo(DT);const o=v.om.get('g0'),b=v.palle[0];Object.assign(o,{x,z:zz,tieni:a!==null,a:a||0});Object.assign(b,{x,z:zz,y:1.5,vx:0,vy:-4,vz:0,tx:x,tz:zz,arrivo});v.giu('g0');o.tieni=false;let t=0;const tx=b.tx;if(b.da!==o)return null;while(b.viva&&t<6){if(due&&t>.12){due=false;v.giu('g0');assert.equal(b.tx,tx)}const p=b.x;v.passo(DT);t+=DT;if(p<0&&b.x>=0)assert(b.y>v.alta+.4,'sopra la rete')}assert(b.x>0&&v.gol[0]===1,'cade di là');return t};
+  let piu=0;for(const x of [-9,-6,-3,-1])for(const zz of [-3,0,3])for(const a of [null,0,1.5,3.1,-1.5]){const uno=tiro(x,zz,a,.2),due=tiro(x,zz,a,.2,true);assert(uno&&due<uno-.1,`più veloce ${uno} ${due}`);piu=Math.max(piu,uno)}assert(piu<3.2);assert.equal(tiro(-6,0,0,.9),null,'troppo presto'); }
  const l=T.crea('lancio',g,null,modo,true),id=l.chi;l.giu(id);
  for(let i=0;i<50;i++)l.passo(DT);
  l.su(id);

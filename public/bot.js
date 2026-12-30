@@ -69,8 +69,8 @@ function bots(dt){
    if(id==='volley'){
      const mie=game.palle.filter(b=>b.viva&&(b.tx<0)===(o.s===0)).sort((a,b)=>a.arrivo-b.arrivo),comp=[...game.om.values()].filter(q=>q.s===o.s),b=mie.find(b=>comp.every(q=>q===o||Math.hypot(q.x-b.tx,q.z-b.tz)>=Math.hypot(o.x-b.tx,o.z-b.tz)))||null,ka=comp.indexOf(o);
      if(o.quando&&game.t-o.quando<.45&&!o.doppia&&o.vuole){if(rand<.6)game.giu(pid);continue}
-     const [tx,tz]=b?[b.tx,b.tz]:o.casa||(o.casa=[o.x,o.z]),dx=tx-o.x,dz=tz-o.z,d=Math.hypot(dx,dz),vicino=b&&b.y<3&&Math.hypot(b.x-o.x,b.z-o.z)<1.9;
-     if(vicino&&b.vy<0&&rand<.62){const a=(o.s?Math.PI:0)+(Math.random()-.5)*1.3;game.leva(pid,Math.cos(a),Math.sin(a));o.vuole=Math.abs(o.x)>game.X*.45||rand<.12;game.giu(pid)}
+     const [tx,tz]=b?[b.tx,b.tz]:o.casa||(o.casa=[o.x,o.z]),dx=tx-o.x,dz=tz-o.z,d=Math.hypot(dx,dz),vicino=b&&game.pronta(b)&&game.vicina(o,b);
+     if(vicino&&rand<.45){const a=(o.s?Math.PI:0)+(Math.random()-.5)*2.6;game.leva(pid,Math.cos(a),Math.sin(a));o.vuole=Math.random()<.35;game.giu(pid)}
      else game.leva(pid,d<.35?0:dx/d*.95,d<.35?0:dz/d*.95);continue}
    let hold=false,tap=false;
    switch(id){
