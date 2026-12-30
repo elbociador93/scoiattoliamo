@@ -123,9 +123,6 @@ class Lancio extends Base {
     this.ora=this.ordine[this.k];this.fase='pronti';
     for(const q of this.pista){q.preso=false;q.urto=-10}
     this.v={x:0,y:1.72,vx:0,vy:0,p:0,gh:0,salti:0,bene:0,spinte:0};
-    // Chi c'è da superare: nel primo turno chi ha già saltato, nel secondo tutti.
-    this.davanti=[...this.om.values()].filter(q=>q!==this.ora&&q.punti.length&&q.tot>=this.ora.tot).sort((a,b)=>a.tot-b.tot);
-    this.rivali=[...this.om.values()].some(q=>q!==this.ora&&q.punti.length);
   }
   scrivi(testo,oro){this.scritte=this.scritte.filter(q=>this.t-q.t<1.3).slice(-1);this.scritte.push({testo,oro,t:this.t})}
   giu(id){
@@ -183,16 +180,13 @@ class Lancio extends Base {
         const f=v.y<y0&&y0>top?(y0-top)/(y0-v.y):1,d=Math.min(Math.abs(x0+(v.x-x0)*f-q.x),Math.abs(v.x-q.x))/q.r;
         if(d>(v.rotola?.8:1))continue;
         q.urto=this.t;v.salti++;v.y=Math.max(v.y,top-.75*d*d);
-        // Rimbalzi di fila: ognuno dà un po' più di velocità. Il fungo d'oro lancia in alto.
-        v.vy=q.oro?11.9:9.9-1.6*d-.3*Math.min(5,v.salti-1);v.vx=Math.min(24,v.vx+(q.oro?3:.3*Math.min(3,v.salti)));v.bene=.65;
+        // Il fungo d'oro lancia più in alto e più avanti.
+        v.vy=q.oro?11.9:9.9-1.6*d;if(q.oro)v.vx=Math.min(24,v.vx+3);v.bene=.65;
         if(q.oro){this.scrivi('Super salto!',true);this.ev('razzo')}
         else if(v.rotola)this.scrivi('Salvo!');
-        else if(v.salti>1)this.scrivi('Rimbalzo x'+v.salti);
         v.rotola=false;v.male=0;this.ev('molla');
       }
     }
-    const m=Math.round(v.x)+v.gh;
-    while(this.davanti.length&&this.ora.tot+m>this.davanti[0].tot){const q=this.davanti.shift();this.scrivi('Superi '+q.p.nome+'!');this.ev('ghianda')}
     if(this.record&&!v.record&&Math.round(v.x)>this.record.m){v.record=true;this.scrivi('Nuovo record!',true);this.ev('applauso')}
     if(v.y<=0){
       // Finale: tocca terra, un saltello e rotola finché ha velocità. Se rotola contro un fungo riparte.
@@ -623,26 +617,24 @@ class Bowling extends Base {
   chiave(o) { return o.tot; }
 }
 
-// Corsa sul nastro: si salta, si raccoglie, chi inciampa scivola indietro. Chi cade dal nastro smette di raccogliere.
+// Corsa sul nastro: si salta e si raccoglie. Chi inciampa ruzzola per un secondo senza prendere ghiande, poi riparte. Arrivano tutti al traguardo.
 class Cardio extends Base {
   constructor(g) {
     super(g); this.dur = 48; this.meta = 0; this.S = 0; this.cose = []; let d = 15, u = 0; const met = (t, dd, y) => this.cose.push({ t, d: d + dd, y, i: this.cose.length });
     // Tre figure, sempre leggibili: ostacolo basso, ostacolo alto (doppio salto), ghiande a terra.
     while (d < 480) { const k = d < 40 ? 0 : [0, 1, 0, 2][Math.floor(Math.random() * 4)], f = k === 1 && u === 1 ? 0 : k; u = f; if (f === 0) { met('basso', 0, 0); met('ghianda', -.6, 2.15); met('ghianda', .6, 2.15); } if (f === 1) { met('alto', 0, 0); met('ghianda', -.6, 3.75); met('ghianda', .6, 3.75); } for (const e of f === 2 ? [0, 1.3, 2.6, 3.9] : [5.6, 6.9]) met('ghianda', e, .65); d += caso(12, 14.5); }
-    g.forEach((p, i) => { const o = { p, i, x: 0, y: 0, vy: 0, salti: 0, pts: 0, male: 0, scudo: 0, vivo: true, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { if (o.vivo && !(o.male > .3) && o.salti < 2) { o.vy = o.salti ? 9 : 9.6; o.salti++; this.ev('passo'); } }; o.su = () => {}; this.om.set(p.id, o); });
+    g.forEach((p, i) => { const o = { p, i, x: 0, y: 0, vy: 0, salti: 0, pts: 0, male: 0, scudo: 0, vivo: true, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { if (!o.male && o.salti < 2) { o.vy = o.salti ? 9 : 9.6; o.salti++; this.ev('passo'); } }; o.su = () => {}; this.om.set(p.id, o); });
   }
   get vel() { return (this.variante ? 8.4 : 6.4) + this.t * .055; }
   passo(dt) {
-    if (this.finito) return; if (!this.meta) { this.meta = this.vel * this.dur + .0275 * this.dur ** 2; this.cose = this.cose.filter(q => q.d < this.meta - 9); } // ultimi metri liberi, poi il traguardo
+    if (this.finito) return; if (!this.meta) { this.meta = this.vel * this.dur + .0275 * this.dur ** 2; this.cose = this.cose.filter(q => q.d < this.meta - 1.5); }
     this.tempo(dt); this.dur -= dt; this.S += this.vel * dt; const O = [...this.om.values()];
     for (const o of O) {
-      if (!o.vivo) { o.cade = (o.cade || 0) + dt; continue; }
-      o.male = Math.max(0, o.male - dt); o.scudo = Math.max(0, o.scudo - dt); o.x = Math.min(0, o.x + (o.male ? -3 : .5) * dt); o.vy -= 25 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.salti = 0; }
-      for (const q of this.cose) { const x = q.d - this.S; if (Math.abs(x - o.x) > .8 || o.fatte.has(q)) continue; if (q.t === 'ghianda') { if (Math.abs(o.y + .7 - q.y) < 1.05) { o.fatte.add(q); o.pts++; o.delta = 1; o.esito++; if (this.t - (this.suono || 0) > .1) { this.suono = this.t; this.ev('ghianda'); } } } else if (!o.scudo && Math.abs(x - o.x) < .6 && o.y < (q.t === 'alto' ? 1.75 : .7)) { o.fatte.add(q); o.male = .55; o.scudo = 1.2; o.delta = -1; o.esito++; this.ev('urto'); } }
-      if (!o.arrivo && this.S + o.x >= this.meta) { o.arrivo = this.t; o.pts += 5; o.delta = 5; o.esito++; if (!this.primo) { this.primo = this.t; this.ev('gol'); } }
-      if (o.x < -5 && !o.arrivo) { o.vivo = false; this.ev('cade'); }
+      o.male = Math.max(0, o.male - dt); o.scudo = Math.max(0, o.scudo - dt); o.x = clamp(o.x + (o.male ? -1.6 : .6) * dt, -3.2, 0); o.vy -= 25 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = 0; o.salti = 0; }
+      for (const q of this.cose) { const x = q.d - this.S; if (Math.abs(x - o.x) > .8 || o.fatte.has(q)) continue; if (q.t === 'ghianda') { if (o.male) o.fatte.add(q); else if (Math.abs(o.y + .7 - q.y) < 1.05) { o.fatte.add(q); o.pts++; o.delta = 1; o.esito++; if (this.t - (this.suono || 0) > .1) { this.suono = this.t; this.ev('ghianda'); } } } else if (!o.scudo && Math.abs(x - o.x) < .6 && o.y < (q.t === 'alto' ? 1.75 : .7)) { o.fatte.add(q); o.male = 1; o.scudo = 1.5; o.delta = -1; o.esito++; this.ev('urto'); } }
+      if (!o.arrivo && this.S + o.x >= this.meta) { o.arrivo = this.t; if (!this.primo) { this.primo = this.t; this.ev('gol'); } }
     }
-    const V = O.filter(o => o.vivo); if (!V.length || V.every(o => this.t - o.arrivo > 1.8)) this.finito = true;
+    if (O.every(o => this.t - o.arrivo > 1.8)) this.finito = true;
   }
   chiave(o) { return o.pts; }
 }
@@ -725,7 +717,7 @@ const NUOVI = {
   pignatte: { nome: 'Rompi le pignatte', C: Pignatte, regola: 'Rompi più pignatte che puoi. Quella d’oro vale 3, l’alveare toglie 2.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo tocca per la puzzetta. Tamburo: punti doppi per 3 secondi. Occhio al ruscello!'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   canestro: { nome: 'Scoiattocanestro', C: Canestro, regola: 'Lanciati nel canestro dall’alto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo ogni tocco è una puzzetta. I tamburi ti lanciano verso il canestro e raddoppiano'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   alveare: { nome: 'Passa l’alveare', C: Alveare, leva: true, regola: 'Non farti trovare con l’alveare in mano quando escono le api!', comandi: ['Muovi la rotella per correre. L’alveare passa da solo appena tocchi qualcuno', 'Tasto Puzzetta: uno scatto per scappare o raggiungere gli altri'] },
-  cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Chi arriva al traguardo prende 5 punti.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Ostacolo basso: un salto. Ostacolo alto: doppio salto'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
+  cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Vince chi arriva al traguardo con più ghiande.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Ostacolo basso: un salto. Ostacolo alto: doppio salto'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
   miniera: { nome: 'Miniera dorata', C: Miniera, regola: 'Giù per i binari della miniera: vince chi arriva in fondo per primo.', comandi: ['Un tocco salta gli ostacoli bassi, due tocchi quelli alti', 'Le ghiande danno velocità, gli urti la tolgono'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
   slalom: { nome: 'Slalom sul fiume', C: Slalom, regola: 'Prendi le ghiande (+2) ed evita i coccodrilli (−1).', comandi: ['Tieni premuto per andare a destra', 'Lascia per andare a sinistra'], tasto: ['Destra', 'Lascia per andare a sinistra'] },
   centra: { nome: 'Centrascoiattolo', C: Centra, regola: 'Vola più vicino che puoi al centro del bersaglio: 5, 3 o 1 punto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti. In volo: una puzzetta', 'Vicino a un piolo tocca per aggrapparti, poi riprendi la mira. Il tamburo raddoppia'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
@@ -739,7 +731,7 @@ function comandoNuovi(id, G, pid, o, hint) {
   if (id === 'alveare') return !o.vivo ? hint('Punto!', 'Le api ti hanno preso. Guarda la TV', 'attesa') : { ...hint(o.scatto ? 'Scatto!' : 'Puzzetta', G.porta === o ? 'Hai l’alveare! Tocca qualcuno' : o.aria < 1 ? 'Scatto in ricarica…' : 'Scappa! La puzzetta è uno scatto', o.aria < 1 ? 'attesa' : 'via'), leva: true };
   if (id === 'slalom') return hint(o.tieni ? 'Destra' : 'Sinistra', o.tieni ? 'Lascia per andare a sinistra' : 'Tieni premuto per andare a destra', o.male ? 'stop' : '');
   if (id === 'miniera') return o.arrivo ? hint('Arrivato!', G.posto(o) + '° posto', 'attesa') : hint('Salta', G.posto(o) + '° posto · Due tocchi: doppio salto', o.male ? 'stop' : '');
-  if (id === 'cardio') return o.arrivo ? hint('Arrivato!', '5 punti in più', 'attesa') : o.vivo ? hint('Salta', 'Due tocchi: doppio salto') : hint('Caduto', 'Guarda la TV', 'attesa');
+  if (id === 'cardio') return o.arrivo ? hint('Arrivato!', Math.round(o.pts) + ' ghiande', 'attesa') : o.male ? hint('Ruzzolone!', 'Un attimo e riparti', 'attesa') : hint('Salta', 'Due tocchi: doppio salto');
   if (id === 'centra') return o.st === 'preso' ? hint('+' + o.delta, o.valore === 5 ? 'Centro perfetto!' : 'Si riparte…', 'attesa') : o.st === 'carica' ? hint('Lascia!', 'Più tieni, più voli lontano', 'via') : o.st === 'mira' ? hint('Mira', o.piolo ? 'Sei sul piolo: riprendi la mira e riparti' : 'Tieni premuto quando la freccia è giusta', o.male ? 'attesa' : '') : G.vicino(o) ? hint('Aggrappati!', 'Tocca adesso per prendere il piolo', 'via') : hint(o.gas ? 'Puzzetta!' : 'In volo', o.gas ? 'Una sola, per risalire' : 'Guarda la TV', o.gas ? 'via' : 'attesa');
   return o.st === 'carica' ? hint('Lascia!', 'Vola!', 'via') : o.st === 'vola' ? o.gas ? hint('Puzzetta!', G.libere ? 'Tocca quante volte vuoi' : 'Un tocco per risalire', 'via') : hint('In volo', 'Aspetta di atterrare', 'attesa') : o.male ? hint('Ahi!', 'Le api ti hanno punto', 'attesa') : hint('Mira', 'Tieni premuto quando la freccia è giusta');
 }
