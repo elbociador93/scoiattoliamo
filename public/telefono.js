@@ -173,5 +173,5 @@ function disegna() {
 setInterval(() => { if (io) manda({ t: 'ping' }); }, 25000);
 // Comandi da tastiera per la partita contro il computer
 window.TEL = { get io() { return io; }, get ui() { return ui; }, giu() { if (!io || !ui) return; if (ui.f === 'btn') { if (ui.leva) { manda({ t: 'b', d: 1 }); manda({ t: 'b', d: 0 }); } else if (!ui.doppio) premi(); return; } const b = $('pr') || $('av') || $('ri') || tel.querySelector('[data-via]:not([disabled])'); if (b) b.click(); }, su() { lascia(); }, lato(l) { if (ui && ui.f === 'btn' && ui.doppio) { const b = tel.querySelector(`#due [data-l="${l}"]`); if (b) b.onkeydown({ repeat: false, key: ' ', preventDefault() {} }); } }, leva(x, y) { if (ui && ui.f === 'btn' && ui.leva) { manda({ t: 'j', x, y }); const i = $('base') && $('base').querySelector('i'); if (i) i.style.transform = `translate(${x * 60}%,${y * 60}%)`; } } };
-if (location.pathname === '/tv') TV.avvia(); else { tel.hidden = false; if (sess && sess.token && (!urlCode || urlCode === sess.code)) { tel.innerHTML = LOGO; collega(); } else { sess = null; casa(); } }
+if (/^\/(tv|leggera)$/.test(location.pathname)) TV.avvia(); else { tel.hidden = false; if (sess && sess.token && (!urlCode || urlCode === sess.code)) { tel.innerHTML = LOGO; collega(); } else { sess = null; casa(); } }
 })();

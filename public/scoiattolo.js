@@ -6,7 +6,7 @@ const VESTITI = { sport: 'Sportivo', salopette: 'Salopette', scout: 'Esploratore
 // ---- Grafica leggera: chiavette, TV e altri schermi con un chip da telefono. Stesse forme con meno facce, luce più semplice.
 // Si accende da sola guardando la scheda grafica. Per forzarla: /tv?leggera oppure /tv?piena
 W.LEGGERO = (() => { try {
-  const q = location.search; if (/[?&]leggera/.test(q)) return true; if (/[?&]piena/.test(q) || !/\/(tv|demo|allenamento)\/?$/.test(location.pathname)) return false;
+  const q = location.search; if (/[?&]leggera/.test(q) || /\/leggera\/?$/.test(location.pathname)) return true; if (/[?&]piena/.test(q) || !/\/(tv|demo|allenamento)\/?$/.test(location.pathname)) return false;
   if (/Android.*TV|GoogleTV|Google TV|CrKey|BRAVIA|AFT[A-Z]|SMART-TV|SmartTV|Tizen|Web0S|webOS|HbbTV/i.test(navigator.userAgent)) return true;
   const g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'), n = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : ''; if (g) { const x = g.getExtension('WEBGL_lose_context'); x && x.loseContext(); }
   return /Mali|PowerVR|Adreno|VideoCore|Vivante|SwiftShader|llvmpipe|Basic Render/i.test(n);

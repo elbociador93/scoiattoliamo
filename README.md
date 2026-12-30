@@ -65,4 +65,4 @@ File: `server.js` pagine, `ws.js` collegamento, `stanze.js` giocatori; in `publi
 Librerie incluse: `tre.js` è Three.js 0.188 (licenza MIT), `qrcode.js` è di Kazuhiko Arase (MIT). Caratteri Chango e Grandstander (SIL OFL).
 
 ## Grafica piena e leggera
-La TV sceglie da sola guardando la scheda grafica: sui computer grafica piena, su chiavette e TV (chip Mali, PowerVR, Adreno e simili) grafica leggera, con molte meno facce, niente ombre e al massimo 30 fotogrammi al secondo. Le regole sono identiche. Per forzarla: `/tv?leggera` o `/tv?piena`. Con `/tv?p`, oppure col tasto P, si vede quanto va veloce il gioco su quello schermo. Se lo schermo fatica, il gioco scende da solo di un gradino alla volta.
+La TV sceglie da sola guardando la scheda grafica: sui computer grafica piena, su chiavette e TV (chip Mali, PowerVR, Adreno e simili) grafica leggera, con molte meno facce, niente ombre e al massimo 30 fotogrammi al secondo. Le regole sono identiche. Per forzarla: `/leggera` o `/tv?piena`. Con `/tv?p`, oppure col tasto P, si vede quanto va veloce il gioco su quello schermo. Se lo schermo fatica, il gioco scende da solo di un gradino alla volta.
