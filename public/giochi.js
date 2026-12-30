@@ -105,7 +105,7 @@ class Lancio extends Base {
     this.turno++; this.k=-1; this.pista=[];
     const shift=this.turno===1?0:1.6;
     for(const x of [11,23,39,55,72,88,108,124,145,166,182,206,227,247,270]){
-      this.pista.push({t:'fungo',x:x+shift,r:2.05});
+      this.pista.push({t:'fungo',x:x+shift,r:2.35});
       for(let j=0;j<3;j++)this.pista.push({t:'ghianda',x:x+shift+4+2*j,y:3.4+j*.73,r:.67});
     }
     this.prossimo();
@@ -171,11 +171,12 @@ class Lancio extends Base {
       if(q.preso||Math.abs(q.x-v.x)>4)continue;
       if(q.t==='ghianda'){
         if(Math.hypot(q.x-v.x,q.y-v.y-.65)<1.17){q.preso=true;v.gh++;this.ev('ghianda')}
-      }else if(v.vy<0&&y0>=top&&v.y<=top){
-        const x=x0+(v.x-x0)*(y0-top)/(y0-v.y);
-        if(Math.abs(x-q.x)>q.r)continue;
-        q.preso=true;q.urto=this.t;v.salti++;v.y=top;
-        v.vy=9.9-1.6*Math.abs(x-q.x)/q.r;v.bene=.65;
+      }else if(v.y<=top&&this.t-q.urto>.3){
+        // Ogni contatto col fungo rimbalza: dall'alto, di lato o sul bordo.
+        const f=v.y<y0&&y0>top?(y0-top)/(y0-v.y):1,d=Math.min(Math.abs(x0+(v.x-x0)*f-q.x),Math.abs(v.x-q.x))/q.r;
+        if(d>1)continue;
+        q.urto=this.t;v.salti++;v.y=Math.max(v.y,top-.75*d*d);
+        v.vy=9.9-1.6*d;v.bene=.65;
         this.ev('molla');
       }
     }

@@ -97,7 +97,7 @@ const GIOCO = {
       for (const n of G.nubi) M.nube(n.x / 50, .4, n.y / 50, n.r / 50, n.v); nomiLiberi(O.filter(o=>o.vivo).map(o=>({o,x:o.x/50,z:o.y/50,size:o.r/27,col:C(o.p)}))); P.orologio(G.dur); },
   },
   lancio: {
-    scena(g) { base(g, { cz: -40, ny: 11 }); g.userData.prato = g.children[0].material.map; const w = g.userData.scorre = new T.Group(); g.add(w); const a = [], R = M.seme(31); for (let i = 0; i < 15; i++) a.push([i * 2.667 + (R() - .5), -6.5 - R() * 3, .95 + R() * .4]); for (let i = 0; i < 12; i++) a.push([i * 3.333 + (R() - .5), -13 - R() * 4, 1.4 + R() * .5]); const P2 = []; for (const k of [-1, 0, 1]) for (const [x, z, s] of a) P2.push([x + k * 40, z, s]); M.foresta(w, P2, 14); for (const k of [-1, 0, 1]) for (const [x, z, s, c] of [[4, -3.6, .7], [17, -4, 1], [28, -3.4, .6, '#e58a2b']]) M.fungo(w, x + k * 40, z, s, c);
+    scena(g) { base(g, { cz: -40, ny: 11 }); g.userData.prato = g.children[0].material.map; const w = g.userData.scorre = new T.Group(); g.add(w); const a = [], R = M.seme(31); for (let i = 0; i < 15; i++) a.push([i * 2.667 + (R() - .5), -6.5 - R() * 3, .95 + R() * .4]); for (let i = 0; i < 12; i++) a.push([i * 3.333 + (R() - .5), -13 - R() * 4, 1.4 + R() * .5]); const P2 = []; for (const k of [-1, 0, 1]) for (const [x, z, s] of a) P2.push([x + k * 40, z, s]); M.foresta(w, P2, 14);
       // Il sottobosco scorre con la pista. Le due file di alberi restano sul fondo.
       for(const k of [-1,0,1]){
         const tratto=new T.Group();tratto.position.x=40*k+20;w.add(tratto);

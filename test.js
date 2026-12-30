@@ -182,6 +182,10 @@ for(const n of [2,3,6,7,10])for(const livello of [0,1]){
   }
  }
 }
+// Lancio: tutti i funghi, in tutti e due i turni, fanno rimbalzare da ogni punto di contatto.
+{ let prove=0;for(const turno of [1,2]){const G=T.crea('lancio',gente(2),null,0,true),id=G.chi;if(turno===2)G.apriTurno();const chi=G.chi;G.giu(chi);G.passo(DT);G.su(chi);const F=G.pista.filter(q=>q.t==='fungo');assert.equal(F.length,15);
+  for(const q of F)for(const dx of [-2,-1.6,-.8,0,.8,1.6,1.9])for(const [y,vy] of [[1.7,-12],[1.2,-6],[.5,-9],[.4,2]])for(const vx of [3,9,18]){G.fase='vola';for(const z of G.pista)z.urto=-10;Object.assign(G.v,{x:q.x+dx-vx*DT,y,vy,vx});const n=G.v.salti;G.passo(DT);assert.equal(G.v.salti,n+1,`fungo a ${q.x} m, contatto ${dx}, quota ${y}`);assert(G.v.vy>8);for(let i=0;i<12;i++)G.passo(DT);assert.equal(G.v.salti,n+1,'un contatto, un rimbalzo');prove++}}
+  console.log('Lancio: '+prove+' contatti con i funghi, tutti rimbalzano'); }
 // ---- I sette giochi nuovi
 { const g=gente(3),G=T.crea('bowling',g);while(G.fase==='pronti'&&G.f<.3)G.passo(DT);const id=G.chi;G.giu(g.find(p=>p.id!==id).id);assert.equal(G.fase,'pronti');G.giu(id);G.passo(DT);G.su(id);assert.equal(G.fase,'rotola');
   assert(T.comando('bowling',G,id).doppio);assert(!T.comando('bowling',G,g.find(p=>p.id!==id).id).doppio);G.giu(id);assert.equal(G.gas,1,'senza lato non parte');const v=G.palla.vx;G.giu(id,1);assert(G.palla.vx>v+1);const w=G.palla.vx;G.giu(id,-1);assert.equal(G.palla.vx,w,'una sola puzzetta');assert(!T.comando('bowling',G,id).doppio); }
