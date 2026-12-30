@@ -13,6 +13,8 @@ Apri [la demo](https://scoiattoliamo.onrender.com/demo) per una partita completa
 3. Dall'armadio scegli viso, vestito e cappello.
 4. Il primo telefono sceglie la sfida: Gioco da tavolo, Personalizzata (fino a 15 giochi), Sprint (6 giochi a sorpresa) o Maratona (12). La durata viene da sola.
 
+Ogni gioco dà 4 ghiande al primo, 3 al secondo, 2 al terzo e 1 al quarto; in tanti la scala si allarga (in 10: 4, 3, 3, 2, 2, 1, 1, 1, 0, 0). A squadre: 4 a chi vince, 1 a chi perde, 2 in parità. Nel gioco da tavolo si avanza di una casella per ghianda; poi la classifica si rifà e tira il dado chi è in fondo: l'ultimo fino a 6 giocatori, gli ultimi due insieme da 7 in su.
+
 Il primo posto vince la ghianda d'oro, il secondo quella d'argento, il terzo quella di bronzo, anche a pari merito.
 
 Le stanze restano in memoria sul server. I giocatori automatici sono disponibili solo nella demo.

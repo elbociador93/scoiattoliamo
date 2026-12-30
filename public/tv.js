@@ -157,37 +157,39 @@ function classifica(prima, s, ultima) {
 }
 function tabellone(ghiande) {
   const st = partita.st, vis = {}; for (const i of Object.keys(st.pos)) if (!per(i)) { delete st.pos[i]; delete st.tot[i]; delete (st.scudi || {})[i]; } // chi è uscito lascia il tabellone
-  for (const i in st.pos) vis[i] = st.pos[i]; let sosta = .8, fatto = false, dadi = null, evid = null; const msg = h => sopra(h ? `<div class="scheda striscia">${h}</div>` : ''), nm = i => `<strong style="color:${per(i) ? per(i).colore === 2 || per(i).colore === 8 ? '#8a5a00' : colore(per(i)) : ''}">${esc(per(i) ? per(i).nome : '?')}</strong>`;
+  for (const i in st.pos) vis[i] = st.pos[i]; let sosta = .8, fatto = false, dadi = null, evid = null, fondo = []; const msg = h => sopra(h ? `<div class="scheda striscia">${h}</div>` : ''), nm = i => `<strong style="color:${per(i) ? per(i).colore === 2 || per(i).colore === 8 ? '#8a5a00' : colore(per(i)) : ''}">${esc(per(i) ? per(i).nome : '?')}</strong>`;
   // In tanti si va più svelti, così il giro delle caselle non diventa lungo.
   const calma = attivi().length > 6 ? .72 : 1, fermi = () => Object.keys(st.pos).every(i => Math.abs(vis[i] - st.pos[i]) < .01), parato = e => e.parati && e.parati[0] ? `<br><em>Lo scudo protegge ${nm(e.parati[0])}!</em>` : '';
   // Uno o due dadi: ognuno ferma il suo dal telefono, altrimenti si fermano da soli.
   function* tira(ids, facce) { dadi = ids.map(id => ({ id, facce, v: facce[0], fermo: false, t: 0, f: 0 })); aggiorna(); yield () => dadi.every(d => d.fermo || (d.t > (solo && !window.SOLO.umano(d.id) ? 1 + d.id.charCodeAt(0) % 5 * .2 : per(d.id) && per(d.id).on ? 7 : 1.5) && ferma(d))); aggiorna(); yield .7; return dadi.map(d => d.v); }
   function* casella(i) { const quale = st.pos[i], tipo = st.c[quale]; if (!T.SPEC[tipo] || !per(i)) return; const [t, , d] = T.SPEC[tipo]; let tiri = null; evid = i;
-    if (tipo === 'dado') { msg(`<strong>${t}</strong><br>${nm(i)}: pari avanti, dispari indietro`); tiri = yield* tira([i], [1, 2, 3, 4]); }
+    if (tipo === 'moneta') { msg(`<strong>${t}</strong><br>${nm(i)} lancia: ghianda avanti, foglia indietro`); tiri = yield* tira([i], ['testa', 'croce']); }
     if (tipo === 'duello') { const r = T.rivale(st, i); if (!r) return; msg(`<strong>${t}</strong><br>${nm(i)} contro ${nm(r)}`); tiri = [...yield* tira([i, r], [1, 2, 3, 4]), r]; }
-    const e = T.speciale(st, i, quale, tiri); if (!e) return; SUONI.fx({ folata: 'folata', liana: 'folata', scivolone: 'beffa', scambio: 'dado', dispetto: 'beffa', doppia: 'ghianda', scudo: 'molla', imprevisto: 'dado', dado: e.v % 2 ? 'beffa' : 'ghianda', duello: 'via' }[tipo]); if (tipo === 'scivolone') SUONI.puzzetta(per(i).colore);
+    const e = T.speciale(st, i, quale, tiri); if (!e) return; SUONI.fx({ folata: 'folata', liana: 'folata', scivolone: 'beffa', scambio: 'dado', dispetto: 'beffa', doppia: 'ghianda', scudo: 'molla', imprevisto: 'dado', moneta: e.v === 'testa' ? 'ghianda' : 'beffa', duello: 'via' }[tipo]); if (tipo === 'scivolone') SUONI.puzzetta(per(i).colore);
     if (tipo === 'imprevisto') { const [a, b] = T.CARTE[e.carta], chi = e.altro && !['turbine'].includes(e.carta) ? e.altro : e.altro ? e.altro : null; if (['temporale', 'api'].includes(e.carta)) SUONI.fx('beffa'); if (['cuore', 'temporale'].includes(e.carta) && chi) evid = chi;
       sopra(`<div class="cartabosco"><small>Imprevisto per ${esc(per(i).nome)}</small><h2>${a}</h2><p>${b}${chi ? `<br>${nm(chi)}` : ''}${parato(e)}</p></div>`); yield 1; }
-    else msg(`<strong>${t}</strong><br>${tipo === 'scambio' ? e.altro ? `${nm(i)} e ${nm(e.altro)} si scambiano di posto` : e.parati ? `${nm(i)} non può scambiare` : `${nm(i)} è già davanti a tutti` : tipo === 'dispetto' ? e.altro ? e.parati ? `${nm(i)} ci prova con ${nm(e.altro)}` : `${nm(i)} manda ${nm(e.altro)} indietro di 2` : '' : tipo === 'dado' ? `${nm(i)} fa ${e.v}: ${e.v % 2 ? 'indietro' : 'avanti'} di ${e.v}` : tipo === 'duello' ? e.vince ? `Vince ${nm(e.vince)}: avanti di 2. ${nm(e.perde)} indietro di 2` : 'Pari! Tutti e due avanti di 1' : tipo === 'scudo' ? `${nm(i)} è al sicuro per un turno` : `${nm(i)}, ${d.charAt(0).toLowerCase() + d.slice(1)}`}${parato(e)}`);
+    else msg(`<strong>${t}</strong><br>${tipo === 'scambio' ? e.altro ? `${nm(i)} e ${nm(e.altro)} si scambiano di posto` : e.parati ? `${nm(i)} non può scambiare` : `${nm(i)} è già davanti a tutti` : tipo === 'dispetto' ? e.altro ? e.parati ? `${nm(i)} ci prova con ${nm(e.altro)}` : `${nm(i)} manda ${nm(e.altro)} indietro di 2` : '' : tipo === 'moneta' ? e.v === 'testa' ? `Ghianda! ${nm(i)} avanti di 3` : `Foglia! ${nm(i)} indietro di 2` : tipo === 'duello' ? e.vince ? `Vince ${nm(e.vince)}: avanti di 2. ${nm(e.perde)} indietro di 2` : 'Pari! Tutti e due avanti di 1' : tipo === 'scudo' ? `${nm(i)} è al sicuro per un turno` : `${nm(i)}, ${d.charAt(0).toLowerCase() + d.slice(1)}`}${parato(e)}`);
     yield 1.6 * calma; yield fermi; yield .3; dadi = null; evid = null; aggiorna(); }
   function* copione() {
     if (!ghiande) { msg('Il primo che arriva alla ghianda d’oro vince!'); yield 3.5; msg(''); return prossimo(); }
     const prima = Object.assign({}, st.pos); msg('Una casella per ogni ghianda'); T.avanza(st, ghiande); aggiorna(); yield fermi; yield .4;
     if (!st.vincitori) for (const i of Object.keys(ghiande).sort((a, b) => st.pos[b] - st.pos[a]).map(i => [i, st.pos[i]])) { if (st.vincitori) break; if (i[1] !== prima[i[0]] && st.pos[i[0]] === i[1]) yield* casella(i[0]); }
-    if (!st.vincitori) for (const i of T.ultimi(st, attivi().map(p => p.id).filter(i => i in st.pos))) {
-      if (!per(i)) continue; evid = i; msg(`${nm(i)} è in fondo: tira il dado per recuperare!`); const [v] = yield* tira([i], T.FACCE), e = T.recupero(st, i, v); if (v === 'puzzetta') SUONI.puzzetta(per(i) ? per(i).colore : 0);
-      msg(v === 'stella' ? `<strong>Stella!</strong> ${nm(i)} avanza di 5` : v === 'puzzetta' ? `<strong>Super puzzetta!</strong> ${nm(i)} avanza di 2${e.altro && !e.parati ? ` e ${nm(e.altro)} torna indietro di 2` : ''}${parato(e)}` : `${nm(i)} avanza di <strong>${v}</strong>`); yield .8; yield fermi; yield .5; dadi = null; evid = null; aggiorna(); if (st.vincitori) break; yield* casella(i); if (st.vincitori) break; }
+    // Fine del turno: la classifica si rifà e il dado tocca a chi è in fondo. Da 7 in su tirano gli ultimi due, insieme.
+    if (!st.vincitori) { const giu = T.ultimi(st, attivi().map(p => p.id).filter(i => i in st.pos)).filter(per); yield fermi; evid = null; fondo = giu; msg(`<strong>Dado del recupero</strong><br>${giu.length > 1 ? `${giu.map(nm).join(' e ')} sono in fondo: tirano tutti e due!` : `${nm(giu[0])} è in fondo: tira il dado!`}`); yield 1.1 * calma; const facce = yield* tira(giu, T.FACCE);
+      for (const [k, i] of giu.entries()) { if (st.vincitori || !per(i)) break; const v = facce[k], e = T.recupero(st, i, v); evid = i; if (v === 'puzzetta') SUONI.puzzetta(per(i).colore);
+        msg(v === 'stella' ? `<strong>Stella!</strong> ${nm(i)} avanza di 5` : v === 'puzzetta' ? `<strong>Super puzzetta!</strong> ${nm(i)} avanza di 2${e.altro && !e.parati ? ` e ${nm(e.altro)} torna indietro di 2` : ''}${parato(e)}` : `${nm(i)} avanza di <strong>${v}</strong>`); yield .9; yield fermi; yield .5; }
+      dadi = null; evid = null; fondo = []; aggiorna(); for (const i of giu) if (!st.vincitori && per(i)) yield* casella(i); }
     if (st.vincitori) { yield fermi; msg(`${st.vincitori.map(nm).join(' e ')}: ghianda d’oro conquistata!`); SUONI.fx('festa'); yield 3; return vai(podio()); } yield .4; prossimo();
   }
   const ferma = d => { if (d && !d.fermo) { d.fermo = true; SUONI.fx('dado'); if (scena === qui) aggiorna(); } return true; }; let gen, att = null;
   const qui = { entra() { gen = copione(); }, giu(i) { const d = dadi && dadi.find(d => d.id === i && !d.fermo); if (d && d.t > .4) ferma(d); },
-    ui: p => dadi && dadi.some(d => !d.fermo && d.id === p.id) ? { f: 'btn', testo: 'Ferma il dado!', sub: 'Tocca quando vuoi' } : { f: 'attesa', titolo: 'Guarda la TV', testo: T.riparo(st, p.id) ? 'Hai lo scudo: per questo turno nessuno ti manda indietro.' : 'Tocca a noi muoverci sul tabellone.', scudo: T.riparo(st, p.id) },
+    ui: p => dadi && dadi.some(d => !d.fermo && d.id === p.id) ? { f: 'btn', testo: dadi[0].facce.includes('testa') ? 'Ferma la moneta!' : 'Ferma il dado!', sub: 'Tocca quando vuoi' } : { f: 'attesa', titolo: 'Guarda la TV', testo: T.riparo(st, p.id) ? 'Hai lo scudo: per questo turno nessuno ti manda indietro.' : p.id in st.pos ? `Sei ${T.classifica(st).find(q => q.id === p.id).posto}°, alla casella ${st.pos[p.id]} di ${T.fine(st)}.` : 'Tocca a noi muoverci sul tabellone.', scudo: T.riparo(st, p.id) },
     passo(dt) {
       for (const d of dadi || []) if (!d.fermo) { d.t += dt; d.v = d.facce[Math.floor(Math.random() * d.facce.length)]; } else d.f += dt;
       for (const i in st.pos) { const d = st.pos[i] - vis[i], v = Math.abs(d) > 5 ? 14 : 3.6, a = Math.ceil(vis[i] - .001); if (Math.abs(d) > .001) { vis[i] += Math.sign(d) * Math.min(Math.abs(d), v * dt); if (d > 0 && Math.ceil(vis[i] - .001) !== a) SUONI.fx('passo'); } }
       if (sosta > 0) { sosta -= dt; return; } if (att && !att()) return; att = null; if (fatto) return; const r = gen.next(); if (r.done) fatto = true; else typeof r.value === 'function' ? att = r.value : sosta = r.value;
     },
-    disegna() { V.tabellone(st, vis, per, this.t, evid, dadi); } };
+    disegna() { V.tabellone(st, vis, per, this.t, evid, dadi, fondo); } };
   return qui;
 }
 function podio() {

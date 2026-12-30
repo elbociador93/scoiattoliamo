@@ -726,7 +726,9 @@ for(const id of ['alveare','pesca','forno','memoria','banda','eco','tamburo','ra
 GIOCHI.ruba.gruppo=5;GIOCHI.bowling.coppia=5;GIOCHI.lancio.coppia=6;GIOCHI.alveare.perPosto=GIOCHI.tamburo.perPosto=true;
 function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Math.random() < .5 ? [m.slice(0, k), m.slice(k)] : [m.slice(k), m.slice(0, k)]; }
 // Ghiande: primo terzo 3, secondo 2, ultimo 1. A squadre e in due: chi vince 3, chi perde 1, pari 2.
-function ghiande(gruppi, aSquadre) { const n = gruppi.reduce((s, g) => s + g.length, 0), r = {}; let i = 0; for (const g of gruppi) { for (const id of g) r[id] = aSquadre || n === 2 ? (gruppi.length === 1 ? 2 : i === 0 ? 3 : 1) : i < Math.ceil(n / 3) ? 3 : i < Math.ceil(2 * n / 3) ? 2 : 1; i += g.length; } return r; }
+// Ghiande per posto, da 2 a 10 giocatori. Chi è pari prende le stesse. A squadre: 4 a chi vince, 1 a chi perde. Tutti pari: 2 a testa.
+const PUNTI = { 1: [4], 2: [4, 3], 3: [4, 3, 2], 4: [4, 3, 2, 1], 5: [4, 3, 2, 1, 0], 6: [4, 3, 2, 1, 1, 0], 7: [4, 3, 2, 2, 1, 1, 0], 8: [4, 3, 3, 2, 2, 1, 1, 0], 9: [4, 3, 3, 2, 2, 1, 1, 0, 0], 10: [4, 3, 3, 2, 2, 1, 1, 1, 0, 0] };
+function ghiande(gruppi, aSquadre) { const n = Math.min(10, gruppi.reduce((s, g) => s + g.length, 0)), r = {}; gruppi.forEach((g, k) => g.forEach(id => { r[id] = gruppi.length === 1 ? 2 : aSquadre ? (k ? 1 : 4) : PUNTI[n][k] || 0; })); return r; }
 // ---- Quando si è in tanti
 // Turni: due gruppi, uno dopo l'altro a tutto schermo, una classifica sola. Coppia: due partite nello stesso momento.
 class Tanti {
@@ -775,7 +777,7 @@ const MAX_SCELTI = 15, SFIDE = {
   sprint: { nome: 'Sprint', testo: '6 giochi a sorpresa, uno dietro l’altro.', prove: 6 },
   maratona: { nome: 'Maratona', testo: '12 giochi a sorpresa per una serata intera.', prove: 12 },
 };
-function minuti(modo, n, scelti) { const k = SFIDE[modo].prove || scelti; return k ? Math.max(2, Math.round(k * (1.15 + n * .05 + (n > 6 ? .6 : 0)))) : 0; }
+function minuti(modo, n, scelti) { const k = modo === 'tabellone' ? Math.min(8, 4 + n * .8) : SFIDE[modo].prove || scelti; return k ? Math.max(2, Math.round(k * (1.15 + n * .05 + (n > 6 ? .6 : 0)))) : 0; }
 // Posto di ognuno: 1 oro, 2 argento, 3 bronzo. Chi è pari ha la stessa ghianda.
 const posti = gruppi => { const r = {}; gruppi.forEach((g, i) => g.forEach(id => { r[id] = i + 1; })); return r; };
 // Un unico vocabolario per il telefono, la prova in solitaria e i segnali sulla TV.
@@ -824,7 +826,7 @@ function comando(id,G,pid){
  }
  return hint(t.tasto[0],t.comandi[0]);
 }
-W.GIOCHI = { RAGGI, Miniera, verdeForno, comando,disponibili,selezione,SFIDE,MAX_SCELTI,minuti,posti,GIOCHI, squadre, ghiande, mesc, Turni, Coppia, crea: (id,g,sq,livello=0,diretto)=>{
+W.GIOCHI = { RAGGI, Miniera, verdeForno, comando,disponibili,selezione,SFIDE,MAX_SCELTI,minuti,posti,PUNTI,GIOCHI, squadre, ghiande, mesc, Turni, Coppia, crea: (id,g,sq,livello=0,diretto)=>{
  if(!disponibili(g.length,[id]).length)throw new RangeError('Prova non disponibile per questo gruppo');
  const D=GIOCHI[id],fai=q=>{const game=new D.C(q,sq);game.variante=livello?1:0;return game},n=g.length;
  if(diretto||!(n>(D.gruppo||D.coppia||99)))return fai(g);
