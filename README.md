@@ -31,7 +31,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 
 1. **Calcio** — Spingi la ghianda nella porta degli avversari. Rotella per muoversi, tasto Puzzetta per il tiro lungo. Il campo cresce con i giocatori, fino a 10.
 2. **Giù dal tronco** — Rotella per muoversi, tasto Puzzetta per spingere giù gli altri. Il tronco si restringe.
-3. **Volley** — Rotella per andare nel cerchio, Puzzetta quando si chiude e diventa verde: la ghianda va sempre nel campo avversario, dove punta la rotella. Una seconda puzzetta subito dopo la rende più veloce. Troppo presto: non la prendi. Si segna solo quando tocca terra. In 8 e 10 le ghiande sono due.
+3. **Volley** — Rotella per andare nel cerchio, Puzzetta quando si chiude e diventa verde: la ghianda va sempre nel campo avversario, dalla parte dove punta la rotella (a sorpresa se la lasci). Ogni colpo cambia direzione: non cade mai addosso a chi aspetta, ma ci si arriva sempre di corsa. Una seconda puzzetta subito dopo la rende più veloce. Troppo presto: non la prendi. Si segna solo quando tocca terra. In 8 e 10 le ghiande sono due.
 4. **Non svegliare l’orso** — Cammina quando l’orso dorme e fermati appena apre gli occhi.
 5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici; il fungo d'oro fa un super salto. Sulla pista c'è la bandierina del record; in basso una barra mostra in diretta chi vola e dove sono atterrati gli altri in quel turno. Alla fine lo scoiattolo rotola: se tocca un fungo riparte.
 6. **Il raccolto** — Prendi le ghiande nel cerchio (+2, d'oro +5) ed evita le api. Accelera fino alla fine.

@@ -212,7 +212,7 @@ class Volley extends Base {
   constructor(g, sq) {
     super(g); this.sq = sq; this.gol = [0, 0]; this.dur = 75; this.pezzi = []; const K = this.K = [.8, .8, .8, .86, .92, .96, 1, 1.08, 1.16, 1.22, 1.28][g.length]; this.X = 10 * K; this.Z = 5 * K; this.alta = RETE * K;
     sq.forEach((s, k) => s.forEach((p, i) => { const righe = Math.ceil(s.length / 2), o = { p, s: k, x: (k ? 1 : -1) * this.X * (s.length < 2 ? .5 : i % 2 ? .75 : .32), z: s.length < 3 ? (s.length < 2 ? 0 : (i - .5) * this.Z) : ((i >> 1) - (righe - 1) / 2) * this.Z * 1.6 / righe, a: k ? Math.PI : 0, passo: 1, tieni: false, vivo: true, fermo: 0, salto: 0, ultima: null }; o.giu = () => this.colpo(o); o.su = () => {}; this.om.set(p.id, o); }));
-    this.palle = Array.from({ length: g.length >= 8 ? 2 : 1 }, (_, i) => ({ i, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, attesa: .6 + i * 1.6, lato: i % 2, viva: false }));
+    this.palle = Array.from({ length: g.length >= 8 ? 2 : 1 }, (_, i) => ({ i, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, attesa: .6 + i * 1.6, lato: i % 2, viva: false })); this.caduta = [null, null];
   }
   leva(id, x, y) { leva(this.om.get(id), x, y); }
   // Parabola fino al punto (x, z) in t secondi, alzata quanto serve per passare la rete.
@@ -221,7 +221,15 @@ class Volley extends Base {
     if (b.x * x < 0) { const f = Math.abs(b.x) / Math.abs(x - b.x), serve = this.alta + sopra; while (b.y * (1 - f) + .5 * GV * t * t * f * (1 - f) < serve && t < 4) t += .05; }
     Object.assign(b, { vx: (x - b.x) / t, vz: (z - b.z) / t, vy: .5 * GV * t - b.y / t, tx: x, tz: z, arrivo: t });
   }
-  serve(b) { const sq = this.sq[b.lato], o = this.om.get(sq[Math.floor(Math.random() * sq.length)].id); Object.assign(b, { viva: true, x: (b.lato ? 1 : -1) * 1.2, y: this.alta + 2.4, z: caso(-1, 1), da: null, scambi: 0 }); this.verso(b, o.x, o.z, 2.3); this.ev('fischio'); }
+  get corsa() { return (this.variante ? 7.4 : 6.5) * Math.sqrt(this.K); }
+  // Dove cade: il punto libero più vicino a quello voluto. Mai addosso a chi aspetta, mai dove è caduta l'ultima volta, ma sempre raggiungibile di corsa.
+  libero(s, x, z, t) {
+    const A = [...this.om.values()].filter(o => o.s === s), d = s ? 1 : -1, lungo = this.corsa * (t - .45) + 1.2, ult = this.caduta[s]; let m = null, voto = Infinity;
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const px = d * (1.5 + (this.X - 2.4) * (i + Math.random() * .8) / 6.8), pz = (this.Z - .8) * ((j + Math.random() * .8) / 3.4 - 1); let v = Infinity; for (const o of A) v = Math.min(v, Math.hypot(o.x - px, o.z - pz)); const u = ult ? Math.hypot(ult.x - px, ult.z - pz) : 9;
+      const e = Math.hypot(px - x, pz - z) + 12 * Math.max(0, TOCCO + .9 - v) + 5 * Math.max(0, v - lungo) + 6 * Math.max(0, 2.6 - u); if (e < voto) { voto = e; m = { x: px, z: pz }; } }
+    return this.caduta[s] = m;
+  }
+  serve(b) { const sq = this.sq[b.lato], o = this.om.get(sq[Math.floor(Math.random() * sq.length)].id); Object.assign(b, { viva: true, x: (b.lato ? 1 : -1) * 1.2, y: this.alta + 2.4, z: caso(-1, 1), da: null, scambi: 0 }); const q = this.libero(b.lato, o.x, o.z, 2.3); this.verso(b, q.x, q.z, 2.3); this.ev('fischio'); }
   // Il momento giusto è quando il cerchio si è chiuso: poco prima che la ghianda tocchi terra.
   get finestra() { return this.variante ? .36 : .44; }
   pronta(b) { return b.viva && b.arrivo <= this.finestra; }
@@ -233,16 +241,16 @@ class Volley extends Base {
     if (o.fermo > 0) return; o.fermo = .5; o.salto = .5; this.puzza(o, 1);
     const mie = this.palle.filter(b => b.viva && (b.tx < 0) === (o.s === 0) && this.vicina(o, b)).sort((a, c) => a.arrivo - c.arrivo), b = mie[0]; if (!b) return;
     if (!this.pronta(b)) { if (b.arrivo < 1.3) this.pezzi.push({ x: o.x, y: 2.2, z: o.z, t: this.t, testo: 'Presto!' }); return; }
-    // Un tiro giusto supera sempre la rete: la rotella sceglie dove cade (avanti lungo, indietro corto, su e giù di lato).
+    // Un tiro giusto supera sempre la rete e cambia sempre direzione: la rotella sceglie la zona (avanti lungo, indietro corto, su e giù di lato), senza rotella è a sorpresa.
     const d = o.s ? -1 : 1, av = o.tieni ? Math.cos(o.a) * d : 0, lat = o.tieni ? Math.sin(o.a) : 0;
     b.scambi++; b.da = o; b.veloce = false; o.ultima = b; o.quando = this.t; o.doppia = false; b.y = Math.max(b.y, 1.1);
     const lento = 1 - Math.min(.28, .02 * b.scambi) - (this.variante ? .12 : 0);
-    this.verso(b, d * this.X * (.55 + .28 * av), b.z * .35 + lat * this.Z * .8, 2.25 * lento); this.ev('noce');
+    const t = 2.25 * lento, q = this.libero(1 - o.s, d * this.X * (o.tieni ? .55 + .28 * av : caso(.25, .85)), o.tieni ? lat * this.Z * .8 : caso(-.8, .8) * this.Z, t); this.verso(b, q.x, q.z, t); this.ev('noce');
   }
   puzza(o, k) { this.nubi.push({ x: o.x, y: .5, z: o.z, r: .8 * k, v: 0 }); this.ev('puzza', o.p); }
   passo(dt) {
     if (this.finito) return; this.tempo(dt); this.dur -= dt; this.pezzi = this.pezzi.filter(q => this.t - q.t < .9); if (this.dur <= 0) { this.finito = true; this.ev('fischio'); return; }
-    const O = [...this.om.values()], v = (this.variante ? 7.4 : 6.5) * Math.sqrt(this.K);
+    const O = [...this.om.values()], v = this.corsa;
     for (const o of O) { o.fermo = Math.max(0, o.fermo - dt); o.salto = Math.max(0, o.salto - dt); if (o.tieni) { o.x += Math.cos(o.a) * v * o.passo * dt; o.z += Math.sin(o.a) * v * o.passo * dt; } }
     for (let i = 0; i < O.length; i++) for (let j = i + 1; j < O.length; j++) { const a = O[i], b = O[j]; if (a.s !== b.s) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .01; if (d < 1.1) { const s = (1.1 - d) / 2 / d; a.x -= dx * s; a.z -= dz * s; b.x += dx * s; b.z += dz * s; } }
     for (const o of O) { const d = o.s ? 1 : -1; o.x = d * clamp(d * o.x, .7, this.X - .4); o.z = clamp(o.z, -this.Z + .4, this.Z - .4); }
@@ -742,7 +750,7 @@ const GIOCHI = {
   lancio:{nome:'Lancio dello scoiattolo',C:Lancio,turni:true,regola:'Due lanci a testa. Hai 4 puzzette per volo, sempre più deboli. Rimbalza sui funghi, quello d’oro fa un super salto. Ogni ghianda vale 1 metro in più.',comandi:['Tieni premuto e lascia nel verde','Tocca in discesa per risalire. I funghi non ricaricano le spinte.'],tasto:['Carica','Lascia nel verde, poi tocca per riprendere quota.']},
   calcio: { nome: 'Calcio', squadre: true, max: 10, pari: true, leva: true, C: Calcio, regola: 'Spingi la ghianda nella porta degli altri!', comandi: ['Muovi la rotella per correre', 'Tasto Puzzetta: tira la ghianda lontano, dove stai puntando'] },
   tronco: { nome: 'Giù dal tronco', C: Tronco, leva: true, regola: 'Butta giù gli altri a colpi di puzzetta. Da solo non cadi, ma il tronco si restringe!', comandi: ['Muovi la rotella per correre', 'Tasto Puzzetta: spinge via chi ti sta vicino'] },
-  volley:{nome:'Volley',C:Volley,squadre:true,max:10,pari:true,leva:true,regola:'Fai cadere la ghianda nel campo degli altri!',comandi:['Vai nel cerchio e fai la puzzetta quando si chiude e diventa verde','La ghianda va di là, dove punti la rotella. Due puzzette veloci: va più forte']},
+  volley:{nome:'Volley',C:Volley,squadre:true,max:10,pari:true,leva:true,regola:'Fai cadere la ghianda nel campo degli altri!',comandi:['Corri nel cerchio: cambia posto a ogni colpo. Puzzetta quando diventa verde','La rotella sceglie da che parte tirare. Due puzzette veloci: va più forte']},
   orso: { nome: 'Non svegliare l’orso', C: Orso, regola: 'Arriva al traguardo senza farti vedere.', comandi: ['Tieni premuto: cammini', 'Lascia appena apre gli occhi, o scappi indietro'] },
 };
 Object.assign(GIOCHI, NUOVI);
