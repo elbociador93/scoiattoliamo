@@ -78,12 +78,13 @@ function spallate(G, V) {
   for (const o of V) o.colpito = Math.max(0, (o.colpito || 0) - 1 / 60);
 }
 class Tronco extends Base {
-  constructor(g) { super(g); this.R0 = 262 + g.length * 11; this.R = this.R0; this.r = g.length > 6 ? 27 : 32; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .68, Math.sin(a) * this.R * .68, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; rotella(o); o.aria = 0; this.om.set(p.id, o); }); this.dur = 55; }
+  constructor(g) { super(g); this.R0 = (262 + g.length * 11) * 1.4; // largo all'inizio, poi si stringe fino alla stessa misura di sempre
+     this.R = this.R0; this.r = g.length > 6 ? 27 : 32; mesc(g).forEach((p, i) => { const a = i / g.length * TAU, o = new Omino(p, Math.cos(a) * this.R * .6, Math.sin(a) * this.R * .6, this.r); o.a = a + Math.PI; o.dir = Math.cos(a) > 0 ? -1 : 1; o.via = 99; rotella(o); o.aria = 0; this.om.set(p.id, o); }); this.dur = 55; }
   leva(id, x, y) { leva(this.om.get(id), x, y); }
   esce(id) { const o = this.om.get(id); if (o && o.vivo && !this.finito) { o.vivo = false; o.via = this.t; } }
   passo(dt) {
     this.tempo(dt); const O = [...this.om.values()]; for (const o of O) if (!o.vivo) o.cade = (o.cade || 0) + dt; if (this.finito) return;
-    this.dur -= dt; this.R = this.R0 * clamp(1 - Math.max(0, this.t - 5) / (this.variante?27:42), .2, 1);
+    this.dur -= dt; this.R = this.R0 * clamp(1 - Math.max(0, this.t - 5) / (this.variante?27:42), .143, 1);
     const V = O.filter(o => o.vivo); for (const o of V) { o.aria = this.t < 1 ? 0 : Math.min(1, o.aria + dt * .3); o.muovi(dt, 250 * (o.passo || 1)); const d = Math.hypot(o.x, o.y), m = this.R - 5; if (d > m && Math.hypot(o.kx, o.ky) < 110) { o.x *= m / d; o.y *= m / d; } } spallate(this, V); // da soli non si cade: serve una spinta
     for (const o of V) if (o.puzza) { o.puzza = false; this.nubi.push({ x: o.x, y: o.y, r: 115, v: 0 }); this.ev('puzza', o.p); for (const q of V) { if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, d = Math.hypot(dx, dy) || 1; if (d < 150 + o.r) { const k = 690 - 240 * Math.min(1, d / 180); q.kx += dx / d * k; q.ky += dy / d * k; q.urto = .6; } } }
     const giu = V.filter(o => Math.hypot(o.x, o.y) > this.R + 6); for (const o of giu) { o.vivo = false; o.via = this.t; o.tieni = false; this.ev('cade'); }
