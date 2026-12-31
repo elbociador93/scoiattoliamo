@@ -12,10 +12,10 @@ const $ = i => document.getElementById(i), codice = () => [...STANZE.R.keys()][0
 window.SOLO = { WebSocket: Finto, localStorage: memoria, history: { replaceState() {} }, location: { origin: location.origin, host: location.host, search: '', pathname: '/', hash: location.hash }, codice, umano: id => !!(window.TEL && TEL.io && TEL.io.id === id), bots: (id, G, dt) => BOTS(id, G, dt, window.TEL && TEL.io ? TEL.io.id : ''),
   scheda: '<div class="scheda entra solo"><p>Contro il computer</p><div class="tasti"><ul><li><b>Spazio</b> il tuo tasto</li><li><b>Frecce</b> la rotella</li><li><b>◀ ▶</b> nel bowling</li></ul><p>oppure usa il mouse sui comandi</p></div><p class="dito">Il tuo telecomando è qui sotto: scegli abiti e sfida, poi gioca</p></div>' };
 let amici = []; const quanti = () => { $('quanti').textContent = amici.length; $('meno').disabled = amici.length < 2; $('piu').disabled = amici.length > 8; };
-function aggiungi() { if (amici.length > 8) return; const w = new Finto(), n = NOMI.find(x => !amici.some(a => a.n === x)), a = { w, n, attende: false, pronto: false }; amici.push(a); const m = o => w.readyState === 1 && w.send(JSON.stringify(o)); a.m = m;
+function aggiungi() { if (amici.length > 8) return; const w = new Finto(), n = NOMI.find(x => !amici.some(a => a.n === x)), a = { w, n, pronto: false }; amici.push(a); const m = o => w.readyState === 1 && w.send(JSON.stringify(o)); a.m = m;
   w.onopen = () => m({ t: 'entra', code: codice(), nome: n, genere: Math.random() < .5 ? 'm' : 'f', abito: VESTITI[Math.random() * 5 | 0] });
-  w.onmessage = e => { const o = JSON.parse(e.data); if (o.t !== 'ui') return; a.attende = o.s.f === 'attesa'; if (o.s.f === 'regole' && !o.s.pronto && !a.pronto) { a.pronto = true; setTimeout(() => { a.pronto = false; m({ t: 'b', d: 1 }); m({ t: 'b', d: 0 }); }, 700 + Math.random() * 1800); } };
-  w.onclose = () => { amici = amici.filter(x => x !== a); clearInterval(a.fa); quanti(); }; a.fa = setInterval(() => { if (a.attende && Math.random() < .1) m({ t: 'r', k: Math.random() * 5 | 0 }); }, 1000); quanti(); }
+  w.onmessage = e => { const o = JSON.parse(e.data); if (o.t !== 'ui') return; if (o.s.f === 'regole' && !o.s.pronto && !a.pronto) { a.pronto = true; setTimeout(() => { a.pronto = false; m({ t: 'b', d: 1 }); m({ t: 'b', d: 0 }); }, 700 + Math.random() * 1800); } };
+  w.onclose = () => { amici = amici.filter(x => x !== a); quanti(); }; quanti(); }
 window.CONTRO = { avvia() {
   TV.avvia(); $('piu').onclick = aggiungi; $('meno').onclick = () => { const a = amici[amici.length - 1]; if (a && amici.length > 1) { amici.pop(); a.m({ t: 'esci' }); quanti(); } };
   // Gli avversari entrano dopo di te: così comandi tu.

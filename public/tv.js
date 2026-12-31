@@ -37,15 +37,11 @@ function collega() {
     if (o.t === 'uscito') { if (scena.su) scena.su(o.id); if (scena.inGioco) { scena.leva(o.id, 0, 0); scena.esce(o.id); } P = P.filter(p => p.id !== o.id); if (scena.gente) scena.gente(); aggiorna(); }
     if (o.t === 'b' && scena) { o.d ? scena.giu && scena.giu(o.id, o.l) : scena.su && scena.su(o.id); }
     if (o.t === 'j' && scena && scena.leva) scena.leva(o.id, o.x, o.y);
-    if (o.t === 'r') reazione(o);
     if (o.t === 'cmd') comando(o);
     if (o.t === 'err' && o.via && INS && o.perso) { ws.onclose = null; return INS.perso(); }
     if (o.t === 'err' && o.via) { ws.onclose = null; vela('Partita aperta altrove', o.m); } };
   ws.onclose = () => { if (ospite) return; collegata = false; vela('Collegamento perso', 'Riprovo da solo. La partita riprende da qui.'); setTimeout(collega, 1500); };
 }
-// Reazioni dai telefoni: salgono ai lati dello schermo, senza coprire il gioco.
-let bolle = []; function reazione(o) { const p = per(o.id); if (!p || !(ospite || (scena && scena.foto && (scena.foto() || {}).n === 'podio'))) return; if (INS && !ospite) INS.invia({ r: { id: o.id, k: o.k } }); bolle = bolle.filter(b => tempo - b.t < 2.6); if (bolle.length > 15) return; const L0 = bolle.filter(b => b.s < 0).length, s = L0 * 2 > bolle.length ? 1 : -1; bolle.push({ p, k: o.k, t: tempo, s, x: 44 + Math.random() * 74, w: Math.random() * 6 }); const n = REAZIONI.LISTA[o.k][0]; n === 'puzza' ? VIVI.puzzetta(p.colore, .35) : VIVI.fx(n); }
-function disegnaBolle() { const c = MONDO.c; for (const b of bolle) { const e = (tempo - b.t) / 2.5; if (e >= 1) continue; const x = b.s < 0 ? b.x : L - b.x, y = 610 - 400 * (1 - (1 - e) ** 1.7), z = Math.min(1, e * 9) * (1 + .25 * Math.max(0, 1 - Math.abs(e - .1) * 12)); c.save(); c.globalAlpha = Math.min(1, (1 - e) * 3.2); c.translate(x + Math.sin(tempo * 3 + b.w) * 10, y); c.rotate(Math.sin(tempo * 4 + b.w) * .12); c.save(); c.scale(z, z); REAZIONI.disegna(c, b.k, 37, tempo); c.restore(); c.rotate(-Math.sin(tempo * 4 + b.w) * .12); S.etichetta(0, 52, b.p.nome, colore(b.p), 15); c.restore(); } }
 function vela(t, s) { $('vela') && $('vela').remove(); const d = document.createElement('div'); d.className = 'vela'; d.id = 'vela'; d.innerHTML = `<h2>${esc(t)}</h2><p>${esc(s)}</p>`; $('palco').append(d); }
 function comando(o) {
   const p = per(o.id); if (!p || p !== capo()) return; SUONI.accendi();
@@ -223,7 +219,7 @@ let pannello = null, vistoP = 0;
 function apriPannello() { pannello = document.createElement('div'); pannello.className = 'prestazioni'; $('tv').append(pannello); prestazioni(); }
 function prestazioni() { const q = MONDO.stato(), hz = devicePixelRatio || 1; pannello.textContent = `${q.fps} fotogrammi al secondo${q.a30 ? ' (massimo 30)' : ''} · grafica ${window.LEGGERO ? 'leggera' : 'piena'} · ${q.punti} · gradino ${q.grado} su ${q.tutti} · schermo ${Math.round(innerWidth * hz)}×${Math.round(innerHeight * hz)} · ${q.scheda}`; }
 addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'p' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !scena || /INPUT|TEXTAREA/.test((e.target || {}).tagName)) return; if (pannello) { pannello.remove(); return void (pannello = null); } apriPannello(); });
-function giro(ms) { requestAnimationFrame(giro); const dt = MONDO.scandisci(ms); if (dt === null) return; if (pannello && ms - vistoP > 500) { vistoP = ms; prestazioni(); } if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } if (INS && INS.dopoPasso(ms, dt)) return; MONDO.inizio(scala); scena.disegna(dt); disegnaBolle(); MONDO.fine(); }
+function giro(ms) { requestAnimationFrame(giro); const dt = MONDO.scandisci(ms); if (dt === null) return; if (pannello && ms - vistoP > 500) { vistoP = ms; prestazioni(); } if (!scena) return; tempo += dt; if (collegata) { scena.t += dt; const s = scena; s.passo && s.passo(dt); if (s !== scena) { scena.t = 0; } } if (INS && INS.dopoPasso(ms, dt)) return; MONDO.inizio(scala); scena.disegna(dt); MONDO.fine(); }
 // Chi guarda dal proprio dispositivo: riceve scene, suoni e tocchi da chi guida.
 function quadro(q) { const v = { n: q.n, a: q.a, piano: true, passo(dt) { for (const p of P) if (p.pz > 0) p.pz -= dt; const a = this.a; if (this.n !== 'tabellone' || !a) return; if (!this.v) this.v = { ...a.vis }; for (const i in a.vis) { const d = a.vis[i] - (this.v[i] ?? a.vis[i]); this.v[i] = Math.abs(d) > 6 ? a.vis[i] : (this.v[i] ?? a.vis[i]) + d * Math.min(1, dt * 9); } for (const d of a.dadi || []) { d.t = (d.t || 0) + dt; d.f = d.fermo ? (d.f || 0) + dt : 0; if (!d.fermo) d.v = d.facce[Math.random() * d.facce.length | 0]; } }, ui: () => null, disegna() { const a = this.n === 'tabellone' ? { ...this.a, vis: this.v || this.a.vis } : this.a; if (QUADRI[this.n]) QUADRI[this.n](a, this.t); } }; v.t = q.t || 0; return v; }
 function riceve(d) {
@@ -233,7 +229,6 @@ function riceve(d) {
   if (d.g && P.length) { const m = d.g, gioco = SINC.cucina(m.r, i => per(i) || { id: i, nome: '?', colore: 0 }), g = m.r.g.map(per).filter(Boolean), sq = m.r.sq && m.r.sq.map(q => q.map(i => per(i) || { id: i })); cfg.livello = m.r.liv; const s = campo(m.r.id, gioco, g, sq, m.prova || undefined); INS.unisciti(s.si, m); scena = s; s.t = 0; VIVI.piano(true); VIVI.zitta(!!s.zitta); INS.inizio(s); }
   if (d.q) { if (scena && scena.n === d.q.n && scena.n !== 'esito') { const v = (scena.a || {}).dadi, a = d.q.a; if (v && a && a.dadi) a.dadi.forEach((x, i) => { if (v[i] && v[i].id === x.id) { x.t = v[i].t; x.f = v[i].f; if (!x.fermo) x.v = v[i].v; } }); scena.a = a; if (d.q.nuovo) scena.t = d.q.t || 0; } else { scena = quadro(d.q); VIVI.zitta(false); } }
   if (d.f) for (const [n, ...a] of d.f) { if (n === '_pz') { const p = per(a[0]); if (p) p.pz = .8; } else if (VIVI[n]) VIVI[n](...a); }
-  if (d.r) reazione(d.r);
 }
 if (INS) INS.tv = { get scena() { return scena; }, get gente() { return P; }, get capo() { return ospite ? INS.capo : capo() && capo().id; }, get codice() { return stanza && stanza.code; }, per, riceve, get ospite() { return ospite; }, spara(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }, chiudi() { ospite = true; if (ws) { ws.onclose = null; ws.close(); } $('vela') && $('vela').remove(); },
   diventa(d) { ospite = false; scena = null; collegata = false; partita = null; P = []; mem.set(d); collega(); }, colore };
