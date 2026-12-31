@@ -36,7 +36,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 5. **Lancio dello scoiattolo** — Vola più lontano in due manche con quattro spinte decrescenti per lancio e funghi elastici; il fungo d'oro fa un super salto. Sulla pista c'è la bandierina del record; in basso una barra mostra in diretta chi vola e dove sono atterrati gli altri in quel turno. Alla fine lo scoiattolo rotola: se tocca un fungo riparte.
 6. **Il raccolto** — Prendi le ghiande nel cerchio (+2, d'oro +5) ed evita le api. Accelera fino alla fine.
 7. **Tra le nuvole** — Resta nella fascia verde. Tieni premuto per salire e lascia per scendere.
-8. **Scatto nel bosco** — Tocca per accelerare e fai raffreddare la barra prima del rosso.
+8. **Scatto nel bosco** — Sentiero in discesa visto alle spalle: tocca per accelerare e rallenta prima che la barra della fatica diventi rossa.
 9. **Tiro al centro** — Tocca quando i due indicatori coincidono.
 10. **La banda del bosco** — Batti quando la ghianda arriva sul tamburo: normale un tocco, doppia due, lunga tieni premuto, ape fermo. Dieci di fila raddoppiano i punti, il finale vale doppio.
 11. **Ripeti il ritmo** — Ascolta il gufo e ripeti il ritmo insieme agli altri. Cinque ritmi, da 3 a 6 colpi: nei primi due i colpi restano segnati.

@@ -267,7 +267,7 @@ class Volley extends Base {
 const prove={
  raccolta:['Il raccolto','Prendi le ghiande ed evita le api.','Tocca quando entra nel cerchio: ghianda +2, d’oro +5','Api e prese sbagliate: -1. Diventa sempre più veloce','Prendi'],
  razzo:['Tra le nuvole','Resta nella corrente verde che sale e scende.','Tieni premuto per salire','Lascia per scendere. Evita il soffitto','Vola'],
- sprint:['Scatto nel bosco','Vince chi corre più lontano senza surriscaldarsi.','Tocca a ripetizione per accelerare','Fai raffreddare la barra prima del rosso','Corri'],
+ sprint:['Scatto nel bosco','Vince chi corre più lontano senza sfinirsi.','Tocca a ripetizione per accelerare','Sopra la testa hai la barra della fatica: rallenta prima del rosso','Corri'],
  mira:['Tiro al centro','Il mirino si muove da solo: tocca quando è sul bersaglio.','Un tocco lancia la ghianda dove si trova il mirino','Più sei vicino al centro, più punti fai','Lancia'],
  memoria:['Conta le lucciole','Conta solo i lampi della tua lucciola!','Guarda la lucciola sopra il tuo scoiattolo','Al segnale, un tocco per ogni lampo. Cinque turni','Ripeti'],
  pesca:['Pesca al lago','Prendi il pesce solo quando abbocca.','Tieni per calare la lenza','Rilascia sul verde: chi tira prima prende di più. Sulla finta perdi un punto','Pesca'],
@@ -851,13 +851,13 @@ function comando(id,G,pid){
    return {...hint('Puzzetta',o.aria<1?'In ricarica…':'Vicino alla ghianda: tiro lungo',o.aria<1?'attesa':'via'),leva:true};
  }
  if(id==='orso')return o.arrivo?hint('Arrivato','Guarda la TV','attesa'):o.via>0?hint('Scappa!','L’orso ti ha visto','stop'):G.stato==='dorme'?hint('Cammina','Tieni premuto','via'):hint('Lascia!','Resta immobile','stop');
- if(o.lock>0)return hint('Pausa',id==='sprint'?'Raffreddati':'Attendi il prossimo tentativo','attesa');
+ if(o.lock>0)return hint('Pausa',id==='sprint'?'Riprendi fiato':'Attendi il prossimo tentativo','attesa');
  if(o.used)return hint(o.delta>0?'Preso!':'Mancato','Aspetta il prossimo segnale','attesa');
  switch(id){
   case 'raccolta':if(G.ape)return hint('Ape!','Non toccare','stop');if(Math.abs(f-1.56)<.30)return hint(G.tipo==='oro'?'Oro!':'Prendi!',G.tipo==='oro'?'Vale 5 punti':'Un tocco','via');break;
   case 'lampi':return f>=G.signal?hint('VIA!','Tocca subito','via'):hint('Aspetta','Chi anticipa perde il punto','stop');
   case 'pesca':return f>=G.signal&&f<G.signal+(G.variante?.41:.63)?hint('Lascia!','Il pesce ha abboccato','via'):hint('Tieni','Lascia quando abbocca');
-  case 'sprint':return o.val>.79?hint('Rallenta','Lascia raffreddare','stop'):hint('Corri','Tocca a ripetizione');
+  case 'sprint':return o.val>.79?hint('Rallenta','Riprendi fiato','stop'):hint('Corri','Tocca a ripetizione');
   case 'forno':if(Math.abs(o.val-o.target)<o.verde)return hint('Lascia!','Biscotto pronto','via');break;
   case 'mira':if(Math.abs(o.val-o.target)<.14)return hint('Lancia!','Centra il bersaglio','via');break;
   case 'razzo':return hint('Vola','Tieni per salire · Lascia per scendere');
