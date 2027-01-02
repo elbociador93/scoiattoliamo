@@ -59,11 +59,144 @@ function coccodrillo(x, y, z, s, t) { const q = prendi('cocco', () => { const g 
 function pesce(x, y, z, s, t, verso, col) { const q = prendi('pesce', () => { const m = new T.MeshStandardMaterial({ color: '#ff8a1f', roughness: .45 }), g = new T.Group(), c = new T.Group(); g.add(palla(m, 0, 0, 0, .72, .46, .3), palla(matC('#fff4d9'), .1, -.12, 0, .55, .3, .26)); for (const a of [-1, 1]) g.add(palla(matC('#ffffff'), .42, .12, a * .22, .13, .14, .08), palla(matC('#2a1712'), .47, .12, a * .28, .07, .08, .05)); c.position.x = -.65; for (const a of [-1, 1]) { const o = palla(m, -.25, a * .2, 0, .34, .15, .07); o.rotation.z = -a * .6; c.add(o); } g.add(c, palla(m, -.05, .45, 0, .3, .16, .06)); g.userData = { m, c }; return g; }); q.userData.m.color.set(col); q.position.set(x, y, z); q.scale.setScalar(s); q.rotation.set(0, verso > 0 ? 0 : Math.PI, 0); q.userData.c.rotation.y = Math.sin(t * 9) * .5; return q; }
 // ---- Alberi, prati, colline
 const CH = ['#e58a2b', '#d7602a', '#efb53a', '#7fae45', '#b7b53d', '#c9482c'];
-function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = new T.InstancedMesh(new T.CylinderGeometry(.24, .42, 3, 9), mat('#7a4c2c'), n), k = W.LEGGERO ? 7 : 10, ch = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff', roughness: 1 }), n * k), o = new T.Object3D(), q = new T.Color(); let j = 0;
-  posti.forEach(([x, z, s = 1, y = 0], i) => { o.rotation.set(0, i, .19*Math.sin(i*12)); o.position.set(x, y + 1.4 * s, z); o.scale.set(s, s, s); o.updateMatrix(); tr.setMatrixAt(i, o.matrix); const h = CH[Math.floor(R() * CH.length)]; for (let a = 0; a < k; a++) { const w = a * 2.39996, u = a === k - 1; o.position.set(x + (u ? 0 : Math.cos(w) * .95 * s), y + (u ? 4.9 : 3.05 + R() * 1.58) * s, z + (u ? 0 : Math.sin(w) * .95 * s)); const e = (u ? 1.35 : .69 + R() * .62) * s; o.scale.set(e, e * (.7+R()*.48), e); o.updateMatrix(); ch.setMatrixAt(j, o.matrix); q.set(h).offsetHSL((R() - .5) * .02, 0, (R() - .5) * .07); ch.setColorAt(j++, q); } }); tr.castShadow = ch.castShadow = true; ch.receiveShadow = true; tr.frustumCulled = ch.frustumCulled = false; g.add(tr, ch);
+// Dati condivisi da tutti i boschi. Ogni chioma resta una sola istanza.
+let chiomaGeo, legnoVivo, suoloGeo, manto, cortecciaHD, fogliaGeo;
+function chioma() {
+  if (chiomaGeo) return chiomaGeo;
+  const R = seme(123), P = [], N = [], C = [], v = new T.Vector3();
+  function vert(p,n,k) {
+    P.push(p.x,p.y,p.z); N.push(n.x,n.y,n.z);
+    const luce = k * (.78 + .23 * n.y);
+    C.push(luce, luce * (.98 + .05*n.y), luce * (.94 - .08*n.y));
+  }
+  function raggio(p) {
+    return .86 + .063*Math.sin(p.x*11+p.z*5)*Math.cos(9*p.y) + .065*Math.sin(7*p.z-5*p.y);
+  }
+  const base = new T.IcosahedronGeometry(1,2).attributes.position;
+  for(let i=0;i<base.count;i++) {
+    v.fromBufferAttribute(base,i);
+    vert(v.clone().multiplyScalar(raggio(v)),v,.76+.14*R());
+  }
+  // Rametti di foglie ai bordi: silhouette frastagliata e sottobosco in ombra.
+  const a = new T.Vector3(), b = new T.Vector3(), up = new T.Vector3(0,1,0);
+  for(let i=0;i<34;i++){
+    const y = 1-(i+.5)/17, s = Math.sqrt(1-y*y), w = i*2.399963;
+    v.set(Math.sin(w)*s,y,Math.cos(w)*s);
+    a.crossVectors(v,up).normalize(); b.crossVectors(v,a);
+    const p = v.clone().multiplyScalar(raggio(v)-.052);
+    for(const dir of [-1,1]){
+      const u = a.clone().multiplyScalar(dir*(.09+.13*R()));
+      const tip = p.clone().addScaledVector(v,.13+.2*R()).add(u).addScaledVector(b,.2*R()-.08);
+      const mid = p.clone().lerp(tip,.5), k = .85+.52*R();
+      const l = mid.clone().addScaledVector(b,.075), r = mid.clone().addScaledVector(b,-.075);
+      const n = v.clone().addScaledVector(up,.38).addScaledVector(a,dir*.4).normalize();
+      vert(p,n,.58); vert(dir>0?r:l,n,k); vert(tip,n,k*1.24);
+      vert(p,n,.58); vert(tip,n,k*1.24); vert(dir>0?l:r,n,k*.89);
+    }
+  }
+  chiomaGeo = new T.BufferGeometry();
+  for(const [key,d] of [['position',P],['normal',N],['color',C]])
+    chiomaGeo.setAttribute(key,new T.Float32BufferAttribute(d,3));
+  return chiomaGeo;
+}
+function troncoVivo() {
+  if(!legnoVivo) {
+    const map = corteccia();
+    legnoVivo = mat('#f3e2d5',{map,bumpMap:map,bumpScale:.21,roughness:.96});
+  }
+  return legnoVivo;
+}
+// Erba in piccoli ciuffi. Il centro resta sgombro per i minigiochi.
+function erba(g,y){
+  if(!suoloGeo){
+    const R=seme(725), P=[], C=[], N=[], col=new T.Color();
+    for(let i=0;i<4200;i++){
+      const x=R()*40-20,z=R()*26-17;
+      if(Math.abs(x)<9 && Math.abs(z)<6)continue;
+      const bordo=Math.min(1, Math.max(Math.abs(x)/10,Math.abs(z)/7));
+      const h=(.026+R()*.16)*(.21+.79*bordo*bordo);
+      col.set(['#7da833','#b5c759','#669545','#8fb44a','#d2cd6c'][i%5]);
+      for(let j=0;j<4;j++){
+        const a=6.28*R(), dx=Math.cos(a), dz=Math.sin(a), w=.01+.018*R();
+        const X=x+R()*.2,Z=z+R()*.2, H=h*(.55+R()*.69);
+        P.push(X-w*dz,-.005,Z+w*dx, X+w*dz,-.005,Z-w*dx, X+.48*H*dx,H,Z+.48*H*dz);
+        for(const k of [.52,.61,1.35]){
+          C.push(k*col.r,k*col.g,k*col.b); N.push(.28*dx,.96,.28*dz);
+        }
+      }
+    }
+    suoloGeo=new T.BufferGeometry();
+    for(const [key,d] of [['position',P],['normal',N],['color',C]])
+      suoloGeo.setAttribute(key,new T.Float32BufferAttribute(d,3));
+    manto=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  }
+  const o=new T.Mesh(suoloGeo,manto);o.position.y=y;o.receiveShadow=true;g.add(o);
+}
+const prati = new Map();
+function tappeto(col) {
+  if(prati.has(col))return prati.get(col);
+  const t=tela(1024,1024,(x,w,h)=>{
+    const R=seme(902);
+    x.fillStyle=col;x.fillRect(0,0,w,h);
+    // Macchie di luce filtrata, ripetute anche ai bordi per nascondere le giunzioni.
+    for(let i=0;i<360;i++){
+      const px=R()*w,py=R()*h,r=9+R()*92;
+      for(const u of [px,px+(px<w/2?w:-w)]) for(const v of [py,py+(py<h/2?h:-h)]){
+        if(u+r<0||u-r>w||v+r<0||v-r>h) continue;
+        const grad=x.createRadialGradient(u,v,0,u,v,r);
+        const c=i%3?'31,68,34':'255,239,134';
+        grad.addColorStop(0,'rgba('+c+',.27)'); grad.addColorStop(1,'rgba('+c+',0)');
+        x.fillStyle=grad;x.fillRect(u-r,v-r,r*2,r*2);
+      }
+    }
+    for(let i=0;i<36000;i++){
+      const px=R()*w,py=R()*h;
+      x.strokeStyle=i%2?'rgba(246,236,136,.23)':'rgba(34,68,31,.22)';
+      x.lineWidth=.6+1.6*R();x.beginPath();x.moveTo(px,py);
+      x.lineTo(px+R()*7-3,py+1+R()*4);x.stroke();
+    }
+  });
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(16,16);
+  prati.set(col,t);return t;
+}
+function scorza(){
+  if(cortecciaHD)return cortecciaHD;
+  const t=tela(512,512,(x,w,h)=>{
+    const R=seme(61);x.fillStyle='#885135';x.fillRect(0,0,w,h);
+    for(let i=0;i<1450;i++){
+      const px=R()*w, py=R()*h, a=R()*7, b=R()*12;
+      const l=i<85?280+R()*320:9+90*R();
+      const amp=i<85?6+R()*12:.5+R()*3;
+      x.lineWidth=amp;x.lineCap='round';
+      x.strokeStyle=i%3?'rgba(57,26,17,.34)':'rgba(240,166,96,.38)';
+      for(const v of [py,py-h,py-2*h]){
+        if(v+l<0)continue;
+        x.beginPath();
+        for(let j=0;j<=12;j++){
+          const y=v+j*l/12;
+          x.lineTo(px+8*Math.sin(y*Math.PI/128+a)+2*Math.sin(y*Math.PI/32+b),y);
+        }
+        x.stroke();
+      }
+    }
+  });
+  t.wrapS=t.wrapT=T.RepeatWrapping;return cortecciaHD=t;
+}
+function fogliaSecca(){
+  if(fogliaGeo)return fogliaGeo;
+  const geom=new T.BufferGeometry();
+  geom.setAttribute('position',new T.Float32BufferAttribute([
+    0,-.21,0, -.095,-.07,.028, 0,-.035,.006, .095,-.07,.031,
+    -.082,.073,.047, 0,.09,.019, .082,.073,.044, 0,.21,.067
+  ],3));
+  geom.setIndex([0,2,1,0,3,2,1,2,4,4,2,5,2,3,6,2,6,5,4,5,7,5,6,7]);
+  geom.computeVertexNormals();return fogliaGeo=geom;
+}
+function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = new T.InstancedMesh(new T.CylinderGeometry(.24, .42, 3, 9), W.LEGGERO ? mat('#7a4c2c') : troncoVivo(), n), k = W.LEGGERO ? 7 : 8, ch = new T.InstancedMesh(W.LEGGERO ? new T.IcosahedronGeometry(1, 2) : chioma(), new T.MeshStandardMaterial({ color: '#fff', roughness: 1, vertexColors: !W.LEGGERO, side: W.LEGGERO ? T.FrontSide : T.DoubleSide, shadowSide: T.FrontSide }), n * k), o = new T.Object3D(), q = new T.Color(); let j = 0;
+  posti.forEach(([x, z, s = 1, y = 0], i) => { o.rotation.set(0, i, .19*Math.sin(i*12)); o.position.set(x, y + 1.4 * s, z); o.scale.set(s, s, s); o.updateMatrix(); tr.setMatrixAt(i, o.matrix); const h = CH[Math.floor(R() * CH.length)]; for (let a = 0; a < k; a++) { const w = a * 2.39996, u = a === k - 1; o.position.set(x + (u ? 0 : Math.cos(w) * .95 * s), y + (u ? 4.9 : 3.05 + R() * 1.58) * s, z + (u ? 0 : Math.sin(w) * .95 * s)); const e = (u ? 1.35 : .69 + R() * .62) * s; o.scale.set(e, e * (.7+R()*.48), e); o.updateMatrix(); ch.setMatrixAt(j, o.matrix); q.set(h).offsetHSL((R() - .5) * .02, 0, (R() - .5) * .07); ch.setColorAt(j++, q); } }); tr.receiveShadow = !W.LEGGERO; tr.castShadow = ch.castShadow = true; ch.receiveShadow = true; tr.frustumCulled = ch.frustumCulled = false; g.add(tr, ch);
   // Rami e felci raggruppati in due sole chiamate.
   const nf=W.LEGGERO?5:28, foglie=new T.InstancedMesh(new T.SphereGeometry(1,6,4),mat('#ffffff'),n*nf);
-  const rami=new T.InstancedMesh(new T.CylinderGeometry(.065,.19,1.94,7),mat('#784a2a'),n*2);
+  const rami=new T.InstancedMesh(new T.CylinderGeometry(.065,.19,1.94,7),W.LEGGERO ? mat('#784a2a') : troncoVivo(),n*2);
   posti.forEach(([x,z,s=1,y=0],i)=>{
     for(let k=0;k<2;k++){
       const d=k?1:-1; o.position.set(x+d*.53*s,y+2.42*s,z);
@@ -79,15 +212,46 @@ function foresta(g, posti, s0 = 3) { const R = seme(s0), n = posti.length, tr = 
   });
   foglie.receiveShadow=true;g.add(rami,foglie); }
 const siepe = (z, x0, x1, passo, s, sd = 1) => { const R = seme(sd), a = []; for (let x = x0; x <= x1; x += passo) a.push([x + (R() - .5) * passo * .6, z - R() * 4, s * (.85 + R() * .45)]); return a; };
-function prato(g, col = '#86bd4d', y = 0) { const t = tela(512, 512, (x, w, h) => { x.fillStyle = col; x.fillRect(0, 0, w, h); const R = seme(8); for (let i = 0; i < 900; i++) { x.fillStyle = ['rgba(255,240,150,.16)', 'rgba(50,95,30,.14)', 'rgba(230,140,40,.22)'][i % 3]; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 9, 2 + R() * 3, R() * 3, 0, 7); x.fill(); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); const m = new T.Mesh(new T.CircleGeometry(110, 48), new T.MeshStandardMaterial({ map: t, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; g.add(m); }
+function prato(g, col = '#86bd4d', y = 0) {
+  if(!W.LEGGERO){
+    const t=tappeto(col);
+    const o=new T.Mesh(new T.CircleGeometry(110,48),mat('#fff',{map:t,roughness:1}));
+    o.rotation.x=-Math.PI/2;o.position.y=y;o.receiveShadow=true;g.add(o);erba(g,y);return;
+  }
+  const t = tela(512, 512, (x, w, h) => { x.fillStyle = col; x.fillRect(0, 0, w, h); const R = seme(8); for (let i = 0; i < 900; i++) { x.fillStyle = ['rgba(255,240,150,.16)', 'rgba(50,95,30,.14)', 'rgba(230,140,40,.22)'][i % 3]; x.beginPath(); x.ellipse(R() * w, R() * h, 3 + R() * 9, 2 + R() * 3, R() * 3, 0, 7); x.fill(); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); const m = new T.Mesh(new T.CircleGeometry(110, 48), new T.MeshStandardMaterial({ map: t, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; g.add(m); }
 function colline(g, z = -34) { const m1 = mat('#a9c65c'), m2 = mat('#8fb84f'); [[-30, 24, 9], [-8, 30, 11], [18, 26, 8], [38, 28, 12]].forEach(([x, w, h], i) => { const o = palla(i % 2 ? m1 : m2, x, -2, z - (i % 2) * 6, w * .7, h, 10); o.castShadow = false; g.add(o); }); }
-function nuvole(g, y = 15, z = -38) { const m = new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .35, roughness: 1, fog: false }); [[-22, 0, 1.3], [-4, 3, 1], [15, 1, 1.5], [31, 4, 1.1]].forEach(([x, dy, s]) => { for (const [a, b, e] of [[-2.1, -.2, 1.2], [0, .5, 1.8], [2.2, 0, 1.3], [.9, -.5, 1.4]]) { const o = palla(m, x + a * s, y + dy + b * s, z, e * s * 1.2, e * s * .8, e * s); o.castShadow = false; g.add(o); } }); }
+// Nubi illuminate da sinistra, con una base più fredda e margini traslucidi.
+let nubiLontane;
+function banco(i){
+  const R=seme(471+i);
+  return tela(512,192,(x,w,h)=>{
+    for(let n=0;n<570;n++){
+      const u=58+394*R(),onda=Math.sin((u-58)*Math.PI/394);
+      const top=onda*(45+28*Math.sin(u*.035+i)+17*Math.cos(u*.044));
+      const v=135-top*R()+R()*12,r=8+R()*34;
+      const g=x.createRadialGradient(u,v,0,u,v,r);
+      const rgb=v>123?'197,214,229':v<92?'255,254,246':'252,245,236';
+      g.addColorStop(0,'rgba('+rgb+',.48)');g.addColorStop(1,'rgba('+rgb+',0)');
+      x.fillStyle=g;x.fillRect(u-r,v-r,r*2,r*2);
+    }
+  });
+}
+function nuvole(g, y = 15, z = -38) {
+  if(!W.LEGGERO){
+    if(!nubiLontane)nubiLontane=[0,1,2].map(i=>new T.SpriteMaterial({
+      map:banco(i),transparent:true,opacity:.87,fog:false,depthWrite:false,toneMapped:false
+    }));
+    [[-24,-1,18],[-5,3,14],[14,.2,21],[33,4,13]].forEach(([x,dy,w],i)=>{
+      const o=new T.Sprite(nubiLontane[i%3]);o.position.set(x,y+dy,z);o.scale.set(w,w*.375,1);g.add(o);
+    });return;
+  }
+  const m = new T.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .35, roughness: 1, fog: false }); [[-22, 0, 1.3], [-4, 3, 1], [15, 1, 1.5], [31, 4, 1.1]].forEach(([x, dy, s]) => { for (const [a, b, e] of [[-2.1, -.2, 1.2], [0, .5, 1.8], [2.2, 0, 1.3], [.9, -.5, 1.4]]) { const o = palla(m, x + a * s, y + dy + b * s, z, e * s * 1.2, e * s * .8, e * s); o.castShadow = false; g.add(o); } }); }
 function fungo(g, x, z, s = 1, col = '#dc3b30', y = 0) { const G = tornio([[0, -.1], [.3, -.12], [.62, -.02], [.55, .25], [.3, .45], [0, .52]]); const q = new T.Group(); q.add(mesh(tornio([[0, 0], [.22, 0], [.17, .3], [.2, .62], [0, .64]]), mat('#fff0d2')), mesh(G, mat(col, { roughness: .5 }), 0, .62, 0)); for (const [a, b, e] of [[0, .51, 0], [.32, .35, .2], [-.34, .34, .18], [.05, .27, .48], [-.2, .35, -.35]]) q.add(palla(mat('#fff'), a, .62 + b, e, .1, .05, .1)); q.position.set(x, y, z); q.scale.setScalar(s); g.add(q); }
 function sasso(g, x, z, s) { const o = mesh(new T.DodecahedronGeometry(1, 1), mat('#a3a08f'), x, s * .2, z, s, s * .62, s * .85); o.rotation.y = x; g.add(o); }
 const cerchi = (d = '#e8c08a', n = 9) => tela(512, 512, (x, w) => { x.fillStyle = d; x.fillRect(0, 0, w, w); x.strokeStyle = '#b07a41'; const R = seme(4); for (let i = 1; i <= n; i++) { x.lineWidth = 3 + (i % 3) * 2; x.beginPath(); for (let k = 0; k <= 70; k++) { const a = k / 70 * 6.283, q = i / n * 238 * (1 + .018 * Math.sin(a * 3 + i) + .012 * Math.sin(a * 7)); x.lineTo(256 + Math.cos(a) * q, 256 + Math.sin(a) * q); } x.stroke(); } x.strokeStyle = 'rgba(130,80,35,.5)'; x.lineWidth = 3; for (let i = 0; i < 9; i++) { const a = R() * 6.283, p = 60 + R() * 80; x.beginPath(); x.moveTo(256 + Math.cos(a) * p, 256 + Math.sin(a) * p); x.lineTo(256 + Math.cos(a + .05) * 236, 256 + Math.sin(a + .05) * 236); x.stroke(); } });
-const corteccia = () => { const t = tela(512, 256, (x, w, h) => { x.fillStyle = '#8a5733'; x.fillRect(0, 0, w, h); const R = seme(6); for (let i = 0; i < 70; i++) { x.strokeStyle = i % 2 ? '#6b3f22' : '#a66f44'; x.lineWidth = 4 + R() * 8; const a = R() * w; x.beginPath(); x.moveTo(a, 0); x.bezierCurveTo(a + 14, h * .3, a - 14, h * .7, a + 5, h); x.stroke(); } }); t.wrapS = T.RepeatWrapping; return t; };
+const corteccia = () => { if (!W.LEGGERO) return scorza(); const t = tela(512, 256, (x, w, h) => { x.fillStyle = '#8a5733'; x.fillRect(0, 0, w, h); const R = seme(6); for (let i = 0; i < 70; i++) { x.strokeStyle = i % 2 ? '#6b3f22' : '#a66f44'; x.lineWidth = 4 + R() * 8; const a = R() * w; x.beginPath(); x.moveTo(a, 0); x.bezierCurveTo(a + 14, h * .3, a - 14, h * .7, a + 5, h); x.stroke(); } }); t.wrapS = T.RepeatWrapping; return t; };
 function ceppo(r0, h, n = 40) { const m = new T.MeshStandardMaterial({ map: corteccia(), roughness: 1 }), o = new T.Mesh(new T.CylinderGeometry(r0, r0 * 1.08, h, n), [m, new T.MeshStandardMaterial({ map: cerchi(), roughness: .9 }), m]); o.castShadow = o.receiveShadow = true; return o; }
-function foglie(g, n, ax, az, y = .03, buco = 0) { const f = new T.CircleGeometry(.16, 5), m = new T.InstancedMesh(f, new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide }), n), o = new T.Object3D(), R = seme(12), q = new T.Color(); for (let i = 0; i < n; i++) { let x, z, k = 0; do { x = (R() - .5) * ax; z = (R() - .5) * az; } while (buco && Math.abs(x) < buco && Math.abs(z) < buco * .5 && ++k < 20); o.position.set(x, y, z); o.rotation.set(-1.57 + (R() - .5) * .5, (R() - .5) * .5, R() * 6); o.scale.set(.8 + R(), .6 + R() * .5, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, q.set(CH[i % 6])); } m.receiveShadow = true; g.add(m); }
+function foglie(g, n, ax, az, y = .03, buco = 0) { const f = W.LEGGERO ? new T.CircleGeometry(.16, 5) : fogliaSecca(), m = new T.InstancedMesh(f, new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide }), n), o = new T.Object3D(), R = seme(12), q = new T.Color(); for (let i = 0; i < n; i++) { let x, z, k = 0; do { x = (R() - .5) * ax; z = (R() - .5) * az; } while (buco && Math.abs(x) < buco && Math.abs(z) < buco * .5 && ++k < 20); o.position.set(x, y, z); o.rotation.set(-1.57 + (R() - .5) * .5, (R() - .5) * .5, R() * 6); o.scale.set(.8 + R(), .6 + R() * .5, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, q.set(CH[i % 6])); } m.receiveShadow = true; g.add(m); }
 // Tronco che cresce sotto lo scoiattolo nella classifica: h è l'altezza, k quanto è appena stato colpito da una ghianda
 let gCre; function crescente(x, z, r0, h, col, k = 0) { const q = prendi('crescente', () => { gCre = gCre || [new T.CylinderGeometry(1, 1.07, 1, 36).translate(0, .5, 0), new T.MeshStandardMaterial({ map: corteccia(), roughness: 1 }), new T.MeshStandardMaterial({ map: cerchi(), roughness: .9 }), new T.TorusGeometry(1, .085, 10, 40).rotateX(Math.PI / 2)]; const g = new T.Group(), o = new T.Mesh(gCre[0], [gCre[1], gCre[2], gCre[1]]), m = new T.MeshStandardMaterial({ roughness: .4 }), a = new T.Mesh(gCre[3], m), b = new T.Mesh(gCre[3], m); o.castShadow = o.receiveShadow = a.castShadow = true; g.add(o, a, b); g.userData = { o, a, b, m }; return g; }), u = q.userData, R = r0 * (1 + k * .13); q.position.set(x, 0, z); u.o.scale.set(R, h * (1 - k * .05), R); u.a.scale.set(R, 1, R); u.a.position.y = h * (1 - k * .05) - .02; u.b.scale.set(R * 1.05, .8, R * 1.05); u.b.position.y = .08; u.m.color.set(col); u.m.emissive.set(col); u.m.emissiveIntensity = .12 + k * .8; }
 // Montagna: nuvolette basse, uccelli, bandiera e neve
@@ -99,8 +263,38 @@ let gPal; function palloncino(x, y, z, r0, col) { const q = prendi('palloncino',
 let gSbu; function sbuffo(x, y, z, r0, a) { const q = prendi('sbuffo', () => { gSbu = gSbu || new T.IcosahedronGeometry(1, 2); return new T.Mesh(gSbu, new T.MeshStandardMaterial({ color: '#f3ede4', transparent: true, roughness: 1, depthWrite: false })); }); q.position.set(x, y, z); q.scale.setScalar(r0); q.material.opacity = a; }
 // Bolla dello scudo sul tabellone
 let gBolla; function bolla(x, y, z, s, t) { const q = prendi('bolla', () => { gBolla = gBolla || [new T.SphereGeometry(1, 28, 18), new T.MeshStandardMaterial({ color: '#8fe3ff', transparent: true, opacity: .2, roughness: .1, metalness: .2, emissive: '#2aa7d8', emissiveIntensity: .25, depthWrite: false }), new T.TorusGeometry(1.01, .035, 8, 44), new T.MeshBasicMaterial({ color: '#d8f7ff' })]; const g = new T.Group(), a = new T.Mesh(gBolla[2], gBolla[3]); g.add(new T.Mesh(gBolla[0], gBolla[1]), a); g.userData.a = a; return g; }); q.position.set(x, y, z); q.scale.setScalar(s * (1 + .03 * Math.sin(t * 4))); q.userData.a.rotation.set(1.57 + Math.sin(t * 1.3) * .35, Math.cos(t * 1.1) * .35, 0); }
+// Pulviscolo controluce, visibile nella radura del tramonto.
+let polvere;
+function pulviscolo(t) {
+  if(!polvere){
+    const R=seme(393), p=[], colori=[], origini=[];
+    for(let i=0;i<124;i++){
+      origini.push(R()*26-13,R()*8,-R()*12-1);
+      const luce=.5+.5*R();colori.push(luce,.84*luce,.42*luce);
+      p.push(0,0,0);
+    }
+    const map=tela(32,32,x=>{
+      const g=x.createRadialGradient(16,16,0,16,16,16);
+      g.addColorStop(0,'#fff');g.addColorStop(.24,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');
+      x.fillStyle=g;x.fillRect(0,0,32,32);
+    });
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(colori,3));
+    polvere=new T.Points(geo,new T.PointsMaterial({map,size:.22,vertexColors:true,
+      transparent:true,opacity:.76,depthWrite:false,blending:T.AdditiveBlending}));
+    polvere.userData.origini=origini;polvere.frustumCulled=false;sc.add(polvere);
+  }
+  polvere.visible=true;
+  const p=polvere.geometry.attributes.position, a=polvere.userData.origini;
+  for(let i=0;i<p.count;i++){
+    const u=t*(.35+.062*(i%6))+i;
+    p.setXYZ(i,a[3*i]+.68*Math.sin(u),a[3*i+1]+.47*Math.cos(1.3*u),a[3*i+2]+.35*Math.cos(u));
+  }
+  p.needsUpdate=true;
+}
 // Foglie che cadono: posizioni calcolate dal tempo, una sola mesh.
-let gFV; function foglieVive(t) { const N = 46, m = prendi('foglieV', () => { gFV = gFV || new T.CircleGeometry(.15, 5); const m = new T.InstancedMesh(gFV, new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide, emissive: '#7a3410', emissiveIntensity: .25 }), N), q = new T.Color(); for (let i = 0; i < N; i++) m.setColorAt(i, q.set(CH[i % 6])); m.frustumCulled = false; m.userData.o = new T.Object3D(); return m; }), o = m.userData.o;
+let gFV; function foglieVive(t) { if(!W.LEGGERO && (ora==="home"||ora==="classifica"))pulviscolo(t); const N = 46, m = prendi('foglieV', () => { gFV = gFV || (W.LEGGERO ? new T.CircleGeometry(.15, 5) : fogliaSecca()); const m = new T.InstancedMesh(gFV, new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide, emissive: '#7a3410', emissiveIntensity: .25 }), N), q = new T.Color(); for (let i = 0; i < N; i++) m.setColorAt(i, q.set(CH[i % 6])); m.frustumCulled = false; m.userData.o = new T.Object3D(); return m; }), o = m.userData.o;
   for (let i = 0; i < N; i++) { const a = i * 7.13 % 1, b = i * 3.37 % 1, v = .75 + a * .6, y = 10 - ((t * v + b * 10.5) % 10.5); o.position.set(((i * 5.71 % 21) - 10.5) + Math.sin(t * 1.1 + i) * .9 + (10 - y) * .16, y, -5 + (i * 2.93 % 12)); o.rotation.set(t * 1.7 + i, t * 1.2 + i * 2, Math.sin(t * 2 + i)); o.scale.setScalar(.8 + b * .7); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; }
 // ---- Orso
 let orso; function disOrso(x, z, st, t) { if (!orso) { const g = new T.Group(), p = mat('#7b4a2b'), ch = mat('#d9ad79'), n = mat('#24140f', { roughness: .25 }), bi = mat('#fff', { roughness: .3 }); const b = new T.Group(), h = new T.Group(); g.add(b, h); b.add(palla(p, .6, 1.5, 0, 2.6, 1.75, 2.1), palla(ch, -.9, 1.3, 0, 1.3, 1.25, 1.5)); for (const s of [-1, 1]) { b.add(palla(p, -1.7, .45, s * 1.35, 1, .5, .55), palla(p, 2.2, .5, s * 1.3, .9, .55, .6)); for (let i = -1; i < 2; i++) b.add(palla(bi, -2.6, .35, s * 1.35 + i * .25, .15, .1, .08)); }
@@ -120,8 +314,19 @@ const piatto = {
 // ---- Motore
 const mira = { p: new T.Vector3(0, 8, 14), l: new T.Vector3(), f: 40 }, adesso = { p: mira.p.clone(), l: mira.l.clone(), f: 40 };
 const M = W.MONDO = Object.assign({ scoiattolo, foglieVive, bolla, crescente, nuvoletta, uccello, palloncino, sbuffo, bandiera, neve, ostacolo, carrello, coccodrillo, pesce, ramo, corda, pignatta, alveare, tamburo, cesta, chicco, birillo, striscia, rullo, frecciaPiatta, oro: () => { const v = vasche.go; return v && v.l[v.n - 1]; }, fungone, palo, ape, cerchio, nube, freccia, anello, ghianda, pallone, orso: disOrso, prato, foresta, siepe, colline, nuvole, fungo, sasso, ceppo, cerchi, corteccia, foglie, tela, faiGhianda, seme, piatto, T, INK, CH,
-  avvia(cv3, cv2) { const op = { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }; r = new T.WebGLRenderer({ canvas: cv3, context: cv3.getContext('webgl2', op) || undefined, ...op }); r.shadowMap.enabled = !W.LEGGERO; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; c = cv2.getContext('2d'); M.c = c; sc = new T.Scene(); cam = new T.PerspectiveCamera(40, 16 / 9, .5, 160);
-    sc.background = tela(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#419ecc'); g.addColorStop(.55, '#ffe2ad'); g.addColorStop(1, '#ffe9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); sc.fog = new T.Fog('#ffe8ce', 20, 67); sc.add(M.cielo = new T.HemisphereLight('#e4f4ff', '#9a7d45', 1.9)); sole = new T.DirectionalLight('#ffe2b0', 2.5); sole.position.set(-11, 19, 8); sole.castShadow = !W.LEGGERO; Object.assign(sole.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 }); sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -.0006; sole.shadow.normalBias = .03; sole.shadow.radius=3;
+  avvia(cv3, cv2) { const op = { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }; r = new T.WebGLRenderer({ canvas: cv3, context: cv3.getContext('webgl2', op) || undefined, ...op }); r.shadowMap.enabled = !W.LEGGERO; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = W.LEGGERO ? T.NoToneMapping : T.NeutralToneMapping; c = cv2.getContext('2d'); M.c = c; sc = new T.Scene(); cam = new T.PerspectiveCamera(40, 16 / 9, .5, 160);
+    sc.background = tela(W.LEGGERO ? 8 : 1024, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#419ecc'); g.addColorStop(.55, '#ffe2ad'); g.addColorStop(1, '#ffe9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      if(!W.LEGGERO){
+        const glow=x.createRadialGradient(238,46,3,238,46,248);
+        glow.addColorStop(0,'#fff8df');glow.addColorStop(.12,'rgba(255,237,182,.66)');
+        glow.addColorStop(1,'rgba(255,244,209,0)');x.fillStyle=glow;x.fillRect(0,0,w,h);
+      }
+    }); sc.fog = new T.Fog('#ffe8ce', 20, 67); sc.add(M.cielo = new T.HemisphereLight('#e4f4ff', '#9a7d45', 1.9)); sole = new T.DirectionalLight('#ffe2b0', 2.5); sole.position.set(-11, 19, 8); sole.castShadow = !W.LEGGERO; Object.assign(sole.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 }); sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -.0006; sole.shadow.normalBias = .03; sole.shadow.radius=3;
+    if(!W.LEGGERO){
+      // La luce laterale separa il pelo dallo sfondo senza bruciare i bianchi.
+      const riflesso = new T.DirectionalLight('#c1dcff', .52);
+      riflesso.position.set(6,4,8);sc.add(riflesso);
+    }
     const bordo=new T.DirectionalLight('#ffda94',1.64);
     bordo.position.set(6,7,-9); sc.add(sole,sole.target,bordo); if (W.LEGGERO) M.grado(0); },
   // Sul proprio dispositivo la scena riempie anche gli schermi più larghi di 16:9; scritte e misure restano al centro.
@@ -137,7 +342,7 @@ const M = W.MONDO = Object.assign({ scoiattolo, foglieVive, bolla, crescente, nu
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); fn(w, h); c.restore(); st.p = adesso.p.clone(); st.l = adesso.l.clone(); st.f = adesso.f;
     const W0 = r.domElement.width / L; if (!i) { r.setScissorTest(false); r.clear(); } r.setScissorTest(true); r.setViewport(x * W0, (H - y - h) * W0, w * W0, h * W0); r.setScissor(x * W0, (H - y - h) * W0, w * W0, h * W0); r.render(sc, cam); M.reg = null; M.fatto = true; },
   vuota() { for (const t in vasche) { for (const o of vasche[t].l) (o.g || o).visible = false; vasche[t].n = 0; } for (const q of sco.values()) q.g.visible = false; },
-  inizio(k) { if (M.fatto) { M.fatto = false; r.setScissorTest(false); r.setViewport(0, 0, r.domElement.width, r.domElement.height); cam.aspect = L / H; cam.updateProjectionMatrix(); M.eraFetta = true; } else if (M.eraFetta) { M.eraFetta = false; M.stati = []; } M.viste = null; c.setTransform(k, 0, 0, k, (M.largo - 1) * L / 2 * k, 0); c.clearRect(-L, 0, L * 3, H); for (const t in vasche) { for (const o of vasche[t].l) (o.g || o).visible = false; vasche[t].n = 0; } for (const q of sco.values()) { q.g.visible = false; q.usato = 0; } if (orso) orso.g.visible = false; },
+  inizio(k) { if(polvere) polvere.visible=false; if (M.fatto) { M.fatto = false; r.setScissorTest(false); r.setViewport(0, 0, r.domElement.width, r.domElement.height); cam.aspect = L / H; cam.updateProjectionMatrix(); M.eraFetta = true; } else if (M.eraFetta) { M.eraFetta = false; M.stati = []; } M.viste = null; c.setTransform(k, 0, 0, k, (M.largo - 1) * L / 2 * k, 0); c.clearRect(-L, 0, L * 3, H); for (const t in vasche) { for (const o of vasche[t].l) (o.g || o).visible = false; vasche[t].n = 0; } for (const q of sco.values()) { q.g.visible = false; q.usato = 0; } if (orso) orso.g.visible = false; },
   // Schermo diviso: ogni vista ha la sua telecamera e il suo riquadro, in unità 1280x720.
   viste: null, cams: [], info: () => r.info.render,
   // Sul proprio dispositivo: una freccia sopra il tuo scoiattolo.
