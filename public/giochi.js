@@ -668,10 +668,13 @@ class Slalom extends Base {
   chiave(o) { return o.pts; }
 }
 
-// Miniera: carrelli sui binari in discesa, fino a 6 giocatori, ognuno nel suo riquadro. Vince chi arriva in fondo per primo.
+// Miniera: carrelli sui binari in discesa, massimo quattro riquadri per turno. Vince il tempo migliore.
 class Miniera extends Base {
-  constructor(g) {
-    super(g); this.L = 460; this.dur = 70; this.cose = []; let d = 34, u = false; while (d < this.L - 16) { const alto = !u && d > 80 && Math.random() < .36; u = alto; this.cose.push({ t: alto ? 'alto' : 'basso', d, i: this.cose.length, forma: Math.floor(Math.random() * 3) }); for (const e of [-.8, .8]) this.cose.push({ t: 'ghianda', d: d + e, y: alto ? 3.1 : 1.9, i: this.cose.length }); if (Math.random() < .6) for (const e of [8, 9.8, 11.6]) this.cose.push({ t: 'ghianda', d: d + e, y: .7, i: this.cose.length }); d += caso(23, 28); }
+  constructor(g, percorso) {
+    super(g); this.L = 460; this.dur = 70;
+    // Il tracciato è in sola lettura. Ciascun pilota conserva le proprie raccolte in fatte.
+    this.cose = percorso || [];
+    let d = 34, u = false; while (!percorso && d < this.L - 16) { const alto = !u && d > 80 && Math.random() < .36; u = alto; this.cose.push({ t: alto ? 'alto' : 'basso', d, i: this.cose.length, forma: Math.floor(Math.random() * 3) }); for (const e of [-.8, .8]) this.cose.push({ t: 'ghianda', d: d + e, y: alto ? 3.1 : 1.9, i: this.cose.length }); if (Math.random() < .6) for (const e of [8, 9.8, 11.6]) this.cose.push({ t: 'ghianda', d: d + e, y: .7, i: this.cose.length }); d += caso(23, 28); }
     g.forEach((p, i) => { const o = { p, i, x: 0, S: 0, v: 6, y: 0, vy: 0, salti: 0, male: 0, gh: 0, arrivo: 0, fatte: new Set(), delta: 0, esito: 0 }; o.giu = () => { if (o.arrivo || o.salti > 1) return; o.vy = o.salti ? 8.6 : 9.4; o.salti++; this.ev('passo'); }; o.su = () => {}; this.om.set(p.id, o); });
   }
   static h(d) { return -d * .2 + 2.6 * Math.sin(d / 15) + 1.1 * Math.sin(d / 6.7 + 1); }
@@ -729,7 +732,7 @@ const NUOVI = {
   canestro: { nome: 'Scoiattocanestro', C: Canestro, regola: 'Lanciati nel canestro dall’alto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti', 'In volo ogni tocco è una puzzetta. I tamburi ti lanciano verso il canestro e raddoppiano'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
   alveare: { nome: 'Passa l’alveare', C: Alveare, leva: true, regola: 'Non farti trovare con l’alveare in mano quando escono le api!', comandi: ['Muovi la rotella per correre. L’alveare passa da solo appena tocchi qualcuno', 'Tasto Puzzetta: uno scatto per scappare o raggiungere gli altri'] },
   cardio: { nome: 'Cardioscoiattolo', C: Cardio, regola: 'Raccogli ghiande senza inciampare. Vince chi arriva al traguardo con più ghiande.', comandi: ['Tocca per saltare, tocca ancora per il doppio salto', 'Ostacolo basso: un salto. Ostacolo alto: doppio salto'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
-  miniera: { nome: 'Miniera dorata', C: Miniera, regola: 'Giù per i binari della miniera: vince chi arriva in fondo per primo.', comandi: ['Un tocco salta gli ostacoli bassi, due tocchi quelli alti', 'Le ghiande danno velocità, gli urti la tolgono'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
+  miniera: { nome: 'Miniera dorata', C: Miniera, gruppo: 4, regola: 'Fino a 4 carrelli per turno. Vince chi completa la discesa nel minor tempo.', comandi: ['Un tocco salta gli ostacoli bassi, due tocchi quelli alti', 'Le ghiande danno velocità, gli urti la tolgono'], tasto: ['Salta', 'Due tocchi: doppio salto'] },
   slalom: { nome: 'Slalom sul fiume', C: Slalom, regola: 'Prendi le ghiande (+2) ed evita i coccodrilli (−1).', comandi: ['Tieni premuto per andare a destra', 'Lascia per andare a sinistra'], tasto: ['Destra', 'Lascia per andare a sinistra'] },
   centra: { nome: 'Centrascoiattolo', C: Centra, regola: 'Vola più vicino che puoi al centro del bersaglio: 5, 3 o 1 punto.', comandi: ['Tieni premuto quando la freccia è giusta, lascia per lanciarti. In volo: una puzzetta', 'Vicino a un piolo tocca per aggrapparti, poi riprendi la mira. Il tamburo raddoppia'], tasto: ['Mira', 'Tieni premuto quando la freccia è giusta'] },
 };
@@ -760,7 +763,7 @@ for(const [id,[nome,regola,a,b,testo]] of Object.entries(prove)){
 }
 GIOCHI.memoria.C=Lucciole;
 // Più di 6 (5 nella ghianda d'oro): due turni a tutto schermo. Bowling da 6 e lancio da 7: due partite insieme.
-for(const id of ['alveare','pesca','forno','memoria','banda','eco','tamburo','raccolta','lampi','orso','centra','pignatte','canestro','miniera','razzo','sprint','mira','equilibrio'])GIOCHI[id].gruppo=6;
+for(const id of ['alveare','pesca','forno','memoria','banda','eco','tamburo','raccolta','lampi','orso','centra','pignatte','canestro','razzo','sprint','mira','equilibrio'])GIOCHI[id].gruppo=6;
 GIOCHI.ruba.gruppo=5;GIOCHI.bowling.coppia=5;GIOCHI.lancio.coppia=6;GIOCHI.alveare.perPosto=GIOCHI.tamburo.perPosto=true;
 function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Math.random() < .5 ? [m.slice(0, k), m.slice(k)] : [m.slice(k), m.slice(0, k)]; }
 // Ghiande: primo terzo 3, secondo 2, ultimo 1. A squadre e in due: chi vince 3, chi perde 1, pari 2.
@@ -768,7 +771,7 @@ function squadre(g) { const m = mesc(g), k = Math.ceil(m.length / 2); return Mat
 const PUNTI = { 1: [4], 2: [4, 3], 3: [4, 3, 2], 4: [4, 3, 2, 1], 5: [4, 3, 2, 1, 0], 6: [4, 3, 2, 1, 1, 0], 7: [4, 3, 2, 2, 1, 1, 0], 8: [4, 3, 3, 2, 2, 1, 1, 0], 9: [4, 3, 3, 2, 2, 1, 1, 0, 0], 10: [4, 3, 3, 2, 2, 1, 1, 1, 0, 0] };
 function ghiande(gruppi, aSquadre) { const n = Math.min(10, gruppi.reduce((s, g) => s + g.length, 0)), r = {}; gruppi.forEach((g, k) => g.forEach(id => { r[id] = gruppi.length === 1 ? 2 : aSquadre ? (k ? 1 : 3) : PUNTI[n][k] || 0; })); return r; }
 // ---- Quando si è in tanti
-// Turni: due gruppi, uno dopo l'altro a tutto schermo, una classifica sola. Coppia: due partite nello stesso momento.
+// Turni: gruppi successivi e una classifica sola. Coppia: due partite nello stesso momento.
 class Tanti {
   constructor(campi) { this.campi = campi; this.t = 0; this.eventi = []; this.finito = false; this.om = new Map(campi.flatMap(q => [...q.om])); if (campi[0].leva) this.leva = (id, x, y) => { const q = this.di(id); if (q) q.leva(id, x, y); }; }
   suo(id) { return this.campi.find(q => q.om.has(id)); }
@@ -825,7 +828,7 @@ function comando(id,G,pid){
    if(!o||G.finito)return fermo('Fine','Guarda lo schermo');
    if(q)return q.finito?fermo('Fine','L’altra partita sta finendo'):comando(id,q,pid);
    const i=G.campi.indexOf(G.suo(pid));
-   return i<G.n||i===G.n&&G.stato==='fine'?fermo('Fatto!','Ora gioca l’altro gruppo'):i===G.n?fermo('Preparati!','Tocca al tuo gruppo'):fermo('Aspetta','Giochi nel turno '+(i+1));
+   return i<G.n||i===G.n&&G.stato==='fine'?fermo('Fatto!',G.campi.length>2?'Attendi la classifica finale':'Ora gioca l’altro gruppo'):i===G.n?fermo('Preparati!','Tocca al tuo gruppo'):fermo('Aspetta','Giochi nel turno '+(i+1));
  }
  const o=G.om.get(pid),f=G.phase,t=GIOCHI[id];
  const hint=(testo,sub,stato='')=>({testo,sub,stato,esito:o?.esito||0,delta:o?.delta||0});
@@ -867,9 +870,22 @@ function comando(id,G,pid){
 }
 W.GIOCHI = { RAGGI, Miniera, verdeForno, comando,disponibili,selezione,SFIDE,MAX_SCELTI,minuti,posti,PUNTI,GIOCHI, squadre, ghiande, mesc, Turni, Coppia, crea: (id,g,sq,livello=0,diretto)=>{
  if(!disponibili(g.length,[id]).length)throw new RangeError('Prova non disponibile per questo gruppo');
- const D=GIOCHI[id],fai=q=>{const game=new D.C(q,sq);game.variante=livello?1:0;return game},n=g.length;
- if(diretto||!(n>(D.gruppo||D.coppia||99)))return fai(g);
- const m=mesc(g),h=Math.ceil(n/2),campi=[m.slice(0,h),m.slice(h)].map(fai);
+ const D=GIOCHI[id],n=g.length,limite=D.gruppo||D.coppia||99;
+ let percorso;
+ const fai=q=>{
+   const game=new D.C(q,id==='miniera'?percorso:sq);
+   if(id==='miniera')percorso=game.cose;
+   game.variante=livello?1:0;
+   return game;
+ };
+ if(n<=limite||(diretto&&id!=='miniera'))return fai(g);
+ // Distribuisci i posti in eccesso sui primi turni, con al massimo un giocatore di differenza.
+ const m=mesc(g),tot=Math.ceil(n/limite),campi=[];
+ for(let i=0,da=0;i<tot;i++){
+   const fine=da+Math.ceil((n-da)/(tot-i));
+   campi.push(fai(m.slice(da,fine)));
+   da=fine;
+ }
  return D.gruppo?new Turni(campi,D.perPosto):new Coppia(campi);
 } };
 if (typeof module !== 'undefined') module.exports = W.GIOCHI;

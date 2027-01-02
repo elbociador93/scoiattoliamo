@@ -45,7 +45,7 @@ Il pulsante cambia istruzione durante la prova. Il verde invita ad agire, il gri
 14. **Pesca al lago** — Tieni per calare la lenza e rilascia sul verde: il primo prende 5, il secondo 4, gli altri 3. Pesce d'oro doppio, finta -1.
 15. **Sul filo** — Resta in equilibrio con il vento. Tieni per inclinarti a destra e lascia per inclinarti a sinistra.
 16. **Biscotti di ghianda** — Cuoci ogni biscotto fino alla zona verde e rilascia per servire. Il verde parte largo e si stringe ogni 10 punti.
-17. **Miniera dorata** — Corsa sui carrelli a schermo diviso, fino a 6 per turno. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
+17. **Miniera dorata** — Fino a 4 giocatori si corre insieme a schermo diviso. Da 5 a 8 giocatori si fanno 2 turni, da 9 a 10 se ne fanno 3. I gruppi sono equilibrati e percorrono lo stesso tracciato. La classifica finale è unica e vince il tempo migliore. Giallo un salto, rosso doppio salto. Le ghiande danno velocità.
 18. **Semaforo** — Tocca appena diventa verde. Se anticipi perdi la prova in corso.
 19. **Slalom sul fiume** — Ghiande +2, coccodrilli -1. Tieni per la destra, lascia per la sinistra.
 20. **Bowling** — Uno alla volta, due tiri per turno: 3 turni fino a 5 giocatori, 2 da 6 in su. La ghianda curva un po' e una sola puzzetta, a sinistra o a destra, la corregge. Ogni fungo vale 1, spare 15, strike 20.

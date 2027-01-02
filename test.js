@@ -86,11 +86,42 @@ for (const m of [0, 1]) { for (let k = 0; k < 6; k++) {
   { const [G, o] = nuovo(2), q = G.pioli[0]; Object.assign(o, { st: 'vola', x: q.x, y: q.y - 1, vx: 0, vy: -1 }); G.giu('g0'); G.su('g0'); assert(q.chi === o); for (let i = 0; i < 400; i++) G.passo(DT); assert(!q.chi, 'dopo un po’ si molla'); }
   { const [G, o] = nuovo(2); Object.assign(o, { st: 'vola', x: 3.1, y: 1.15, vx: 0, vy: -4 }); for (let i = 0; i < 160 && !o.pts; i++) G.passo(DT); assert(o.pts >= 2 && o.pts % 2 === 0, 'il tamburo lancia sul bersaglio e raddoppia'); }
   for (let n = 2; n <= 10; n++) { const [G] = nuovo(n); assert.equal(G.gruppi, n > 6 ? 2 : 1); assert.equal(new Set([...G.om.values()].map(o => o.gr + ':' + o.x)).size, n); for (const o of G.om.values()) assert(o.x > -12.6 && o.x < -5); } }
+// Miniera dorata: il limite vale anche per la prova e per la modalità veloce.
+{
+  const formati = {2:[2],3:[3],4:[4],5:[3,2],6:[3,3],7:[4,3],8:[4,4],9:[3,3,3],10:[4,3,3]};
+  for (let n=2; n<=10; n++) for (const variante of [0,1]) {
+    const g=gente(n), G=T.crea('miniera',g,null,variante), campi=G.campi||[G];
+    assert.deepStrictEqual(campi.map(q=>q.g.length),formati[n]);
+    assert.deepStrictEqual(campi.flatMap(q=>q.g.map(p=>p.id)).sort(),g.map(p=>p.id).sort());
+    assert(campi.every(q=>q.variante===variante && q.g.length<=4));
+    for (const q of campi) assert.deepStrictEqual(q.cose,campi[0].cose);
+    if (!G.campi) continue;
+    const attivi=new Set();
+    for(let f=0;!G.finito && f<15000;f++){
+      if(G.stato==='gioca'&&!attivi.has(G.n)){
+        attivi.add(G.n);
+        for(const p of g){
+          const o=G.om.get(p.id), gioca=G.campo.om.has(p.id);
+          const prima=o.salti, cmd=T.comando('miniera',G,p.id);
+          assert.equal(cmd.testo,gioca?'Salta':G.campi.indexOf(G.suo(p.id))>G.n?'Aspetta':'Fatto!');
+          G.giu(p.id); G.su(p.id);
+          assert.equal(o.salti,gioca?1:prima);
+        }
+      }
+      G.passo(DT); G.eventi.length=0;
+    }
+    assert(G.finito); assert.equal(attivi.size,formati[n].length);
+    assert.deepStrictEqual(G.classifica().flat().sort(),g.map(p=>p.id).sort());
+    const ultimo=campi[campi.length-1].g[0].id;
+    G.om.get(ultimo).arrivo=1;
+    assert.deepStrictEqual(G.classifica()[0],[ultimo],'può vincere anche chi corre per ultimo');
+  }
+}
 { // Pesca: chi tira prima prende di più, sulla finta si perde un punto, il pesce d'oro raddoppia.
   let oro = 0, prove = 0; for (let k = 0; k < 12; k++) { const g = gente(4), G = T.crea('pesca', g); for (const p of g) G.om.get(p.id).pts = 50; let u = -1, prima, visto; while (!G.finito) { G.passo(DT); if (G.turn !== u) { u = G.turn; visto = false; prima = g.map(p => G.om.get(p.id).pts); for (const p of g) { G.su(p.id); } prima = g.map(p => G.om.get(p.id).pts); for (const p of g) { G.om.get(p.id).used = false; G.giu(p.id); } if (G.pesceOro) oro++; } const x = G.phase - G.signal; if (G.phase > .7) G.su('g3'); if (x > .05) G.su('g0'); if (x > .15) G.su('g1'); if (x > .25) G.su('g2'); if (x > .3 && !visto) { visto = true; prove++; const m = G.pesceOro ? 2 : 1; assert.deepEqual(g.map((p, i) => G.om.get(p.id).pts - prima[i]), [5 * m, 4 * m, 3 * m, -1]); } } } assert(oro > 5 && prove > 60, 'pesci d’oro ' + oro + ' prove ' + prove); }
-{ // In tanti: due turni a tutto schermo o due partite insieme, e una classifica sola.
-  const uno = ['alveare', 'pesca', 'forno', 'memoria', 'banda', 'eco', 'tamburo', 'raccolta', 'lampi', 'orso', 'centra', 'pignatte', 'canestro', 'miniera', 'razzo', 'sprint', 'mira', 'equilibrio'], a6 = [...uno, 'lancio'];
-  for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) { if (!T.disponibili(n).includes(id)) continue; const g = gente(n), G = T.crea(id, g, T.squadre(g)), lim = a6.includes(id) ? 6 : ['ruba', 'bowling'].includes(id) ? 5 : 99; assert.equal(!!G.campi, n > lim, id + n); if (!G.campi) continue; assert.equal(!!G.coppia, ['bowling', 'lancio'].includes(id)); assert.equal(G.om.size, n); assert(Math.abs(G.campi[0].om.size - G.campi[1].om.size) <= 1 && G.campi[0].om.size <= 5); }
+{ // In tanti: turni successivi o due partite insieme, e una classifica sola.
+  const uno = ['alveare', 'pesca', 'forno', 'memoria', 'banda', 'eco', 'tamburo', 'raccolta', 'lampi', 'orso', 'centra', 'pignatte', 'canestro', 'razzo', 'sprint', 'mira', 'equilibrio'], a6 = [...uno, 'lancio'];
+  for (const id of Object.keys(T.GIOCHI)) for (let n = 2; n <= 10; n++) { if (!T.disponibili(n).includes(id)) continue; const g = gente(n), G = T.crea(id, g, T.squadre(g)), lim = id === 'miniera' ? 4 : a6.includes(id) ? 6 : ['ruba', 'bowling'].includes(id) ? 5 : 99; assert.equal(!!G.campi, n > lim, id + n); if (!G.campi) continue; assert.equal(!!G.coppia, ['bowling', 'lancio'].includes(id)); assert.equal(G.om.size, n); assert(Math.abs(G.campi[0].om.size - G.campi[1].om.size) <= 1 && G.campi[0].om.size <= 5); }
   const G = T.crea('pesca', gente(8)), A = [...G.campi[0].om.keys()][0], B = [...G.campi[1].om.keys()][0]; G.passo(DT); assert.equal(T.comando('pesca', G, A).stato, 'attesa'); while (G.stato !== 'gioca') G.passo(DT); assert.equal(T.comando('pesca', G, B).testo, 'Aspetta'); G.giu(B); G.giu(A); assert(G.campi[0].om.get(A).down && !G.campi[1].om.get(B).down); while (G.n < 1 || G.stato !== 'gioca') G.passo(DT); assert.equal(T.comando('pesca', G, A).testo, 'Fatto!'); G.giu(B); assert(G.campi[1].om.get(B).down); while (!G.finito) G.passo(DT); G.om.get(A).pts = 99; G.om.get(B).pts = 98; assert.deepEqual(G.classifica().slice(0, 2), [[A], [B]]);
   const E = T.crea('alveare', gente(9)); while (!E.finito) E.passo(DT); assert.equal(E.classifica()[0].length, 2, 'un vincitore per turno'); assert.equal(E.classifica().flat().length, 9);
   const W = T.crea('bowling', gente(8)), c = W.chi.split(','); assert.equal(c.length, 2); assert.equal(W.campi[0].turni, 3); for (let i = 0; i < 40; i++) W.passo(DT); for (const id of c) { assert.equal(T.comando('bowling', W, id).testo, 'Mira'); W.giu(id); } assert(W.campi.every(q => q.fase === 'carica'), 'si tira insieme'); }
@@ -217,5 +248,5 @@ for(const v of [0,1])for(const n of [2,10]){ // Cardio: chi non salta mai ruzzol
   for(const v of [0,1])for(let k=0;k<20;k++){const G=T.crea('cardio',gente(2),null,v),o=G.om.get('g0');let urti=0;while(!G.finito){const q=G.cose.find(q=>q.t!=='ghianda'&&q.d-G.S>o.x-.6);if(q){const s=(q.d-G.S-o.x)/G.vel;if(q.t==='basso'?s<.36&&!o.salti:(s<.62&&!o.salti)||(o.salti===1&&o.vy<1&&s<.4))G.giu('g0')}const m=o.male;G.passo(DT);if(o.male>m)urti++}assert.equal(urti,0,'corsa superabile');assert(o.arrivo>47&&G.t>=48&&G.t<52,'al traguardo dopo 48 secondi');assert(o.pts>40)}
   for(const v of [0,1])for(let k=0;k<20;k++){const G=T.crea('miniera',gente(2),null,v),o=G.om.get('g0');let urti=0;while(!G.finito){const q=G.cose.find(q=>q.t!=='ghianda'&&q.d-o.S>-.8);if(q){const s=(q.d-o.S)/o.v;if(q.t==='basso'?s<.37&&!o.salti:(s<.6&&!o.salti)||(o.salti===1&&o.vy<1.5&&s<.4))G.giu('g0')}const m=o.male;G.passo(DT);if(o.male>m)urti++}assert.equal(urti,0,'miniera superabile');assert.equal(G.classifica()[0][0],'g0')} }
 for(const v of [0,1])for(let k=0;k<20;k++){const G=T.crea('slalom',gente(2),null,v),o=G.om.get('g0');let prese=0,morsi=0;while(!G.finito){const q=G.cose.find(q=>q.t==='ghianda'&&q.d-G.S>-.6);if(q)(q.l>0?G.giu('g0'):G.su('g0'));const p=o.pts;G.passo(DT);if(o.pts>p)prese++;if(o.pts<p)morsi++}assert.equal(morsi,0);assert(prese>28,'slalom superabile '+prese)}
-for(const id of ['bowling','ruba','pignatte','canestro','alveare','cardio','centra','miniera','tronco','slalom'])for(const n of id==='miniera'?[2,6]:[2,10]){let s=0;for(let q=0;q<6;q++){const g=gente(n),G=T.crea(id,g);let t=0,k=0;while(!G.finito){if(++k%6===0)for(const p of g){const c=T.comando(id,G,p.id);if(Math.random()<.25)G.giu(p.id,c.doppio?1:undefined);else if(Math.random()<.3)G.su(p.id)}G.passo(DT);G.eventi.length=0;t+=DT}s+=t}console.log(`${id} in ${n}: ${Math.round(s/6)} secondi`)}
+for(const id of ['bowling','ruba','pignatte','canestro','alveare','cardio','centra','miniera','tronco','slalom'])for(const n of id==='miniera'?[2,6,10]:[2,10]){let s=0;for(let q=0;q<6;q++){const g=gente(n),G=T.crea(id,g);let t=0,k=0;while(!G.finito){if(++k%6===0)for(const p of g){const c=T.comando(id,G,p.id);if(Math.random()<.25)G.giu(p.id,c.doppio?1:undefined);else if(Math.random()<.3)G.su(p.id)}G.passo(DT);G.eventi.length=0;t+=DT}s+=t}console.log(`${id} in ${n}: ${Math.round(s/6)} secondi`)}
 console.log('26 prove completate, limiti e lanci verificati.');
